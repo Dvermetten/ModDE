@@ -103,12 +103,19 @@ spec → registry → C++ → tests → interaction study → docs, plus:
 ### B3. Milestones (ranked by the survey's shortlist; order decided, D-F4)
 
 **M6.0 CPU-time check (before M6.1, small)**
-- A script in `benchmarks/` that measures the core overhead per evaluation (null objective,
-  vectorised, best of several repetitions) for the standard configurations: classic DE, jDE,
-  SHADE, L-SHADE, `jSO-like`, jDE + eigen crossover; d = 2, 10, 50, 100.
-- Record the 1.0 baseline (same machine, same compiler) in `benchmarks.md`, and compare
-  every milestone against it. A difference above the measurement noise and above 3 % needs a
-  reason or a fix.
+- `benchmarks/overhead.py`: core overhead per evaluation (null objective, vectorised) for the
+  standard configurations: classic DE, jDE, SHADE, L-SHADE, `jSO-like`, jDE + eigen crossover;
+  d = 2, 10, 50, 100.
+- `ab` mode compares two installed builds (the 1.0 reference in its own venv and the working
+  tree) measurement by measurement in ABBA order, each worker pinned to one performance core;
+  result = median of the per-pair ratios, with a three-way verdict (slower / inconclusive /
+  within 3 %). Comparing against numbers stored from another session is not precise enough.
+- Status (2026-11-24): the script works, but on the development laptop (i7-1365U, hybrid
+  cores, background load) an A/A run (same build twice) still shows ±5–20 %, so a 3 %
+  difference is not yet resolvable there. Options: run `ab` on an idle machine or a desktop;
+  or count instructions with callgrind (valgrind in WSL), which is deterministic and
+  insensitive to load (an `instructions` mode would be added to the script).
+- Every milestone runs the check before it is merged; a slower verdict needs a reason or a fix.
 
 **M6.1 Generalised success-history memory → faithful jSO and JADE** (closes FR-10)
 - Memory options: aggregation (arithmetic / Lehmer / generalised Lehmer with a

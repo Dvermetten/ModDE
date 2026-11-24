@@ -66,3 +66,23 @@ Windows-10-10.0.26300-SP0, Intel64 Family 6 Model 186 Stepping 3, GenuineIntel, 
 - **Exact budget capping** (D-A21) has no measurable cost (the difference is noise), so the budget is always exact.
 
 Regenerate with `python benchmarks/benchmark.py` on an otherwise idle machine.
+
+## Phase 6 CPU-time check (M6.0, D-F5)
+
+`benchmarks/overhead.py ab --ref <python with 1.0> --new <python with the new build>`
+compares two builds measurement by measurement (ABBA order, persistent workers pinned to one
+performance core, each measurement ≥ 0.2 s) and reports the median ratio per configuration.
+Working limit: 3 %.
+
+**Noise on the development laptop (2026-11-24).** i7-1365U (2 performance + 8 efficiency
+cores), Balanced power plan, background load (cloud sync) of 40–80 %. A/A runs, the same build
+as ref and new:
+
+| Method | Spread between identical builds |
+|---|---|
+| separate passes per build, unpinned | up to ±30 %, median/minimum spread up to 200 % |
+| separate passes, pinned to one performance core | mostly 0.3–5 %, the first configuration ±20 % (turbo at the start of each pass) |
+| ABBA per measurement, pinned (final method) | ±5–20 % under the background load |
+
+Not precise enough for a 3 % limit on this machine in this state. The check needs an idle
+machine, or a deterministic measure (instruction counts with callgrind).
