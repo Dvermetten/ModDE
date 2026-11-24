@@ -1,6 +1,6 @@
 """MkDocs hook (configured in mkdocs.yml): generate docs/interactions.md from the
 interaction study summary (docs/data/interactions_*.csv, produced by the
-pairwise interaction study, dev/03_module_validation.md §5.3)."""
+pairwise interaction study, dev/archive/03_module_validation.md §5.3)."""
 from __future__ import annotations
 
 import csv

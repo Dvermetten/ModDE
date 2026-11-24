@@ -97,7 +97,7 @@ versions when the changelog says so. Results never match 0.0.4 bit for bit
 ### D5. Migration guide
 - Old kwarg → new setting mapping table (`lambda_` → `lambda0`, `F` → `F0`, `CR` → `CR0`, lowercase options → UPPERCASE enums, `adaptation_method_F='shade'` → …).
 - Shape change: populations are `n × d` in the new API (0.0.4: `d × n`).
-- Behavioural changes: every KNOWN_ISSUES item fixed, linking the [paper-deviation reports](../dev/studies/paper_deviations/reports/) for before/after impact.
+- Behavioural changes: every KNOWN_ISSUES item fixed, linking the [paper-deviation reports](../../dev/studies/paper_deviations/reports/) for before/after impact.
 - The 0.0.4 implementation stays available as `modde.legacy` with a `DeprecationWarning` and will be removed once the new package is stable (D-A5). Show how to switch old code to the legacy import as a stop-gap.
 
 ### D6. Contributor guide: "adding a module"

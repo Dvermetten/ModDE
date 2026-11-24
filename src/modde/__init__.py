@@ -7,7 +7,7 @@ Quick start::
 
 Main entry points: :func:`fmin`, :class:`ModularDE`, :class:`AskTellDE`,
 :func:`get_configspace`, :func:`get_presets`. The 0.0.4 implementation is in
-:mod:`modde.legacy` (deprecated).
+:mod:`modde.legacy` (deprecated, to be removed in a future release).
 """
 from __future__ import annotations
 
@@ -37,8 +37,8 @@ _REMOVED = frozenset({"Parameters", "TrackedStats", "Population"})
 def __getattr__(name: str):
     if name in _REMOVED:
         raise AttributeError(
-            f"modde.{name} belonged to the 0.0.4 API. Use modde.legacy.{name} (deprecated), or the "
-            "new API: modde.ModularDE / modde.settings_from_dict (see the migration guide).")
+            f"modde.{name} belonged to the 0.0.4 API. Use modde.legacy.{name} (deprecated, to be "
+            "removed in a future release), or the new API: modde.ModularDE / modde.settings_from_dict (see the migration guide).")
     raise AttributeError(f"module 'modde' has no attribute {name!r}")
 
 

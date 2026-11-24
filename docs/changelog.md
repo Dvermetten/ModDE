@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+**Deprecated**
+
+- `modde.legacy`, the 0.0.4 implementation, will be removed in a future
+  release (no date yet). Importing it now raises a `FutureWarning`, which is
+  shown by default, instead of a `DeprecationWarning`. Move to the new API (see
+  [Migrating from 0.0.4](migration.md)), or pin `modde==0.0.4` to keep the old
+  implementation.
+
 ## 1.0.0 (unreleased)
 
 A rewrite of modde with a C++ core. See [Migrating from 0.0.4](migration.md).

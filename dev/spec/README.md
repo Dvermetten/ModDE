@@ -8,7 +8,7 @@ operator-level tests (WS3 §5.1) are derived from it.
   defined once in the registry [`src/modde/_registry.py`](../../src/modde/_registry.py).
   These documents refer to parameters by name and do not repeat their table.
 - **Paper versions** are used throughout (D-D3). Known 0.0.4 deviations are
-  referenced as `KI-n` ([KNOWN_ISSUES.md](../KNOWN_ISSUES.md)).
+  referenced as `KI-n` ([archive/KNOWN_ISSUES_0.0.4.md](../archive/KNOWN_ISSUES_0.0.4.md); KI-48 and later: [KNOWN_ISSUES.md](../KNOWN_ISSUES.md)).
 
 | Document | Covers |
 |---|---|

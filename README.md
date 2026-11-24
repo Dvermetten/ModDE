@@ -83,8 +83,9 @@ Presets: `DE`, `DE/best/1/bin`, `DE/rand/2/bin`, `DE/current-to-best/1/bin`,
 
 ## Upgrading from 0.0.4
 
-Version 1.0 is a rewrite with a new interface; the old implementation remains
-available as `modde.legacy` for now. See the
+Version 1.0 is a rewrite with a new interface. The old implementation is still
+included as `modde.legacy`, but it is deprecated and will be removed in a future
+release; to keep using it after that, pin `modde==0.0.4`. See the
 [migration guide](https://dvermetten.github.io/ModDE/migration/).
 
 ## Citation
