@@ -88,7 +88,7 @@ spec → registry → C++ → tests → interaction study → docs, plus:
    third-party ports (several ports disagree; papers and code differ, e.g. KI-48).
 
 3. **CPU time** (D-F5): the standard configurations must not get noticeably slower.
-   The working limit is 3 % core overhead per milestone (see M6.0); a module whose cost
+   Limits for the core overhead per milestone (M6.0): 5 % overall (geometric mean over all configurations and d), 10 % per configuration (geometric mean over d), 25 % per single measurement. A module whose cost
    cannot be confined to the configurations that use it is redesigned.
 
 ### B2. Shared infrastructure (first, small)
@@ -108,14 +108,13 @@ spec → registry → C++ → tests → interaction study → docs, plus:
   d = 2, 10, 50, 100.
 - `ab` mode compares two installed builds (the 1.0 reference in its own venv and the working
   tree) measurement by measurement in ABBA order, each worker pinned to one performance core;
-  result = median of the per-pair ratios, with a three-way verdict (slower / inconclusive /
-  within 3 %). Comparing against numbers stored from another session is not precise enough.
-- Status (2026-11-24): the script works, but on the development laptop (i7-1365U, hybrid
-  cores, background load) an A/A run (same build twice) still shows ±5–20 %, so a 3 %
-  difference is not yet resolvable there. Options: run `ab` on an idle machine or a desktop;
-  or count instructions with callgrind (valgrind in WSL), which is deterministic and
-  insensitive to load (an `instructions` mode would be added to the script).
-- Every milestone runs the check before it is merged; a slower verdict needs a reason or a fix.
+  result = median of the per-pair ratios. Comparing against numbers stored from another
+  session is not precise enough.
+- Limits (2026-11-24): 5 % overall (geometric mean over all configurations and d), 10 % per configuration (geometric mean over d), 25 % per single measurement. They are set just above the noise of
+  four A/A runs (same build twice) on the development laptop (i7-1365U, hybrid cores,
+  background load): at most 3.0 %, 8.5 % and 21 % (`dev/benchmarks.md`). A quieter machine,
+  or instruction counts with callgrind, would allow tighter limits.
+- Every milestone runs the check before it is merged; a failed check needs a reason or a fix.
 
 **M6.1 Generalised success-history memory → faithful jSO and JADE** (closes FR-10)
 - Memory options: aggregation (arithmetic / Lehmer / generalised Lehmer with a
@@ -149,7 +148,7 @@ spec → registry → C++ → tests → interaction study → docs, plus:
 
 **M6.5 Operator dispatch and ensembles** (conditional, D-F5)
 - **Go/no-go first:** prototype the per-individual dispatch and measure it with M6.0. Proceed
-  only if the standard configurations (one operator for everyone) stay within the 3 % limit,
+  only if the standard configurations (one operator for everyone) pass the M6.0 limits,
   e.g. by keeping the current single-operator path and branching once per generation, not per
   individual. Otherwise drop M6.5 or redesign it.
 - Refactor: per-individual mutation/crossover configuration with success feedback.
@@ -200,5 +199,5 @@ The survey found no such study for most of these components.
 | A-3 (D-F3) | Track the survey report in git? | No, it stays local |
 | B-1 (D-F4) | Order of the milestones | M6.1 → M6.6 as proposed, with care at M6.5 |
 | B-2 (D-F4) | Target presets | `jSO`, `JADE`, `NL-SHADE-RSP`, `LSHADE-RSP` (exact, validated against the authors' code where available), `L-SRTDE-like` (approximate) |
-| B-3 (D-F5) | Operator-dispatch refactor (M6.5) | Only if the standard configurations lose at most a few percent CPU time (working limit 3 %); prototype and measure first |
+| B-3 (D-F5) | Operator-dispatch refactor (M6.5) | Only if the standard configurations lose at most a few percent CPU time (limits as measurable on the laptop: 5 % overall, 10 % per configuration, 25 % per measurement); prototype and measure first |
 | B-4 (D-F6) | Bit-reproducibility (FR-4) in Phase 6? | No, not yet |

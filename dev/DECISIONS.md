@@ -435,7 +435,7 @@ Sections A–E are the 1.0 decisions, all closed. Plan: [04_scope_extension.md](
 - **Status:** DECIDED (2026-11-24): M6.1 → M6.6 in the proposed order. Target presets: `jSO`, `JADE`, `NL-SHADE-RSP`, `LSHADE-RSP` (paper-exact, validated against the authors' code where available) and an approximate `L-SRTDE-like`.
 
 ### D-F5 🟠 Operator-dispatch refactor (plan B-3, M6.5)
-- **Status:** DECIDED (2026-11-24): only if the **CPU time of the standard configurations** stays within a few percent of 1.0 (working limit 3 %, measured as core overhead with a null objective, the worst case). Prototype first and measure; if the limit cannot be met, M6.5 is dropped or redesigned. The same check runs after every milestone (M6.0).
+- **Status:** DECIDED (2026-11-24): only if the **CPU time of the standard configurations** stays within a few percent of 1.0 (measured as core overhead with a null objective, the worst case; the author set the limits to what the development laptop can resolve: 5 % overall, 10 % per configuration, 25 % per single measurement, from four A/A runs). Prototype first and measure; if the limit cannot be met, M6.5 is dropped or redesigned. The same check runs after every milestone (M6.0).
 
 ### D-F6 🟢 Bit-reproducibility across platforms (plan B-4, FR-4)
 - **Status:** DECIDED (2026-11-24): not in Phase 6 for now; stays in the backlog.

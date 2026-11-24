@@ -3,7 +3,7 @@
 Measures the core overhead per evaluation of the standard configurations: a
 vectorised null objective (all zeros), so the time is spent in modde itself.
 This is the worst case for any slowdown a new module causes. New modules must
-keep these numbers within a few percent of 1.0 (working limit 3 %).
+not make the standard configurations noticeably slower than 1.0 (D-F5).
 
 Compare two builds, each installed in its own environment::
 
@@ -16,7 +16,7 @@ Both builds run as persistent worker processes. For every configuration they
 alternate measurement by measurement (ABBA order), and the result is the median
 of the per-pair time ratios new/ref. Clock-speed drift (turbo, heat, other load)
 then affects both builds alike; comparing separate sessions, or whole passes,
-is not precise enough for a 3 % limit on a laptop.
+is much noisier.
 
 Each worker pins itself to one logical CPU (``--cpu``, default 2) at raised
 priority: on CPUs with performance and efficiency cores the scheduler otherwise
@@ -24,10 +24,16 @@ moves the process between core types, which changes timings by a factor of
 2-3. Pick a performance core. Each measurement repeats the run until it has
 taken at least ``MIN_TIME`` seconds.
 
-Verdict per configuration: **slower** if even the lower quartile of the ratios
-exceeds the limit (a clear slowdown), **inconclusive** if only the median does
-(repeat on a quieter machine, or with more ``--pairs``), otherwise within the
-limit. An A/A run (the same build as ref and new) shows the machine's noise.
+The check **fails** if any of three limits is exceeded (``LIMITS``):
+
+- overall: the geometric mean of the median ratios of all 24 measurements, 5 %;
+- per configuration: the geometric mean over its four dimensions, 10 %;
+- per single measurement (configuration and d), 25 %.
+
+They are set just above the noise of four A/A runs (the same build as ref and
+new) on the development laptop (an i7-1365U with background load): at most
+3.0 %, 8.5 % and 21 % (dev/benchmarks.md). A quieter machine allows tighter
+limits; run an A/A comparison there first.
 
 For absolute numbers of one build (e.g. for ``dev/benchmarks.md``)::
 
@@ -39,6 +45,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import platform
 import subprocess
 import sys
@@ -54,7 +61,7 @@ CONFIGS = {
     "jDE + eigen crossover": {"preset": "jDE", "eigenvalue_crossover": True},
 }
 DIMS = (2, 10, 50, 100)
-LIMIT = 0.03  # D-F5 working limit
+LIMITS = {"overall": 0.05, "configuration": 0.10, "measurement": 0.25}  # D-F5
 MIN_TIME = 0.2  # seconds per measurement
 
 
@@ -157,14 +164,16 @@ class Worker:
         self.p.wait()
 
 
-def ab(ref: str, new: str, pairs: int, cpu: int) -> int:
+def ab(ref: str, new: str, pairs: int, cpu: int, out: str | None = None) -> int:
     workers = {"ref": Worker(ref, cpu), "new": Worker(new, cpu)}
     try:
         for w in workers.values():
             w.ask(warmup=True)
         rows = ["| Configuration | d | ref µs/eval | new µs/eval | change (median) | "
-                "middle 50 % of ratios | verdict |", "|---|---|---|---|---|---|---|"]
-        flagged = unclear = 0
+                "middle 50 % of ratios |", "|---|---|---|---|---|---|"]
+        raw = {}
+        logs: dict[str, list[float]] = {}
+        failures = []
         for name in CONFIGS:
             for d in DIMS:
                 t: dict[str, list[float]] = {"ref": [], "new": []}
@@ -172,29 +181,47 @@ def ab(ref: str, new: str, pairs: int, cpu: int) -> int:
                     order = ("ref", "new") if k % 2 == 0 else ("new", "ref")
                     for label in order:
                         t[label].append(workers[label].ask(name=name, d=d))
+                raw[f"{name} | {d}"] = t
                 ratios = sorted(n / r for n, r in zip(t["new"], t["ref"]))
                 change = median(ratios) - 1
+                logs.setdefault(name, []).append(math.log1p(change))
                 q1, q3 = ratios[len(ratios) // 4] - 1, ratios[(3 * len(ratios)) // 4] - 1
-                verdict = "slower ⚠" if q1 > LIMIT else ("inconclusive" if change > LIMIT else "")
-                flagged += q1 > LIMIT
-                unclear += bool(verdict) and q1 <= LIMIT
+                bad = change > LIMITS["measurement"]
+                if bad:
+                    failures.append(f"{name}, d = {d}: {100 * change:+.1f} %")
                 b = _budget(d)
                 rows.append(f"| {name} | {d} | {1e6 * median(t['ref']) / b:.3f} | "
                             f"{1e6 * median(t['new']) / b:.3f} | {100 * change:+.1f} %"
-                            f" | {100 * q1:+.1f} … {100 * q3:+.1f} % | {verdict} |")
+                            f"{' ⚠' if bad else ''} | {100 * q1:+.1f} … {100 * q3:+.1f} % |")
                 print(f"{name}, d = {d}: {100 * change:+.1f} %", file=sys.stderr, flush=True)
     finally:
         for w in workers.values():
             w.close()
     e = workers["new"].env
+    if out:
+        with open(out, "w", encoding="utf-8") as fh:
+            json.dump({"env": {k: w.env for k, w in workers.items()}, "times": raw}, fh)
     print(f"# Core overhead: {workers['ref'].env['modde']} (ref) vs {e['modde']} (new)\n")
     print(f"{e['platform']}, {e['processor']}, Python {e['python']}, {e['compiler']}, "
           f"{e['pinned']}. {pairs} alternating measurements per build and configuration "
           f"(each ≥ {MIN_TIME} s); budget 2000·d, null objective.\n")
     print("\n".join(rows))
-    print(f"\nLimit {100 * LIMIT:.0f} %: {flagged} configuration(s) slower, {unclear} "
-          "inconclusive.")
-    return 1 if flagged else 0
+    gmean = lambda xs: math.expm1(sum(xs) / len(xs))  # noqa: E731
+    print("\n| Configuration (all d) | change (geometric mean) |\n|---|---|")
+    for name, v in logs.items():
+        c = gmean(v)
+        bad = c > LIMITS["configuration"]
+        if bad:
+            failures.append(f"{name}: {100 * c:+.1f} %")
+        print(f"| {name} | {100 * c:+.1f} %{' ⚠' if bad else ''} |")
+    overall = gmean([x for v in logs.values() for x in v])
+    if overall > LIMITS["overall"]:
+        failures.append(f"overall: {100 * overall:+.1f} %")
+    print(f"| **overall** | **{100 * overall:+.1f} %** |")
+    lim = ", ".join(f"{k} {100 * v:.0f} %" for k, v in LIMITS.items())
+    print(f"\nLimits: {lim}. " + ("**Failed:** " + "; ".join(failures) + "." if failures
+                                   else "**Passed.**"))
+    return 1 if failures else 0
 
 
 def run(cpu: int) -> None:
@@ -228,6 +255,7 @@ def main(argv=None) -> int:
                            help="python executable with the new build (default: this one)")
             s.add_argument("--pairs", type=int, default=8,
                            help="measurements per build and configuration")
+            s.add_argument("--json", help="also write the raw times to this file")
     args = p.parse_args(argv)
     if args.mode == "serve":
         serve(args.cpu)
@@ -235,7 +263,7 @@ def main(argv=None) -> int:
     if args.mode == "run":
         run(args.cpu)
         return 0
-    return ab(args.ref, args.new, args.pairs, args.cpu)
+    return ab(args.ref, args.new, args.pairs, args.cpu, args.json)
 
 
 if __name__ == "__main__":

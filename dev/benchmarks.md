@@ -72,7 +72,7 @@ Regenerate with `python benchmarks/benchmark.py` on an otherwise idle machine.
 `benchmarks/overhead.py ab --ref <python with 1.0> --new <python with the new build>`
 compares two builds measurement by measurement (ABBA order, persistent workers pinned to one
 performance core, each measurement ≥ 0.2 s) and reports the median ratio per configuration.
-Working limit: 3 %.
+Limits: 5 % overall (geometric mean over all configurations and d), 10 % per configuration (geometric mean over d), 25 % per single measurement.
 
 **Noise on the development laptop (2026-11-24).** i7-1365U (2 performance + 8 efficiency
 cores), Balanced power plan, background load (cloud sync) of 40–80 %. A/A runs, the same build
@@ -84,5 +84,15 @@ as ref and new:
 | separate passes, pinned to one performance core | mostly 0.3–5 %, the first configuration ±20 % (turbo at the start of each pass) |
 | ABBA per measurement, pinned (final method) | ±5–20 % under the background load |
 
-Not precise enough for a 3 % limit on this machine in this state. The check needs an idle
-machine, or a deterministic measure (instruction counts with callgrind).
+**Limits from four A/A runs** (final method, 8 pairs each, same session conditions):
+
+| Level | A/A noise | Limit |
+|---|---|---|
+| overall: geometric mean of the 24 median ratios | −3.0, +0.3, −1.7, −0.2 % (bootstrap within runs: 95th percentile 3.5 %, 99th 4.5 %) | 5 % |
+| per configuration: geometric mean over d = 2…100 | max 8.5 %, 90th percentile 6.3 % | 10 % |
+| single measurement (configuration × d) | median 3.2 %, 95th percentile 14.6 %, max 21.1 % | 25 % |
+
+A slowdown confined to one configuration is therefore found from about 10 %, one that affects
+all configurations from about 5 %. Single measurements only catch gross regressions. Tighter
+limits need a quieter machine (run an A/A comparison there first) or instruction counts.
+
