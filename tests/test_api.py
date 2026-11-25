@@ -191,3 +191,37 @@ def test_package_ships_type_information():
     from importlib import resources
     files = {p.name for p in resources.files("modde").iterdir()}
     assert {"py.typed", "_core.pyi"} <= files
+
+
+# ---------------------------------------------------------------- priors (D-F7)
+
+
+def test_configspace_priors_flag():
+    import ConfigSpace
+
+    uniform = modde.get_configspace(5)
+    assert modde.get_configspace(5, priors=True) == uniform  # no prior data yet: same space
+    cs = modde.get_configspace(5, priors={("restarts", True): 1 / 9,
+                                          ("bound_correction", "MIRROR"): 4.0})
+    hp = cs["restarts"]
+    assert isinstance(hp, ConfigSpace.CategoricalHyperparameter)
+    assert list(hp.probabilities) == pytest.approx([0.9, 0.1])  # default first: False
+    bc = cs["bound_correction"]
+    p = dict(zip(bc.choices, bc.probabilities))
+    assert p["MIRROR"] == pytest.approx(4 * p["SATURATE"])
+    assert dict(cs.get_default_configuration()) == dict(uniform.get_default_configuration())
+    cs.seed(1)
+    share = np.mean([c["restarts"] for c in cs.sample_configuration(2000)])
+    assert share == pytest.approx(0.1, abs=0.03)
+
+
+def test_configspace_priors_are_checked():
+    with pytest.raises(ValueError, match="unknown module options"):
+        modde.get_configspace(5, priors={("restarts", "yes"): 0.5})
+    with pytest.raises(ValueError, match="positive"):
+        modde.get_configspace(5, priors={("restarts", True): 0.0})
+
+
+def test_irace_warns_that_priors_are_ignored(tmp_path):
+    with pytest.warns(UserWarning, match="priors are ignored"):
+        modde.irace.write_irace_files(tmp_path, 5, priors={("restarts", True): 0.5})

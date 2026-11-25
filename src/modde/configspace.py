@@ -1,7 +1,7 @@
 """ConfigSpace interface for algorithm configuration (D-C*) and named presets (D-D2)."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Mapping
 
 from ConfigSpace import Configuration, ConfigurationSpace
 from ConfigSpace.util import deactivate_inactive_hyperparameters
@@ -16,6 +16,7 @@ def get_configspace(
     add_popsize: bool = True,
     add_initial_FCR: bool = True,
     add_module_params: bool = True,
+    priors: bool | Mapping[tuple[str, Any], float] = False,
 ) -> ConfigurationSpace:
     """The configuration space of modde for a ``dim``-dimensional problem.
 
@@ -29,6 +30,19 @@ def get_configspace(
 
     The default configuration is classic DE/rand/1/bin. Every configuration in
     the space is valid (no forbidden clauses are needed).
+
+    ``priors`` sets how often the options of each module are sampled (D-F7):
+
+    - ``False`` (default): uniformly;
+    - ``True``: with modde's data-derived weights (``modde._priors.OPTION_PRIORS``);
+    - a mapping ``{(setting, option): weight}``: your own relative weights; options that are
+      not listed have weight 1, e.g. ``{("restarts", True): 1/9}`` samples restarts 10 % of
+      the time.
+
+    Priors change only how configurations are *sampled* (random search, the initial design
+    of SMAC, prior-guided acquisition); the space and its default stay the same, and every
+    option keeps a positive weight. irace's parameter file cannot express them
+    (:mod:`modde.irace` ignores them).
     """
     groups = ["modules"]
     if add_popsize:
@@ -37,7 +51,14 @@ def get_configspace(
         groups.append("initial_FCR")
     if add_module_params:
         groups.append("module_params")
-    return R._build_configspace(int(dim), tuple(groups))
+    if priors is True:
+        from ._priors import OPTION_PRIORS
+        weights: Mapping | None = OPTION_PRIORS
+    elif priors is False or priors is None:
+        weights = None
+    else:
+        weights = dict(priors)
+    return R._build_configspace(int(dim), tuple(groups), weights)
 
 
 def preset_names() -> list[str]:
