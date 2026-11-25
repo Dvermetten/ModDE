@@ -41,7 +41,8 @@ namespace modde
     enum class PbestSampling
     {
         RANDOM,
-        FIXED
+        FIXED,
+        LINEAR
     };
 
     enum class ArchiveContent
@@ -86,10 +87,33 @@ namespace modde
         JDE
     };
 
+    //! How a non-positive SHADE F is redrawn (spec/adaptation.md §2, KI-50).
+    enum class ShadeFRedraw
+    {
+        NEW_SLOT,
+        SAME_SLOT
+    };
+
+    //! Weights of the successful values in the memory update.
+    enum class MemoryWeights
+    {
+        IMPROVEMENT,
+        DISTANCE,
+        EQUAL
+    };
+
+    //! Representation of L-SHADE's terminal CR value.
+    enum class MemoryTerminalCR
+    {
+        STICKY,
+        NUMERIC
+    };
+
     enum class PopulationReduction
     {
         NONE,
-        LINEAR
+        LINEAR,
+        NONLINEAR
     };
 
     //! All module switches (D-A6). Defaults = classic DE/rand/1/bin (D-D2).
@@ -101,6 +125,7 @@ namespace modde
         MutationReference mutation_reference = MutationReference::NONE;
         std::size_t mutation_n_comps = 1;
         PbestSampling pbest_sampling = PbestSampling::RANDOM;
+        bool pbest_exclude_target = false;
         bool mutation_use_weighted_F = false;
         bool use_archive = false;
         ArchiveContent archive_content = ArchiveContent::PARENTS;
@@ -109,8 +134,15 @@ namespace modde
         BoundCorrectionType bound_correction = BoundCorrectionType::SATURATE;
         AdaptationF adaptation_method_F = AdaptationF::NONE;
         AdaptationCR adaptation_method_CR = AdaptationCR::NONE;
+        ShadeFRedraw shade_F_redraw = ShadeFRedraw::NEW_SLOT;
+        MemoryWeights memory_weights = MemoryWeights::IMPROVEMENT;
+        bool memory_fixed_slot = false;
+        MemoryTerminalCR memory_terminal_CR = MemoryTerminalCR::STICKY;
         bool use_jso_caps = false;
+        bool use_ilshade_caps = false;
         PopulationReduction population_reduction = PopulationReduction::NONE;
+        bool restarts = false;
+        bool restart_keep_best = false;
         bool oppositional_generation = false;
 
         bool shade_F() const

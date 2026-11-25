@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+**New modules** (all off by default; 1.0 results are unchanged)
+
+- Generalised success-history memory: `memory_weights` (fitness `IMPROVEMENT`,
+  trial-parent `DISTANCE` as in DISH, or `EQUAL` weights as in JADE),
+  `memory_learning_rate` (smoothing of the memory update: 1 replaces, 0.5
+  averages as in iL-SHADE and jSO, 0.1 is JADE), `memory_fixed_slot` (the last
+  slot gives F = CR = 0.9), `memory_terminal_CR` (L-SHADE's terminal CR value as
+  in the paper or as in the original codes) and `shade_F_redraw` (redraw a
+  non-positive F from a new slot or from the same slot, as the original codes do).
+- p-best: `pbest_sampling="LINEAR"` with `pbest_rate_end` (a linear schedule for
+  p, e.g. jSO's 0.25 → 0.125), and `pbest_exclude_target` (p-best differs from
+  the target in the first half of the budget).
+- `use_ilshade_caps`: iL-SHADE's limits on F and CR by budget progress.
+- `population_reduction="NONLINEAR"`: NL-SHADE-RSP's population size schedule,
+  which shrinks faster early in the run.
+- Restarts (`restarts`, as in j2020): a new initial population when the
+  population has converged (`restart_tol`, `restart_equal_fraction`) or stagnates
+  (`restart_stagnation`); every schedule then runs again on the remaining budget.
+  `restart_keep_best` carries the best point over.
+
+**New presets**
+
+- `jSO` and `iL-SHADE`, built from the authors' competition code, and `JADE`
+  (from the paper). `DISH` is jSO with distance-based weights (an
+  approximation: the paper's description and jSO's code differ in details).
+  `jSO` and `iL-SHADE` reproduce the authors' published CEC runs (see
+  [Validation](validation.md)).
+- `JADE-like` and `jSO-like` are superseded by `JADE` and `jSO` and kept for
+  compatibility.
+
 **Deprecated**
 
 - `modde.legacy`, the 0.0.4 implementation, will be removed in a future

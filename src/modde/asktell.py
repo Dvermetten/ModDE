@@ -76,10 +76,11 @@ class AskTellDE(TrackedMixin):
         if self._pending is not None:
             return self._pending[1].copy()
         core = self.core
-        if not core.initialized:
+        if not core.initialized or core.restart_pending:  # a restart is a new initialisation
+            restart = core.initialized
             C = core.initial_candidates()
             known = core.settings.initial_fitness
-            if core.settings.initial_population is not None and known is not None:
+            if not restart and core.settings.initial_population is not None and known is not None:
                 core.finish_initialization(C, known)  # nothing to evaluate
             else:
                 k = core.evaluable(len(C))

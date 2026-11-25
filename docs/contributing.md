@@ -54,8 +54,9 @@ and the core disagree, so working through the list in order is the easiest way.
 6. **Tests** in `tests/test_operators.py` (operator behaviour against the
    semantics) and, where needed, `tests/test_runs.py`.
 7. **Regression snapshot:** a new option adds a regression case, so
-   regenerate the snapshot with `python tools/make_regression_snapshot.py` and
-   check in the diff that only the new case was added.
+   generate a snapshot with `python tools/make_regression_snapshot.py --out <dir>`
+   and add the new case with `python tools/merge_snapshot.py <dir>/snapshot_<platform>.json`
+   (it keeps the stored values of existing cases and checks they did not change).
 8. **Documentation:** describe the option on its [module page](modules/index.md)
    (the parameter tables update themselves) and add a line to the changelog.
 
@@ -71,6 +72,9 @@ tolerance for last-bit differences between compilers and CPUs. If a change
 alters results on purpose, regenerate the snapshot and say so in the changelog.
 CI uploads a freshly generated snapshot for each platform as a workflow artifact
 (`regression-snapshot-<os>`), which is how the Linux and macOS snapshots are made.
+When a new option adds regression cases, `python tools/merge_snapshot.py
+<artifact>/snapshot_<platform>.json` copies only the new cases into the stored
+snapshot, and refuses if an existing case changed beyond the tolerance.
 
 ## Reporting a bug
 

@@ -19,7 +19,7 @@ operator-level tests (WS3 §5.1) are derived from it.
 | [bound_correction.md](bound_correction.md) | All bound-correction methods |
 | [selection_archive.md](selection_archive.md) | One-to-one selection, success records, archive maintenance |
 | [adaptation.md](adaptation.md) | F/CR per generation: constant, SHADE, SHADE_MODIFIED, LSHADE, jDE, jSO caps |
-| [population_size.md](population_size.md) | Population size schedules (NONE, LINEAR) |
+| [population_size.md](population_size.md) | Progress, population size schedules (NONE, LINEAR, NONLINEAR), restarts |
 | [oppositional_generation.md](oppositional_generation.md) | Generation jumping |
 | [presets.md](presets.md) | Named configurations (D-D2) |
 
@@ -35,7 +35,7 @@ operator-level tests (WS3 §5.1) are derived from it.
 | `v_i, u_i` | donor (after mutation) and trial (after crossover) vectors |
 | `lb, ub` | bounds; `c = (lb + ub)/2` the centre |
 | `y = (x − lb)/(ub − lb)` | normalised coordinates (element-wise) |
-| `t = min(1, E / budget)` | progress, `E` = evaluations counted by the problem (D-B3) |
+| `t = min(1, (E − E₀) / (budget − E₀))` | progress, `E` = evaluations counted by the problem (D-B3), `E₀` = evaluations at the last restart (0 without restarts; population_size.md) |
 | `U(a, b)`, `N(μ, σ)`, `Cauchy(μ, γ)` | uniform, normal, Cauchy distributions |
 | `U{0 … k−1}` | uniform integer |
 
@@ -56,7 +56,9 @@ runs are reproducible on the same platform.
                          jDE commit                               adaptation.md §3
 6. [oppositional jump]   with probability jump_rate               oppositional_generation.md
 7. adapt()               archive ← R; memories ← R;               selection_archive.md,
-                         population size schedule                 adaptation.md, population_size.md
+                         population size schedule;                adaptation.md, population_size.md
+                         restart trigger (next generation is a
+                         new initialisation)
 8. check termination                                              settings.md
 ```
 

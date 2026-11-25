@@ -173,6 +173,16 @@ population size, LSHADE-cnEpSin's sinusoidal F ensemble, EPSDE pools, a local-se
 hook (budget-capped), a constraint comparator (feasibility rules, ε-level) for
 general constraints.
 
+### B3a. Priors for the configuration space (D-F7)
+- `get_configspace(dim, priors=False)`: opt-in sampling weights for module options (`True`: modde's
+  table in `src/modde/_priors.py`; or a user mapping). Done, with an empty table.
+- Weights from data: `dev/studies/priors/study.py` samples whole configurations uniformly
+  (default 2000 per dimension, BBOB f1-f24, d = 5, 10, 20, 40, 3 instances, budget 10000·d) and
+  measures how much each option is over-represented among the top 10 % per problem cell
+  (Laplace-smoothed, relative to the module's best option, floor 0.1). Run on a server after the
+  Phase 6 modules are in, so that they are covered; review the proposed table before adopting it.
+- The pairwise interaction data serves as a cross-check only (it misses higher-order synergies).
+
 ### B4. Out of scope (with reasons in the survey report)
 - Replacement schemes that break one-to-one selection: L-NTADE/L-SRTDE's "newest + top"
   populations, subset-to-subset selection, crowding.

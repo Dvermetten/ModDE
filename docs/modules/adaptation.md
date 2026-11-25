@@ -22,23 +22,46 @@ uniformly, and
 
 - $CR_i = \operatorname{clip}_{[0,1]}\big(N(M_{CR}[r_i],\ \text{shade\_scale\_CR})\big)$;
 - $F_i \sim \operatorname{Cauchy}(M_F[r_i],\ \text{shade\_scale\_F})$; while
-  $F_i \le 0$ it is redrawn, each time with a new slot $r_i$ (for F only); then it
-  is truncated to $F_i \le 1$. `SHADE_MODIFIED` uses the mean of
-  all memory slots as location instead of slot $r_i$.
+  $F_i \le 0$ it is redrawn, then it is truncated to $F_i \le 1$. With
+  `shade_F_redraw="NEW_SLOT"` (default, the SHADE paper) each redraw uses a new
+  slot $r_i$ (for F only); with `"SAME_SLOT"` it uses the same slot, as the
+  original code of L-SHADE, iL-SHADE and jSO does. `SHADE_MODIFIED` uses the mean
+  of all memory slots as location instead of slot $r_i$.
+
+With `memory_fixed_slot=True` (iL-SHADE, jSO), the last slot always gives the
+location $0.9$ for both F and CR, whatever is stored in it.
 
 After selection, if there were improvements, one memory slot $k$ (cycling
-through the memory) is overwritten with weighted means of the successful values,
-with weights $w_j = \Delta f_j / \sum \Delta f$ (improvements of a parent with
-$f = +\infty$, e.g. a penalty value, have an infinite gain and get weight 0):
+through the memory) is updated with weighted means of the successful values,
 
 $$
-M_F[k] = \frac{\sum w_j F_j^2}{\sum w_j F_j} \quad\text{(Lehmer mean)},\qquad
-M_{CR}[k] = \begin{cases}\sum w_j CR_j & \texttt{SHADE}\\[2pt] \dfrac{\sum w_j CR_j^2}{\sum w_j CR_j} & \texttt{LSHADE}\end{cases}
+L_F = \frac{\sum w_j F_j^2}{\sum w_j F_j} \quad\text{(Lehmer mean)},\qquad
+L_{CR} = \begin{cases}\sum w_j CR_j & \texttt{SHADE}\\[2pt] \dfrac{\sum w_j CR_j^2}{\sum w_j CR_j} & \texttt{LSHADE}\end{cases}
 $$
+
+$$
+M_F[k] \leftarrow (1 - c)\, M_F[k] + c\, L_F, \qquad M_{CR}[k] \leftarrow (1 - c)\, M_{CR}[k] + c\, L_{CR},
+$$
+
+with $c = $ `memory_learning_rate`. The default $c = 1$ replaces the slot
+(SHADE); $c = 0.5$ averages it with the old value (iL-SHADE, jSO), and JADE's
+smoothing is $c = 0.1$ with a single slot. The weights $w_j$ (`memory_weights`,
+normalised to sum 1) are
+
+- `IMPROVEMENT` (default, SHADE): $w_j \propto \Delta f_j$, the fitness gain.
+  Improvements of a parent with $f = +\infty$ (e.g. a penalty value) have an
+  infinite gain and get weight 0;
+- `DISTANCE` (DISH): $w_j \propto \lVert u_j - x_j \rVert$, how far the
+  successful trial moved from its parent, which rewards exploration;
+- `EQUAL` (JADE): $w_j = 1/|S|$, i.e. unweighted means.
 
 `LSHADE` adds L-SHADE's **terminal value**: if all successful CRs of a slot
-update are 0, the slot becomes terminal and gives $CR_i = 0$ for the rest of the
-run.
+update are 0, the slot becomes terminal and gives $CR_i = 0$. With
+`memory_terminal_CR="STICKY"` (default, the paper) a terminal slot stays
+terminal for the rest of the run. With `"NUMERIC"` (the original codes of
+L-SHADE, iL-SHADE and jSO) the terminal value is the number $-1$: it is
+smoothed like any other value, a negative slot gives $CR_i = 0$, and a later
+update can make the slot positive again.
 
 ### jDE
 
@@ -48,11 +71,18 @@ tried (otherwise the stored value is used), and likewise, with probability
 `jde_tau_CR`, a new $CR_i \sim U(0, 1)$. A new value is **kept only if the trial
 vector is selected**.
 
-### jSO limits (`use_jso_caps`)
+### Limits by budget progress (`use_jso_caps`, `use_ilshade_caps`)
 
-Applied to the values drawn by any method: $CR_i \ge 0.7$ while $t < 0.25$,
-$CR_i \ge 0.6$ while $t < 0.5$, and $F_i \le 0.7$ while $t < 0.6$. The limited
-values are the ones used and learned from.
+Applied to the values drawn by any method, with $t$ the fraction of the budget
+used. The limited values are the ones used and learned from.
+
+- **jSO** (`use_jso_caps`): $CR_i \ge 0.7$ while $t < 0.25$, $CR_i \ge 0.6$
+  while $t < 0.5$, and $F_i \le 0.7$ while $t < 0.6$.
+- **iL-SHADE** (`use_ilshade_caps`): $CR_i \ge 0.5$ while $t < 0.25$,
+  $CR_i \ge 0.25$ while $t < 0.5$; $F_i \le 0.7$ while $t < 0.25$,
+  $F_i \le 0.8$ while $t < 0.5$, and $F_i \le 0.9$ while $t < 0.75$.
+
+Only one of the two can be on.
 
 ## Example
 
@@ -67,6 +97,15 @@ def sphere(x):
 
 x, f, *_ = modde.fmin(sphere, budget=5000, dim=10, lb=-5, ub=5,
                       adaptation_method_F="SHADE", adaptation_method_CR="JDE", memory_size=10)
+```
+
+JADE's parameter adaptation: one memory slot, unweighted means, smoothing with
+$c = 0.1$ (the `JADE` preset adds JADE's mutation and archive):
+
+```python
+x, f, *_ = modde.fmin(sphere, budget=5000, dim=10, lb=-5, ub=5,
+                      adaptation_method_F="SHADE", adaptation_method_CR="SHADE", memory_size=1,
+                      memory_weights="EQUAL", memory_learning_rate=0.1)
 ```
 
 With an ioh logger, `curr_F` and `curr_CR` (the values used for the individual

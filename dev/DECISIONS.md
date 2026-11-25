@@ -440,6 +440,10 @@ Sections A–E are the 1.0 decisions, all closed. Plan: [04_scope_extension.md](
 ### D-F6 🟢 Bit-reproducibility across platforms (plan B-4, FR-4)
 - **Status:** DECIDED (2026-11-24): not in Phase 6 for now; stays in the backlog.
 
+### D-F7 🟠 Priors on the module options of the configuration space
+- **Context:** tuning would benefit from sampling options that rarely help less often (e.g. 90/10 for a niche boolean). ConfigSpace supports categorical weights; they affect random sampling, SMAC's initial design and prior-guided acquisition, not irace (its parameter file has no weights).
+- **Status:** DECIDED (2026-11-25): an **opt-in flag** `get_configspace(dim, priors=False)`; `True` uses modde's table `modde._priors.OPTION_PRIORS`, a mapping gives user weights. Every option keeps a positive weight; the default space stays uniform (amends D-C7 only for this flag). The weights are **data-driven**: the pairwise interaction study around classic DE cannot provide them (it misses higher-order synergies: SHADE, the archive and population reduction never help in a pair, yet together with current-to-pbest they form L-SHADE), so a dedicated study samples whole configurations uniformly and measures how much each option is over-represented among the best configurations per problem (`dev/studies/priors/`, to run on a server). Until then the table is empty. Numeric parameters stay uniform (D-C7).
+
 ---
 
 ## Decision log
@@ -492,4 +496,5 @@ Sections A–E are the 1.0 decisions, all closed. Plan: [04_scope_extension.md](
 | 2026-11-19 | Phase 3 recommendations confirmed (D-B10, D-C2, D-C8, D-D12, D-E1, D-E7). Remaining open decisions closed with their recommendations: D-B5, D-B6, D-C1, D-C5, D-C7, D-D14, D-E4 (version 1.0.0a1), D-E5 (keep the repository until 1.0), D-E6, D-E8. | all |
 | 2026-11-19 | Reference-variant validation uses **modde's own independent reference implementations**, written from the original papers (not pyade or other third-party code, whose correctness is not vouched for). | D-D14, WS3 §5.4 |
 | 2026-11-19 | D-A6 follow-up (interaction study): `mutation_n_comps = 0` stays allowed in the API (it works well with a reference term, current-to-X/0) and stays out of the ConfigSpace range {1, 2}. Resolution warns when it is combined with `mutation_reference = NONE` (crossover only; with a BEST base the population collapses). | D-A6, WS3 §5.3 |
+| 2026-11-25 | Opt-in priors for the configuration space, weights from a dedicated study (D-F7). | D-F7, D-C7 |
 | 2026-11-24 | Phase 6 plan decisions: `modde.legacy` deprecation announced without a removal version; finished plans archived; survey report stays local; milestones M6.1–M6.6 in order with presets jSO, JADE, NL-SHADE-RSP, LSHADE-RSP and L-SRTDE-like; operator refactor only within a few percent CPU time; FR-4 deferred. | D-F1 … D-F6 |

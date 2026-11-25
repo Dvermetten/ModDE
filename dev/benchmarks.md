@@ -96,3 +96,20 @@ A slowdown confined to one configuration is therefore found from about 10 %, one
 all configurations from about 5 %. Single measurements only catch gross regressions. Tighter
 limits need a quieter machine (run an A/A comparison there first) or instruction counts.
 
+
+**M6.1 + M6.2 vs 1.0 (2026-11-25).** Generalised success-history memory, pbest options, non-linear
+reduction and restarts (all off in these configurations), same laptop and method:
+
+| Configuration (all d) | change |
+|---|---|
+| DE | +0.5 % |
+| jDE | +1.5 % |
+| SHADE | +4.0 % |
+| L-SHADE | +1.6 % |
+| jSO-like | +1.6 % |
+| jDE + eigen crossover | +1.5 % |
+| **overall** | **+1.8 %** (passed) |
+
+Largest single measurement: +6.9 % (jDE + eigen, d = 10). SHADE is slower at all four dimensions
+(+2…+7 %, middle 50 % of ratios above 0), so this is probably a real but small cost of the general
+memory update (weights by kind, smoothing, terminal handling) rather than noise; it is within the limits.

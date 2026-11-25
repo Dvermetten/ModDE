@@ -78,7 +78,7 @@ opt = modde.ModularDE(problem, budget=100_000, mutation_base="TARGET", mutation_
 | [Oppositional generation](https://dvermetten.github.io/ModDE/modules/oppositional_generation/) | generation jumping |
 
 Presets: `DE`, `DE/best/1/bin`, `DE/rand/2/bin`, `DE/current-to-best/1/bin`,
-`jDE`, `ODE`, `SHADE`, `L-SHADE`, `JADE-like`, `jSO-like`
+`jDE`, `ODE`, `SHADE`, `L-SHADE`, `JADE`, `iL-SHADE`, `jSO`, `DISH`, `JADE-like`, `jSO-like`
 ([details](https://dvermetten.github.io/ModDE/presets/)).
 
 ## Upgrading from 0.0.4

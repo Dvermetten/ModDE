@@ -1,7 +1,8 @@
 # Mutation
 
 Parameters: `mutation_base`, `mutation_reference`, `mutation_n_comps`,
-`pbest_sampling`, `pbest_rate`, `pbest_rate_max`, `mutation_use_weighted_F`,
+`pbest_sampling`, `pbest_rate`, `pbest_rate_max`, `pbest_rate_end`,
+`pbest_exclude_target`, `mutation_use_weighted_F`,
 `use_archive` (archive maintenance: selection_archive.md).
 
 ## 1. Donor vector
@@ -40,8 +41,21 @@ also after population reduction (`lambda_min`).
 1. Sort the population by `f` (ascending; ties broken by index).
 2. Choose `p_i`:
    - `FIXED`: `p_i = pbest_rate` (KI-25);
-   - `RANDOM`: `p_i ~ U(2/λ, max(2/λ, pbest_rate_max))`, drawn per individual (SHADE).
-3. `k_i = max(1, round(p_i · λ))`. `x_ref,i` is drawn uniformly from the `k_i` best individuals.
+   - `RANDOM`: `p_i ~ U(2/λ, max(2/λ, pbest_rate_max))`, drawn per individual (SHADE);
+   - `LINEAR` (Phase 6; jSO, iL-SHADE): `p = pbest_rate + (pbest_rate_end − pbest_rate)·t`, with
+     `t` the progress at the start of the generation. `pbest_rate_end` defaults to
+     `pbest_rate / 2` (DERIVED), the factor of jSO and iL-SHADE (`p_max · (1 − 0.5·t)`); an end
+     value above `pbest_rate` gives an increasing schedule (LSHADE-RSP).
+3. `k_i = max(1, round(p_i · λ))`, for `LINEAR` `k = max(2, round(p · λ))` (as in the jSO and
+   iL-SHADE code), both at most `λ`. `x_ref,i` is drawn uniformly from the `k_i` best individuals.
+4. **`pbest_exclude_target`** (Phase 6; iL-SHADE, jSO): while `t < 0.5`, redraw the p-best
+   individual until it differs from `i`. Not possible when `k_i = 1` and `i` is the best
+   individual; then `x_ref,i = x_i` (the reference term vanishes).
+
+*Deviation from the jSO / iL-SHADE code:* the codes recompute `p` only in generations in which
+the population shrinks, modde in every generation. With linear population size reduction the
+population shrinks in almost every generation early in the run; later, `round(p·λ)` changes
+only when `λ` does, so `k` differs at most for a few generations by one.
 
 ## 4. Archive draw (`use_archive`)
 
@@ -61,4 +75,5 @@ never rejected. With an empty archive this reduces to drawing from `P`.
 
 ## Random draws
 Per individual: the distinct parents; for `PBEST`, `p_i` (if `RANDOM`) and the
-index among the top `k_i`; for the archive term, one index plus redraws.
+index among the top `k_i` (plus redraws with `pbest_exclude_target`); for the archive term, one
+index plus redraws.

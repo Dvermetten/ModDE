@@ -88,11 +88,15 @@ namespace modde
         def(s.memory_size, "memory_size", std::size_t{6});
         def(s.shade_scale_F, "shade_scale_F", Float{0.1});
         def(s.shade_scale_CR, "shade_scale_CR", Float{0.1});
+        def(s.memory_learning_rate, "memory_learning_rate", Float{1.0});
         def(s.jde_tau_F, "jde_tau_F", Float{0.1});
         def(s.jde_F_lower, "jde_F_lower", Float{0.1});
         def(s.jde_F_width, "jde_F_width", Float{0.9});
         def(s.jde_tau_CR, "jde_tau_CR", Float{0.1});
         def(s.oppositional_jump_rate, "oppositional_jump_rate", Float{0.3});
+        def(s.restart_tol, "restart_tol", Float{1e-12});
+        def(s.restart_equal_fraction, "restart_equal_fraction", Float{0.25});
+        def(s.restart_stagnation, "restart_stagnation", Float{0.1});
         if (s.target)
             mark("target", true, Provenance::USER);
         if (s.max_generations)
@@ -113,6 +117,12 @@ namespace modde
                 s.lambda_min = std::min<std::size_t>(*s.lambda0, std::max<std::size_t>(4, needed + 1));
             mark("lambda_min", was_set, Provenance::DERIVED);
         }
+        {
+            const bool was_set = s.pbest_rate_end.has_value();
+            if (!was_set)
+                s.pbest_rate_end = *s.pbest_rate / 2; // jSO / iL-SHADE: p_max * (1 - 0.5 t)
+            mark("pbest_rate_end", was_set, Provenance::DERIVED);
+        }
 
         // ---- ranges --------------------------------------------------------------
         const auto &m = s.modules;
@@ -125,6 +135,8 @@ namespace modde
         check_range<Float>(s.oversampling_factor, "oversampling_factor", 0);
         check_range<Float>(s.pbest_rate, "pbest_rate", 0, 1.0);
         check_range<Float>(s.pbest_rate_max, "pbest_rate_max", 0, 1.0);
+        check_range<Float>(s.pbest_rate_end, "pbest_rate_end", 0, 1.0);
+        check_range<Float>(s.memory_learning_rate, "memory_learning_rate", 0, 1.0);
         check_range<Float>(s.archive_rate, "archive_rate", 0);
         check_range<Float>(s.hvb_alpha, "hvb_alpha", 0, 1.0);
         check_range<Float>(s.F0, "F0", 0);
@@ -136,13 +148,16 @@ namespace modde
         check_range<Float>(s.jde_F_width, "jde_F_width", 0);
         check_range<Float>(s.jde_tau_CR, "jde_tau_CR", 0, 1.0);
         check_range<Float>(s.oppositional_jump_rate, "oppositional_jump_rate", 0, 1.0);
+        check_range<Float>(s.restart_tol, "restart_tol", 0);
+        check_range<Float>(s.restart_equal_fraction, "restart_equal_fraction", 0, 1.0);
+        check_range<Float>(s.restart_stagnation, "restart_stagnation", 0);
 
         // ---- consistency (errors) -----------------------------------------------
         if (*s.lambda0 < needed + 1)
             fail("lambda0 = " + std::to_string(*s.lambda0) + " is too small: the mutation needs " +
                  std::to_string(needed) + " distinct parents besides the target (lambda0 >= " +
                  std::to_string(needed + 1) + ")");
-        if (m.population_reduction == PopulationReduction::LINEAR)
+        if (m.population_reduction != PopulationReduction::NONE)
         {
             if (*s.lambda_min < needed + 1)
                 fail("lambda_min = " + std::to_string(*s.lambda_min) + " is too small for the mutation (needs >= " +
@@ -153,6 +168,10 @@ namespace modde
         }
         if (m.shade_F() && (*s.F0 <= 0 || *s.shade_scale_F <= 0))
             fail("SHADE F adaptation requires F0 > 0 and shade_scale_F > 0");
+        if (*s.memory_learning_rate <= 0)
+            fail("memory_learning_rate must be > 0 (1 replaces the memory value, smaller values smooth it)");
+        if (m.use_jso_caps && m.use_ilshade_caps)
+            fail("use_jso_caps and use_ilshade_caps cannot both be on");
         if (m.base_sampler == BaseSampler::SOBOL && d > static_cast<std::size_t>(sobol::max_dim))
             fail("SOBOL supports at most " + std::to_string(sobol::max_dim) + " dimensions");
 
@@ -185,7 +204,9 @@ namespace modde
                 s.warnings.push_back(std::string(name) + " has no effect with the current modules");
         };
         const bool pbest = m.mutation_reference == MutationReference::PBEST;
-        inactive("pbest_rate", pbest_rate.has_value(), pbest && m.pbest_sampling == PbestSampling::FIXED);
+        inactive("pbest_rate", pbest_rate.has_value(),
+                 pbest && (m.pbest_sampling == PbestSampling::FIXED || m.pbest_sampling == PbestSampling::LINEAR));
+        inactive("pbest_rate_end", pbest_rate_end.has_value(), pbest && m.pbest_sampling == PbestSampling::LINEAR);
         inactive("pbest_rate_max", pbest_rate_max.has_value(), pbest && m.pbest_sampling == PbestSampling::RANDOM);
         inactive("archive_rate", archive_rate.has_value(), m.use_archive);
         inactive("hvb_alpha", hvb_alpha.has_value(), m.bound_correction == BoundCorrectionType::HVB);
@@ -194,12 +215,16 @@ namespace modde
         inactive("memory_size", memory_size.has_value(), m.shade_F() || m.shade_CR());
         inactive("shade_scale_F", shade_scale_F.has_value(), m.shade_F());
         inactive("shade_scale_CR", shade_scale_CR.has_value(), m.shade_CR());
+        inactive("memory_learning_rate", memory_learning_rate.has_value(), m.shade_F() || m.shade_CR());
         inactive("jde_tau_F", jde_tau_F.has_value(), m.adaptation_method_F == AdaptationF::JDE);
         inactive("jde_F_lower", jde_F_lower.has_value(), m.adaptation_method_F == AdaptationF::JDE);
         inactive("jde_F_width", jde_F_width.has_value(), m.adaptation_method_F == AdaptationF::JDE);
         inactive("jde_tau_CR", jde_tau_CR.has_value(), m.adaptation_method_CR == AdaptationCR::JDE);
         inactive("oppositional_jump_rate", oppositional_jump_rate.has_value(), m.oppositional_generation);
-        inactive("lambda_min", lambda_min.has_value(), m.population_reduction == PopulationReduction::LINEAR);
+        inactive("lambda_min", lambda_min.has_value(), m.population_reduction != PopulationReduction::NONE);
+        inactive("restart_tol", restart_tol.has_value(), m.restarts);
+        inactive("restart_equal_fraction", restart_equal_fraction.has_value(), m.restarts);
+        inactive("restart_stagnation", restart_stagnation.has_value(), m.restarts);
         if (m.use_archive && m.mutation_n_comps == 0)
             s.warnings.push_back("use_archive has no effect when mutation_n_comps = 0");
         if (m.mutation_n_comps == 0 && m.mutation_reference == MutationReference::NONE)
@@ -213,6 +238,9 @@ namespace modde
                     : "mutation_n_comps = 0 without a mutation_reference: donors are random population members "
                       "without a difference vector, and the search only recombines existing points "
                       "(interaction study: worse than classic DE)");
+        if (m.memory_fixed_slot && (m.shade_F() || m.shade_CR()) && *s.memory_size < 2)
+            s.warnings.push_back("memory_fixed_slot with memory_size = 1: the only slot is fixed at 0.9, so the "
+                                 "memory does not adapt F and CR");
         if (m.use_archive && *s.archive_rate == 0)
             s.warnings.push_back("archive_rate = 0: the archive has capacity 0 and stays empty");
         if (m.mutation_use_weighted_F && m.mutation_reference == MutationReference::NONE)

@@ -46,9 +46,15 @@ namespace modde
         std::optional<std::size_t> lambda0;
         std::optional<std::size_t> lambda_min;
 
+        // restarts
+        std::optional<Float> restart_tol;
+        std::optional<Float> restart_equal_fraction;
+        std::optional<Float> restart_stagnation;
+
         // mutation / archive
         std::optional<Float> pbest_rate;
         std::optional<Float> pbest_rate_max;
+        std::optional<Float> pbest_rate_end;
         std::optional<Float> archive_rate;
 
         // bound correction
@@ -60,6 +66,7 @@ namespace modde
         std::optional<std::size_t> memory_size;
         std::optional<Float> shade_scale_F;
         std::optional<Float> shade_scale_CR;
+        std::optional<Float> memory_learning_rate;
         std::optional<Float> jde_tau_F;
         std::optional<Float> jde_F_lower;
         std::optional<Float> jde_F_width;

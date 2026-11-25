@@ -77,6 +77,18 @@ Checkpoints (14 per function, 30 functions) at which modde differs significantly
 
 (Mann-Whitney test per function and checkpoint, Holm-corrected; 51 runs each.)
 
-The `jSO-like` preset is an approximation of jSO and does worse than the
-published jSO results on CEC 2017; its [notes](presets.md#jso-like) list the
-missing mechanisms.
+The `jSO` and `iL-SHADE` presets, built from their authors' competition code,
+were checked the same way (jSO on CEC 2017, iL-SHADE on CEC 2014, d = 10, 30,
+50). Both reproduce the published runs over the whole run:
+
+| Preset | d = 10 | d = 30 | d = 50 |
+|---|---|---|---|
+| `jSO` (29 functions, 406 checkpoints) | 2 of 406 | 1 of 406 | 7 of 406 |
+| `iL-SHADE` (30 functions, 420 checkpoints) | 2 of 420 | 3 of 420 | 2 of 420 |
+
+(Checkpoints at which modde differs significantly from the published runs. The
+published files keep 6 significant digits, so modde's errors are rounded the
+same way before testing.)
+
+The older `jSO-like` preset is an approximation and does clearly worse than the
+published jSO runs (119–241 of 406 checkpoints differ); use `jSO` instead.

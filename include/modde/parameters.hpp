@@ -19,7 +19,8 @@ namespace modde
         [[nodiscard]] Index size() const { return static_cast<Index>(members.size()); }
     };
 
-    //! SHADE memories (spec/adaptation.md §2). NaN in M_CR marks a terminal slot.
+    //! SHADE memories (spec/adaptation.md §2). In M_CR, NaN (STICKY) or a negative value
+    //! (NUMERIC) marks a terminal slot.
     struct Memory
     {
         Vector M_F;
@@ -50,6 +51,7 @@ namespace modde
         bool corrected = false;
         std::size_t corr_so_far = 0;
         std::size_t nan_evaluations = 0; //!< objective values that were NaN (treated as +inf)
+        std::size_t restarts = 0;        //!< restarts so far (spec/population_size.md)
     };
 
     //! Complete runtime state of one optimizer (D-A6).
@@ -81,12 +83,29 @@ namespace modde
         bool initialized = false;
         bool stop_requested = false; //!< set from outside (e.g. the problem reached its target); ends the run
 
+        // Restarts (spec/population_size.md)
+        bool restart_pending = false;     //!< the next generation is a new initialisation
+        std::size_t restart_start = 0;    //!< E0: evaluations at the start of the current restart
+        std::size_t last_improvement = 0; //!< evaluations when min f of the population last decreased
+        Float population_best = INF;      //!< min f of the population at that time
+
         explicit Parameters(const Settings &user_settings);
 
-        //! Progress t = min(1, E / budget).
+        //! Progress t = min(1, (E - E0) / (budget - E0)), E0 = evaluations at the last restart.
         [[nodiscard]] Float progress() const
         {
-            return std::min<Float>(1.0, static_cast<Float>(stats.evaluations) / static_cast<Float>(*settings.budget));
+            if (restart_start == 0)
+                return std::min<Float>(1.0, static_cast<Float>(stats.evaluations) / static_cast<Float>(*settings.budget));
+            if (stats.evaluations >= *settings.budget)
+                return 1.0;
+            return static_cast<Float>(stats.evaluations - restart_start) /
+                   static_cast<Float>(*settings.budget - restart_start);
+        }
+        //! Number of candidates of a (re)initialisation from the sampler.
+        [[nodiscard]] std::size_t initial_candidate_count() const
+        {
+            return static_cast<std::size_t>(
+                std::ceil(static_cast<Float>(*settings.lambda0) * (1.0 + *settings.oversampling_factor)));
         }
         [[nodiscard]] std::size_t remaining_budget() const
         {

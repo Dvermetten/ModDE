@@ -121,3 +121,36 @@ and **pbest ≠ target during the first half**. A faithful jSO preset needs thes
 Scripts, data and generated reports: `dev/studies/cec/` (local only): `build.bat`, `cec.py`,
 `validate_functions.py`, `study.py`, `analyze.py` (→ `reports/README.md`), `check_archive.py`,
 `archive_analysis.py` (→ `reports/archive_check.txt`).
+
+## 5. Phase 6, M6.1: jSO and iL-SHADE presets against published results (2026-11-25)
+
+The new exact presets `jSO` (CEC 2017 code) and `iL-SHADE` (CEC 2016 code, evaluated on CEC 2014 as in
+the authors' raw data) were run with the protocol of §4: 51 runs, MaxFES = 10000·d, d = 10, 30, 50,
+14 checkpoints, Mann-Whitney per function and checkpoint, Holm over the functions. Build: phase6 M6.1.
+
+**Rounding.** The published jSO and iL-SHADE raw files store errors with 6 significant digits. Comparing
+full-precision modde errors with them gives spurious "differences" on functions whose runs end on (almost)
+the same value (CEC2017 F20, F22, F23, F25, F27): ties in the published data become strict orderings.
+modde's errors are therefore rounded to the same 6 digits (`f"{v:.5e}"`) before the test. The same artifact
+affected the `jSO-like` numbers in §4; the `jSO-like` rows below are recomputed with rounding.
+
+| Comparison | d | final + / = / − | Holm | anytime cells different |
+|---|---|---|---|---|
+| `jSO` vs jSO (CEC2017, 29 functions) | 10 | 0 / 24 / 5 | F7, F15 | **2 of 406** (F1, F3) |
+| | 30 | 0 / 27 / 2 | – | **1 of 406** (F9) |
+| | 50 | 1 / 25 / 3 | – | **7 of 406** (F23, F24, F27) |
+| `jSO-like` vs jSO (for comparison) | 10 | 1 / 16 / 12 | 10 functions | 119 of 406 |
+| | 30 | 0 / 14 / 15 | 7 functions | 222 of 406 |
+| | 50 | 0 / 11 / 18 | 13 functions | 241 of 406 |
+| `iL-SHADE` vs iL-SHADE (CEC2014, 30 functions) | 10 | 0 / 29 / 1 | – | **2 of 420** (F1, F2) |
+| | 30 | 0 / 30 / 0 | – | **3 of 420** |
+| | 50 | 1 / 29 / 0 | – | **2 of 420** (F7) |
+
+Mean log10 ratio of median errors at 5–50 % of the budget: +0.00 … +0.02 for both new presets (jSO-like:
+−0.16 … −0.29). **Both presets reproduce the published runs** over the whole run, not only at the end.
+The two final-error differences of jSO at d = 10 that survive Holm (F7, F15) have no anytime counterpart
+and are small; with 29 functions × 3 dimensions, a few are expected. The missing mechanisms named in §4
+(fixed slot, linear p, memory averaging, pbest ≠ target) plus the code details found while implementing
+them (KI-50: F redraw in the same slot, numeric terminal CR) close the jSO gap completely.
+
+Script: `m61_analysis.py` (→ `reports/m61_check.txt`); runs via `study.py --preset jSO|iL-SHADE`.

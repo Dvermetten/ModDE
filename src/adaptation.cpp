@@ -7,6 +7,21 @@
 
 namespace modde
 {
+    namespace
+    {
+        constexpr Float FIXED_SLOT_LOCATION = 0.9; // iL-SHADE / jSO code
+        constexpr Float NUMERIC_TERMINAL = -1.0;   // terminal CR value of the L-SHADE / jSO code
+
+        //! Location of slot r for F or CR (the last slot is fixed with memory_fixed_slot).
+        inline Float location(const Vector &M, Index r, bool fixed_slot)
+        {
+            return fixed_slot && r == M.size() - 1 ? FIXED_SLOT_LOCATION : M(r);
+        }
+
+        //! L-SHADE terminal CR slot: NaN (STICKY) or a negative value (NUMERIC).
+        inline bool terminal(Float mcr) { return std::isnan(mcr) || mcr < 0; }
+    } // namespace
+
     void sample_parameters(Parameters &p)
     {
         const auto &m = p.modules;
@@ -14,6 +29,7 @@ namespace modde
         const Index n = p.lambda;
         const Index H = p.memory.M_F.size();
         const bool shade = m.shade_F() || m.shade_CR();
+        const bool fixed = m.memory_fixed_slot;
 
         p.F_used.resize(n);
         p.CR_used.resize(n);
@@ -30,8 +46,8 @@ namespace modde
             case AdaptationCR::SHADE:
             case AdaptationCR::LSHADE:
             {
-                const Float mcr = p.memory.M_CR(r);
-                p.CR_used(i) = std::isnan(mcr) ? 0.0 : std::clamp(p.rng.normal(mcr, *s.shade_scale_CR), 0.0, 1.0);
+                const Float mcr = location(p.memory.M_CR, r, fixed);
+                p.CR_used(i) = terminal(mcr) ? 0.0 : std::clamp(p.rng.normal(mcr, *s.shade_scale_CR), 0.0, 1.0);
                 break;
             }
             case AdaptationCR::JDE:
@@ -47,12 +63,13 @@ namespace modde
                 break;
             case AdaptationF::SHADE:
             {
-                Index rf = r;
-                Float x = p.rng.cauchy(p.memory.M_F(rf), *s.shade_scale_F);
-                while (x <= 0) // regenerate with a new slot for F only
+                Float loc = location(p.memory.M_F, r, fixed);
+                Float x = p.rng.cauchy(loc, *s.shade_scale_F);
+                while (x <= 0) // NEW_SLOT: a new slot for F only; SAME_SLOT: the same location (KI-50)
                 {
-                    rf = p.rng.randint(H);
-                    x = p.rng.cauchy(p.memory.M_F(rf), *s.shade_scale_F);
+                    if (m.shade_F_redraw == ShadeFRedraw::NEW_SLOT)
+                        loc = location(p.memory.M_F, p.rng.randint(H), fixed);
+                    x = p.rng.cauchy(loc, *s.shade_scale_F);
                 }
                 p.F_used(i) = std::min<Float>(x, 1.0);
                 break;
@@ -73,8 +90,8 @@ namespace modde
             }
         }
 
-        // jSO caps on the used values (KI-21)
-        if (m.use_jso_caps)
+        // Caps on the used values by budget progress (spec/adaptation.md §4)
+        if (m.use_jso_caps) // KI-21
         {
             const Float t = p.progress();
             if (t < 0.25)
@@ -83,6 +100,20 @@ namespace modde
                 p.CR_used = p.CR_used.cwiseMax(0.6);
             if (t < 0.6)
                 p.F_used = p.F_used.cwiseMin(0.7);
+        }
+        else if (m.use_ilshade_caps) // iL-SHADE code (CEC 2016)
+        {
+            const Float t = p.progress();
+            if (t < 0.25)
+                p.CR_used = p.CR_used.cwiseMax(0.5);
+            else if (t < 0.5)
+                p.CR_used = p.CR_used.cwiseMax(0.25);
+            if (t < 0.25)
+                p.F_used = p.F_used.cwiseMin(0.7);
+            else if (t < 0.5)
+                p.F_used = p.F_used.cwiseMin(0.8);
+            else if (t < 0.75)
+                p.F_used = p.F_used.cwiseMin(0.9);
         }
     }
 
@@ -100,35 +131,72 @@ namespace modde
         }
     }
 
+    namespace
+    {
+        //! Memory weights, normalised to sum 1 (spec/adaptation.md §2, step 1).
+        Vector memory_weights(const Parameters &p)
+        {
+            const auto &rec = p.success;
+            const Index k = rec.delta_f.size();
+            Vector w;
+            switch (p.modules.memory_weights)
+            {
+            case MemoryWeights::IMPROVEMENT:
+            {
+                // Improvements of a parent with f = +inf have an infinite gain; they are left out
+                // (weight 0), or, if all gains are infinite, all weigh the same. This keeps NaN out
+                // of the memories. Finite gains are divided by their maximum first, so that their
+                // sum cannot overflow.
+                const auto finite = rec.delta_f.array().isFinite();
+                w = finite.any() ? Vector(finite.select(rec.delta_f.array(), 0.0).matrix())
+                                 : Vector(Vector::Ones(k));
+                break;
+            }
+            case MemoryWeights::DISTANCE: // DISH: distance between the successful trial and its parent
+                w.resize(k);
+                for (Index j = 0; j < k; ++j)
+                    w(j) = (p.U_corrected.col(rec.S[static_cast<size_t>(j)]) - rec.replaced.col(j)).norm();
+                if (!(w.maxCoeff() > 0) || !w.allFinite())
+                    w = Vector::Ones(k);
+                break;
+            case MemoryWeights::EQUAL: // JADE: unweighted means
+                w = Vector::Ones(k);
+                break;
+            }
+            w /= w.maxCoeff();
+            w /= w.sum();
+            return w;
+        }
+    } // namespace
+
     void update_memory(Parameters &p)
     {
         const auto &m = p.modules;
         if (!(m.shade_F() || m.shade_CR()) || p.success.S.empty())
             return;
         const auto &rec = p.success;
-        // Weights w = df / sum(df). Improvements of a parent with f = +inf have an infinite
-        // gain; they are left out (weight 0), or, if all gains are infinite, all weigh the same
-        // (spec/adaptation.md §2). This keeps NaN out of the memories.
-        // Finite gains are divided by their maximum first, so that their sum cannot overflow.
-        const auto finite = rec.delta_f.array().isFinite();
-        Vector w = finite.any() ? Vector(finite.select(rec.delta_f.array(), 0.0).matrix())
-                                : Vector(Vector::Ones(rec.delta_f.size()));
-        w /= w.maxCoeff();
-        w /= w.sum();
+        const Vector w = memory_weights(p);
+        const Float c = *p.settings.memory_learning_rate;
         auto &mem = p.memory;
+        auto smooth = [c](Float old, Float fresh) { return c == 1.0 ? fresh : (1 - c) * old + c * fresh; };
 
         if (m.shade_F()) // weighted Lehmer mean (KI-20)
-            mem.M_F(mem.k) = (w.array() * rec.S_F.array().square()).sum() / (w.array() * rec.S_F.array()).sum();
+            mem.M_F(mem.k) = smooth(mem.M_F(mem.k), (w.array() * rec.S_F.array().square()).sum() /
+                                                        (w.array() * rec.S_F.array()).sum());
 
         if (m.adaptation_method_CR == AdaptationCR::SHADE)
-            mem.M_CR(mem.k) = (w.array() * rec.S_CR.array()).sum();
+            mem.M_CR(mem.k) = smooth(mem.M_CR(mem.k), (w.array() * rec.S_CR.array()).sum());
         else if (m.adaptation_method_CR == AdaptationCR::LSHADE)
         {
-            if (std::isnan(mem.M_CR(mem.k)) || rec.S_CR.maxCoeff() == 0.0)
-                mem.M_CR(mem.k) = NaN; // terminal value
+            const bool none = rec.S_CR.maxCoeff() == 0.0;
+            const Float lehmer = none ? 0.0
+                                      : (w.array() * rec.S_CR.array().square()).sum() /
+                                            (w.array() * rec.S_CR.array()).sum();
+            Float &slot = mem.M_CR(mem.k);
+            if (m.memory_terminal_CR == MemoryTerminalCR::STICKY)
+                slot = std::isnan(slot) || none ? NaN : smooth(slot, lehmer); // terminal stays terminal
             else
-                mem.M_CR(mem.k) =
-                    (w.array() * rec.S_CR.array().square()).sum() / (w.array() * rec.S_CR.array()).sum();
+                slot = smooth(slot, none ? NUMERIC_TERMINAL : lehmer); // the codes' -1, smoothed like any value
         }
         mem.k = (mem.k + 1) % mem.M_F.size();
     }

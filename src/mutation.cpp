@@ -22,13 +22,26 @@ namespace modde
         if (m.mutation_reference == MutationReference::PBEST)
             order = p.pop.argsort();
 
+        const Float t = p.progress(); // at the start of the generation
+
         // Weighted F (jSO) on the reference term only (KI-24)
         Float w = 1.0;
         if (m.mutation_use_weighted_F)
-        {
-            const Float t = p.progress();
             w = t < 0.2 ? 0.7 : (t < 0.4 ? 0.8 : 1.2);
+
+        // p-best pool size for FIXED / LINEAR p (spec/mutation.md §3)
+        Index k_pool = 1;
+        if (m.mutation_reference == MutationReference::PBEST && m.pbest_sampling != PbestSampling::RANDOM)
+        {
+            if (m.pbest_sampling == PbestSampling::FIXED)
+                k_pool = std::clamp<Index>(std::llround(*s.pbest_rate * static_cast<Float>(n)), 1, n);
+            else // LINEAR (jSO / iL-SHADE code: at least 2)
+            {
+                const Float p_t = *s.pbest_rate + (*s.pbest_rate_end - *s.pbest_rate) * t;
+                k_pool = std::min<Index>(n, std::max<Index>(2, std::llround(p_t * static_cast<Float>(n))));
+            }
         }
+        const bool exclude_target = m.pbest_exclude_target && t < 0.5; // iL-SHADE / jSO
 
         p.V.resize(p.d, n);
         p.last_parents.assign(static_cast<size_t>(n), {});
@@ -66,12 +79,17 @@ namespace modde
                     break;
                 case MutationReference::PBEST:
                 {
-                    const Float lo = 2.0 / static_cast<Float>(n);
-                    const Float p_i = m.pbest_sampling == PbestSampling::FIXED
-                                          ? *s.pbest_rate
-                                          : p.rng.uniform(lo, std::max(lo, *s.pbest_rate_max));
-                    const Index k = std::clamp<Index>(std::llround(p_i * static_cast<Float>(n)), 1, n);
+                    Index k = k_pool;
+                    if (m.pbest_sampling == PbestSampling::RANDOM)
+                    {
+                        const Float lo = 2.0 / static_cast<Float>(n);
+                        const Float p_i = p.rng.uniform(lo, std::max(lo, *s.pbest_rate_max));
+                        k = std::clamp<Index>(std::llround(p_i * static_cast<Float>(n)), 1, n);
+                    }
                     ref = order[static_cast<size_t>(p.rng.randint(k))];
+                    // pbest != target in the first half; impossible if the pool is {i} alone
+                    while (exclude_target && ref == i && k > 1)
+                        ref = order[static_cast<size_t>(p.rng.randint(k))];
                     break;
                 }
                 case MutationReference::NONE:

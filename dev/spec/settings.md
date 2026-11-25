@@ -25,14 +25,16 @@ an error that names the value and the module(s) involved.
    - For an ioh problem: `dim`, `lb`, `ub` and the final target have `PROBLEM` provenance. A user value for `lb`/`ub`/`target` overrides it (`USER`).
    - For a plain callable: `dim`, `lb` and `ub` are required (D-B2). The front end wraps the callable with `ioh.wrap_problem` by default (D-B3).
 3. **Defaults** (`DEFAULT`) for every unset setting.
-4. **Derived values** (`DERIVED`): `lambda_min = min(lambda0, max(4, n_parents_needed + 1))` (never above `lambda0`, so a derived value cannot cause an error).
+4. **Derived values** (`DERIVED`): `lambda_min = min(lambda0, max(4, n_parents_needed + 1))` (never above `lambda0`, so a derived value cannot cause an error); `pbest_rate_end = pbest_rate / 2` (Phase 6, mutation.md §3).
 5. **Activity.** A `USER` value of a parameter that is inactive (its `active_when` conditions don't hold, e.g. `memory_size` without SHADE) produces a **warning** ("has no effect"), not an error. Numeric parameters are checked by the core; module options with conditions (`archive_content`, `pbest_sampling`) by the Python front end, which knows which ones the user set.
 6. **Consistency checks** (errors):
    - `lambda0 ≥ n_parents_needed + 1` (distinct parents, D-D8);
    - with `population_reduction = LINEAR`: `n_parents_needed + 1 ≤ lambda_min ≤ lambda0`;
    - `budget ≥` the number of initial evaluations: `ceil(lambda0·(1 + oversampling_factor))` candidates, or the number of given initial individuals (0 if `initial_fitness` is given). Evaluations the problem already had are not part of this check (step 7): if fewer remain, the unevaluated candidates get `f = +∞`;
    - `lb < ub` element-wise, both finite and of length `dim`;
-   - `initial_population`: shape `(n, dim)` with `n ≥ lambda0`, inside the bounds; `initial_fitness` of length `n`.
+   - `initial_population`: shape `(n, dim)` with `n ≥ lambda0`, inside the bounds; `initial_fitness` of length `n`;
+   - `memory_learning_rate > 0` (Phase 6);
+   - `use_jso_caps` and `use_ilshade_caps` cannot both be on (Phase 6).
 7. **Problem state.** If the problem already has evaluations, emit a **warning**, not an error (D-B3). Counting continues from the problem's total.
 8. **Result.** An immutable resolved-settings object. Its `explain()` method lists every value with its provenance.
 
@@ -42,6 +44,7 @@ an error that names the value and the module(s) involved.
 - `mutation_use_weighted_F` with `mutation_reference = NONE`.
 - `mutation_n_comps = 0` with `mutation_reference = NONE` (Phase 4 interaction study, D-A6): the donors contain no difference vector. With `mutation_base = BEST` the population collapses onto the best point (the one *conflict* in the study); with `TARGET` every donor equals its target and nothing ever changes; with `RAND` the search only recombines existing points and is clearly worse than classic DE. With a reference term (current-to-X/0) it works well.
 - `use_archive` with `archive_rate = 0` (capacity 0).
+- `memory_fixed_slot` with `memory_size = 1` (the only slot is fixed at 0.9; Phase 6).
 - Module options whose conditions do not hold (`archive_content` without `use_archive`, `pbest_sampling` without `PBEST`).
 
 Not warned about, but documented: with `d = 1`, binomial and exponential crossover always take the donor coordinate, so CR (and CR adaptation) has no effect; with `mutation_n_comps = 0` and a `BEST` reference, the best individual's donor is itself.

@@ -101,6 +101,10 @@ REF = {
     "tanabe2014": "Tanabe & Fukunaga, Improving the search performance of SHADE using linear population size reduction (L-SHADE), IEEE CEC 2014.",
     "brest2006": "Brest et al., Self-adapting control parameters in differential evolution: a comparative study on numerical benchmark problems (jDE), IEEE TEC 10(6), 2006.",
     "brest2017": "Brest, Maucec & Boskovic, Single objective real-parameter optimization: algorithm jSO, IEEE CEC 2017.",
+    "brest2016": "Brest, Maucec & Boskovic, iL-SHADE: improved L-SHADE algorithm for single objective real-parameter optimization, IEEE CEC 2016.",
+    "stanovov2021": "Stanovov, Akhmedova & Semenkin, NL-SHADE-RSP algorithm with adaptive archive and selective pressure for CEC 2021 numerical optimization, IEEE CEC 2021.",
+    "brest2020": "Brest, Maucec & Boskovic, Differential evolution algorithm for single objective bound-constrained optimization: algorithm j2020, IEEE CEC 2020.",
+    "viktorin2019": "Viktorin, Senkerik, Pluhacek, Kadavy & Zamuda, Distance based parameter adaptation for success-history based differential evolution (DISH), Swarm and Evolutionary Computation 50, 2019.",
     "rahnamayan2008": "Rahnamayan, Tizhoosh & Salama, Opposition-based differential evolution (ODE), IEEE TEC 12(1), 2008.",
     "rahnamayan2007": "Rahnamayan, Tizhoosh & Salama, Quasi-oppositional differential evolution (QODE), IEEE CEC 2007.",
     "guo2015": "Guo & Yang, Enhancing differential evolution utilizing eigenvector-based crossover operator, IEEE TEC 19(1), 2015.",
@@ -155,14 +159,36 @@ PARAMS: tuple[Param, ...] = (
           tune_doc="[7, max(200, 50·d)], log scale",
           replaces="lambda_", references=("storn1997",)),
     Param("population_reduction", "population_size", "categorical",
-          "Population size schedule during the run.",
-          options=("NONE", "LINEAR"), group="modules", replaces="lpsr (bool)",
+          "Population size schedule during the run: LINEAR (L-SHADE) or NONLINEAR, which shrinks faster "
+          "early in the run (NL-SHADE-RSP).",
+          options=("NONE", "LINEAR", "NONLINEAR"), group="modules", replaces="lpsr (bool)",
           references=("tanabe2014",)),
     Param("lambda_min", "population_size", "int",
           "Final population size of the reduction schedule.",
           default_doc="min(lambda0, max(4, parents needed + 1))", derived=True, valid=(1, None),
-          active_when=(Condition("population_reduction", ("LINEAR",)),),
+          active_when=(Condition("population_reduction", ("LINEAR", "NONLINEAR")),),
           references=("tanabe2014",)),
+    Param("restarts", "population_size", "bool",
+          "Restart from a new initial population when the population has converged or stagnates; every "
+          "schedule then runs again on the remaining budget (j2020).",
+          default=False, group="modules", references=("brest2020",)),
+    Param("restart_tol", "population_size", "float",
+          "Restart trigger: individuals with |f − f_best| below this count as equal to the best.",
+          default=1e-12, valid=(0.0, None), tune=(1e-12, 1e-4), log=True, group="module_params",
+          active_when=(Condition("restarts", (True,)),), references=("brest2020",)),
+    Param("restart_equal_fraction", "population_size", "float",
+          "Restart when more than this fraction of the population (and more than 2) is equal to the best; "
+          "1 switches the trigger off.",
+          default=0.25, valid=(0.0, 1.0), tune=(0.05, 1.0), group="module_params",
+          active_when=(Condition("restarts", (True,)),), references=("brest2020",)),
+    Param("restart_stagnation", "population_size", "float",
+          "Restart when the population's best has not improved for this fraction of the budget; "
+          "1 switches the trigger off.",
+          default=0.1, valid=(0.0, None), tune=(0.01, 1.0), log=True, group="module_params",
+          active_when=(Condition("restarts", (True,)),), references=("brest2020",)),
+    Param("restart_keep_best", "population_size", "bool",
+          "At a restart, the best point found so far replaces the worst new individual.",
+          default=False, group="modules", active_when=(Condition("restarts", (True,)),)),
 
     # ---- initialization -----------------------------------------------------
     Param("base_sampler", "initialization", "categorical", "Sampler for the initial population.",
@@ -191,14 +217,27 @@ PARAMS: tuple[Param, ...] = (
           "Number of difference vectors F·(x_r − x_s). Integer ≥ 0 in the API (D-A6).",
           default=1, valid=(0, None), tune=(1, 2), group="modules"),
     Param("pbest_sampling", "mutation", "categorical",
-          "How p is chosen for p-best: RANDOM per individual p_i ~ U(2/λ, pbest_rate_max) (SHADE), or FIXED p (JADE/L-SHADE).",
-          options=("RANDOM", "FIXED"), group="modules",
+          "How p is chosen for p-best: RANDOM per individual p_i ~ U(2/λ, pbest_rate_max) (SHADE), "
+          "FIXED p (JADE/L-SHADE), or LINEAR from pbest_rate to pbest_rate_end over the budget (jSO, iL-SHADE).",
+          options=("RANDOM", "FIXED", "LINEAR"), group="modules",
           active_when=(Condition("mutation_reference", ("PBEST",)),),
           replaces="pbest_value (None → RANDOM, float → FIXED)", references=("tanabe2013", "zhang2009")),
-    Param("pbest_rate", "mutation", "float", "Fixed p: p-best is drawn from the top max(1, round(p·λ)) (KI-25).",
+    Param("pbest_rate", "mutation", "float",
+          "Fixed p: p-best is drawn from the top max(1, round(p·λ)) (KI-25). With LINEAR: the start value.",
           default=0.11, valid=(0.0, 1.0), tune=(0.02, 0.5), group="module_params",
-          active_when=(Condition("pbest_sampling", ("FIXED",)),), replaces="pbest_value",
+          active_when=(Condition("pbest_sampling", ("FIXED", "LINEAR")),), replaces="pbest_value",
           references=("tanabe2014",)),
+    Param("pbest_rate_end", "mutation", "float",
+          "LINEAR p: the value at the end of the budget; p-best is drawn from the top max(2, round(p·λ)). "
+          "Larger than pbest_rate gives an increasing schedule.",
+          default=0.055, default_doc="pbest_rate / 2 (jSO, iL-SHADE); 0.055 in the ConfigSpace",
+          derived=True, valid=(0.0, 1.0), tune=(0.02, 0.5),
+          group="module_params", active_when=(Condition("pbest_sampling", ("LINEAR",)),),
+          references=("brest2016", "brest2017")),
+    Param("pbest_exclude_target", "mutation", "bool",
+          "During the first half of the budget, the p-best individual differs from the target (iL-SHADE, jSO).",
+          default=False, group="modules", active_when=(Condition("mutation_reference", ("PBEST",)),),
+          references=("brest2016", "brest2017")),
     Param("pbest_rate_max", "mutation", "float", "Upper bound of the per-individual random p.",
           default=0.2, valid=(0.0, 1.0), tune=(0.05, 0.5), group="module_params",
           active_when=(Condition("pbest_sampling", ("RANDOM",)),), references=("tanabe2013",)),
@@ -263,6 +302,37 @@ PARAMS: tuple[Param, ...] = (
     Param("shade_scale_CR", "adaptation", "float", "Standard deviation of the normal distribution for CR (KI-34).",
           default=0.1, valid=(0.0, None), tune=(0.01, 0.5), log=True, group="module_params",
           active_when=(Condition("adaptation_method_CR", _ADAPT_SHADE_CR),), references=("tanabe2013",)),
+    Param("shade_F_redraw", "adaptation", "categorical",
+          "SHADE F ≤ 0 is redrawn with a NEW_SLOT (the SHADE paper's text) or from the SAME_SLOT "
+          "(the original codes of L-SHADE, iL-SHADE and jSO; KI-50).",
+          options=("NEW_SLOT", "SAME_SLOT"), group="modules",
+          active_when=(Condition("adaptation_method_F", ("SHADE",)),), references=("tanabe2013", "tanabe2014")),
+    Param("memory_weights", "adaptation", "categorical",
+          "Weights of the successful values in the memory update: the fitness IMPROVEMENT (SHADE), the "
+          "DISTANCE between trial and parent (DISH), or EQUAL weights (JADE's unweighted means).",
+          options=("IMPROVEMENT", "DISTANCE", "EQUAL"), group="modules",
+          active_when=(Condition("adaptation_method_F", _ADAPT_SHADE_F),
+                       Condition("adaptation_method_CR", _ADAPT_SHADE_CR)),
+          references=("tanabe2013",)),
+    Param("memory_learning_rate", "adaptation", "float",
+          "Memory update M ← (1 − c)·M + c·new: 1 replaces the value (SHADE), 0.5 averages it with the old "
+          "one (iL-SHADE, jSO), 0.1 is JADE's smoothing.",
+          default=1.0, valid=(0.0, 1.0), tune=(0.05, 1.0), group="module_params",
+          active_when=(Condition("adaptation_method_F", _ADAPT_SHADE_F),
+                       Condition("adaptation_method_CR", _ADAPT_SHADE_CR)),
+          references=("zhang2009", "brest2016", "brest2017")),
+    Param("memory_fixed_slot", "adaptation", "bool",
+          "The last memory slot always gives F = CR = 0.9 (iL-SHADE, jSO).",
+          default=False, group="modules",
+          active_when=(Condition("adaptation_method_F", _ADAPT_SHADE_F),
+                       Condition("adaptation_method_CR", _ADAPT_SHADE_CR)),
+          references=("brest2016", "brest2017")),
+    Param("memory_terminal_CR", "adaptation", "categorical",
+          "L-SHADE's terminal CR value: STICKY (the paper; a terminal slot stays terminal) or NUMERIC "
+          "(the codes of L-SHADE, iL-SHADE and jSO: the value −1, smoothed and overwritten like any other).",
+          options=("STICKY", "NUMERIC"), group="modules",
+          active_when=(Condition("adaptation_method_CR", ("LSHADE",)),),
+          references=("tanabe2014", "brest2016", "brest2017")),
     Param("jde_tau_F", "adaptation", "float", "jDE: probability of regenerating F (KI-34).",
           default=0.1, valid=(0.0, 1.0), tune=(0.01, 0.5), group="module_params",
           active_when=(Condition("adaptation_method_F", ("JDE",)),), references=("brest2006",)),
@@ -278,6 +348,11 @@ PARAMS: tuple[Param, ...] = (
     Param("use_jso_caps", "adaptation", "bool",
           "jSO schedule: CR ≥ 0.7 (t < 0.25), CR ≥ 0.6 (t < 0.5), F ≤ 0.7 (t < 0.6) (KI-21).",
           default=False, group="modules", references=("brest2017",)),
+    Param("use_ilshade_caps", "adaptation", "bool",
+          "iL-SHADE schedule: CR ≥ 0.5 (t < 0.25), CR ≥ 0.25 (t < 0.5); F ≤ 0.7 (t < 0.25), "
+          "F ≤ 0.8 (t < 0.5), F ≤ 0.9 (t < 0.75). Not together with use_jso_caps.",
+          default=False, group="modules", active_when=(Condition("use_jso_caps", (False,)),),
+          references=("brest2016",)),
 
     # ---- oppositional generation -------------------------------------------
     Param("oppositional_generation", "oppositional_generation", "bool",
@@ -306,6 +381,12 @@ OPTION_REFERENCES: Mapping[tuple[str, str], tuple[str, ...]] = {
     ("bound_correction", "EXPS"): ("padhye2015",),
     ("archive_content", "PARENTS"): ("zhang2009", "tanabe2013", "tanabe2014"),
     ("archive_content", "TRIALS"): ("tanabe2014",),  # the code of the L-SHADE paper, not its text (D-D15)
+    ("pbest_sampling", "LINEAR"): ("brest2016", "brest2017"),
+    ("population_reduction", "NONLINEAR"): ("stanovov2021",),
+    ("shade_F_redraw", "SAME_SLOT"): ("tanabe2014", "brest2016", "brest2017"),  # their code (KI-50)
+    ("memory_weights", "DISTANCE"): ("viktorin2019",),
+    ("memory_weights", "EQUAL"): ("zhang2009",),
+    ("memory_terminal_CR", "NUMERIC"): ("tanabe2014", "brest2016", "brest2017"),  # their code
 }
 
 # --------------------------------------------------------------------------- derived rules
@@ -331,7 +412,8 @@ def derive_defaults(settings: Mapping[str, Any]) -> dict[str, Any]:
     lambda_min = max(4, n_parents_needed(settings) + 1)
     if lambda0 is not None:
         lambda_min = min(int(lambda0), lambda_min)  # a derived value never exceeds lambda0
-    return {"lambda_min": lambda_min}
+    pbest_rate = settings.get("pbest_rate", BY_NAME["pbest_rate"].default)
+    return {"lambda_min": lambda_min, "pbest_rate_end": float(pbest_rate) / 2}
 
 
 def is_active(param: Param, settings: Mapping[str, Any]) -> bool:
@@ -407,6 +489,54 @@ PRESETS: Mapping[str, Preset] = {
                notes="Archives the replaced parents, as in the paper. The authors' code, which produced the "
                      "published CEC2014 results, archives the successful trials: add "
                      "archive_content=\"TRIALS\" to reproduce it (KI-48)."),
+        Preset("JADE", "Adaptive DE with current-to-pbest/1, an archive and smoothed parameter means.",
+               lambda d: {"lambda0": 100, "mutation_base": "TARGET", "mutation_reference": "PBEST",
+                          "pbest_sampling": "FIXED", "pbest_rate": 0.05, "use_archive": True,
+                          "archive_rate": 1.0, "adaptation_method_F": "SHADE",
+                          "adaptation_method_CR": "SHADE", "memory_size": 1, "F0": 0.5, "CR0": 0.5,
+                          "memory_weights": "EQUAL", "memory_learning_rate": 0.1,
+                          "bound_correction": "HVB"},
+               references=("zhang2009",),
+               notes="From the paper (no original code is available): μ_F (Lehmer mean) and μ_CR "
+                     "(arithmetic mean) of the successful values, smoothed with c = 0.1; p = 0.05; "
+                     "archive of replaced parents of size NP. λ0 = 100 for every dimension."),
+        Preset("iL-SHADE", "L-SHADE with a fixed memory slot, averaged memory updates and parameter caps.",
+               lambda d: {"lambda0": 12 * d, "population_reduction": "LINEAR", "lambda_min": 4,
+                          "mutation_base": "TARGET", "mutation_reference": "PBEST",
+                          "pbest_sampling": "LINEAR", "pbest_rate": 0.2, "pbest_rate_end": 0.1,
+                          "pbest_exclude_target": True,
+                          "use_archive": True, "archive_rate": 2.6, "archive_content": "TRIALS",
+                          "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
+                          "memory_size": 6, "F0": 0.5, "CR0": 0.8, "memory_fixed_slot": True,
+                          "memory_learning_rate": 0.5, "memory_terminal_CR": "NUMERIC",
+                          "shade_F_redraw": "SAME_SLOT", "use_ilshade_caps": True,
+                          "bound_correction": "HVB"},
+               references=("brest2016",),
+               notes="From the authors' CEC 2016 code: archive of successful trials (as in the L-SHADE code), "
+                     "p from 0.2 to 0.1, memory initialised to F 0.5 / CR 0.8 with the last of 6 slots fixed "
+                     "at 0.9, new memory values averaged with the old (c = 0.5), F redrawn from the same slot."),
+        Preset("jSO", "iL-SHADE with weighted F on the p-best term and jSO's parameter settings.",
+               lambda d: {"lambda0": _jso_lambda(d), "population_reduction": "LINEAR", "lambda_min": 4,
+                          "mutation_base": "TARGET", "mutation_reference": "PBEST",
+                          "pbest_sampling": "LINEAR", "pbest_rate": 0.25, "pbest_rate_end": 0.125,
+                          "pbest_exclude_target": True, "mutation_use_weighted_F": True,
+                          "use_archive": True, "archive_rate": 1.0,
+                          "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
+                          "memory_size": 5, "F0": 0.3, "CR0": 0.8, "memory_fixed_slot": True,
+                          "memory_learning_rate": 0.5, "memory_terminal_CR": "NUMERIC",
+                          "shade_F_redraw": "SAME_SLOT", "use_jso_caps": True,
+                          "bound_correction": "HVB"},
+               references=("brest2017",),
+               notes="From the authors' CEC 2017 code: λ0 = round(25·ln(d)·√d) (at least 7), p from 0.25 to "
+                     "0.125, pbest ≠ target in the first half, memory F 0.3 / CR 0.8 with the last of 5 slots "
+                     "fixed at 0.9, new memory values averaged with the old (c = 0.5), the code's terminal CR "
+                     "value, archive of replaced parents."),
+        Preset("DISH", "jSO with distance-based weights in the memory update.",
+               lambda d: {**PRESETS["jSO"].settings(d), "memory_weights": "DISTANCE"},
+               exact=False, references=("viktorin2019", "brest2017"),
+               notes="No original code is available, and the paper's pseudo-code and text differ from jSO's "
+                     "code in details (initial M_F, p). This preset is modde's jSO with the paper's distance "
+                     "weights."),
         Preset("JADE-like", "Approximation of JADE with the available modules.",
                lambda d: {"lambda0": 100, "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "FIXED", "pbest_rate": 0.05, "use_archive": True,
@@ -414,8 +544,8 @@ PRESETS: Mapping[str, Preset] = {
                           "adaptation_method_CR": "SHADE", "memory_size": 1, "F0": 0.5, "CR0": 0.5,
                           "bound_correction": "HVB"},
                exact=False, references=("zhang2009",),
-               notes="JADE updates μ_F/μ_CR by exponential smoothing (c = 0.1); a 1-slot SHADE memory "
-                     "replaces instead of smoothing."),
+               notes="Superseded by the JADE preset (kept for compatibility): a 1-slot SHADE memory with "
+                     "improvement weights that replaces instead of smoothing."),
         Preset("jSO-like", "Approximation of jSO with the available modules.",
                lambda d: {"lambda0": _jso_lambda(d), "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
@@ -425,20 +555,41 @@ PRESETS: Mapping[str, Preset] = {
                           "memory_size": 5, "F0": 0.3, "CR0": 0.8, "use_jso_caps": True,
                           "bound_correction": "HVB"},
                exact=False, references=("brest2017",),
-               notes="Missing: jSO's linearly decreasing p (0.25 → 0.125; approximated by its mean "
-                     "0.17), the memory slot fixed at 0.9, averaging new memory values with the old ones, "
-                     "and pbest ≠ target in the first half (FR-10)."),
+               notes="Superseded by the jSO preset (kept for compatibility). Lacks jSO's decreasing p "
+                     "(approximated by its mean 0.17), the fixed memory slot, the averaged memory update and "
+                     "pbest ≠ target in the first half."),
     )
 }
 
 # --------------------------------------------------------------------------- ConfigSpace
 
 
-def _build_configspace(dim: int, groups: tuple[str, ...] = GROUPS):
-    """Build the ConfigSpace from the registry (prototype of ``get_configspace``)."""
+def _option_weights(name: str, options: tuple, priors: Mapping | None) -> list[float] | None:
+    """Relative sampling weights of the options of one categorical (None: uniform, D-F7)."""
+    if not priors:
+        return None
+    weights = [float(priors.get((name, o), 1.0)) for o in options]
+    for o, w in zip(options, weights):
+        if not (w > 0 and math.isfinite(w)):
+            raise ValueError(f"prior weight of {name}={o!r} must be positive and finite, got {w}")
+    return None if all(w == 1.0 for w in weights) else weights
+
+
+def _build_configspace(dim: int, groups: tuple[str, ...] = GROUPS, priors: Mapping | None = None):
+    """Build the ConfigSpace from the registry (prototype of ``get_configspace``).
+
+    ``priors`` maps ``(setting, option)`` to a relative sampling weight of that option
+    (missing: 1); ``None`` samples every option uniformly (D-F7).
+    """
     from ConfigSpace import (Categorical, ConfigurationSpace, EqualsCondition, Float,
                              InCondition, Integer, OrConjunction)
 
+    if priors:
+        known = {(p.name, o) for p in PARAMS if p.kind == "categorical" for o in p.options}
+        known |= {(p.name, v) for p in PARAMS if p.kind == "bool" for v in (False, True)}
+        unknown = sorted(str(k) for k in priors if k not in known)
+        if unknown:
+            raise ValueError(f"priors for unknown module options: {', '.join(unknown)}")
     cs = ConfigurationSpace()
     included = []
     hp: Any
@@ -446,9 +597,11 @@ def _build_configspace(dim: int, groups: tuple[str, ...] = GROUPS):
         if p.group is None or p.group not in groups:
             continue
         if p.kind == "categorical":
-            hp = Categorical(p.name, p.options, default=p.options[0])
+            hp = Categorical(p.name, p.options, default=p.options[0],
+                             weights=_option_weights(p.name, p.options, priors))
         elif p.kind == "bool":
-            hp = Categorical(p.name, (p.default, not p.default), default=p.default)
+            values = (p.default, not p.default)
+            hp = Categorical(p.name, values, default=p.default, weights=_option_weights(p.name, values, priors))
         elif p.tune is None:
             continue
         elif p.kind == "int":

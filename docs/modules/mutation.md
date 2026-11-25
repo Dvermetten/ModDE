@@ -45,7 +45,14 @@ the $\max(1, \operatorname{round}(p_i\lambda))$ best. `pbest_sampling` sets $p_i
 
 - `RANDOM` (SHADE): $p_i \sim U(2/\lambda,\ \text{pbest\_rate\_max})$, drawn per individual
   (if `pbest_rate_max` $< 2/\lambda$, $p_i = 2/\lambda$);
-- `FIXED` (JADE, L-SHADE): $p_i = $ `pbest_rate`.
+- `FIXED` (JADE, L-SHADE): $p_i = $ `pbest_rate`;
+- `LINEAR` (iL-SHADE, jSO): $p$ changes linearly with the fraction $t$ of the
+  budget used, from `pbest_rate` to `pbest_rate_end` (default: half of
+  `pbest_rate`, as in jSO's 0.25 → 0.125). The pool has at least 2 individuals.
+  An end value above `pbest_rate` gives an increasing schedule.
+
+With `pbest_exclude_target=True` (iL-SHADE, jSO), the p-best individual differs
+from the target $x_i$ during the first half of the budget.
 
 ### Weighted F (`mutation_use_weighted_F`, jSO)
 

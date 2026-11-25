@@ -124,7 +124,7 @@ namespace modde
     {
         const auto &s = p.settings;
         const auto &m = p.modules;
-        if (s.initial_population)
+        if (s.initial_population && !p.restart_pending) // a restart samples (population_size.md)
             return s.initial_population->transpose();
 
         const Vector &lb = *s.lb;
@@ -180,6 +180,23 @@ namespace modde
         p.pop = std::move(all);
         p.lambda = lambda0;
         p.archive.members.clear();
+        if (p.restart_pending) // spec/population_size.md, restarts
+        {
+            p.memory.M_F.setConstant(*s.F0);
+            p.memory.M_CR.setConstant(*s.CR0);
+            p.memory.k = 0;
+            if (p.modules.restart_keep_best && std::isfinite(p.stats.best_f))
+            {
+                Index worst = 0;
+                p.pop.f.maxCoeff(&worst);
+                p.pop.X.col(worst) = p.stats.best_x;
+                p.pop.f(worst) = p.stats.best_f;
+            }
+            ++p.stats.restarts;
+            p.restart_pending = false;
+        }
+        p.population_best = p.pop.f.minCoeff();
+        p.last_improvement = p.stats.evaluations;
         p.initialized = true;
         update_stats();
     }
@@ -189,7 +206,7 @@ namespace modde
         const auto &s = p.settings;
         const Matrix candidates = initial_candidates();
         Vector f;
-        if (s.initial_population && s.initial_fitness)
+        if (s.initial_population && s.initial_fitness && !p.restart_pending)
             f = *s.initial_fitness; // known values: not evaluated, not counted
         else
         {
@@ -349,10 +366,12 @@ namespace modde
 
         update_memory(p);
 
-        if (m.population_reduction == PopulationReduction::LINEAR)
+        if (m.population_reduction != PopulationReduction::NONE)
         {
             const auto l0 = static_cast<Float>(*s.lambda0), lmin = static_cast<Float>(*s.lambda_min);
-            const auto next = static_cast<Index>(std::llround(l0 + (lmin - l0) * p.progress()));
+            const Float t = p.progress();
+            const Float shape = m.population_reduction == PopulationReduction::LINEAR ? t : std::pow(t, 1.0 - t);
+            const auto next = static_cast<Index>(std::llround(l0 + (lmin - l0) * shape));
             if (next < p.lambda)
             {
                 Indices keep = p.pop.argsort(); // ascending f, ties: lower index first
@@ -363,6 +382,33 @@ namespace modde
                 if (m.use_archive)
                     p.trim_archive();
             }
+        }
+
+        if (m.restarts)
+            check_restart();
+    }
+
+    void ModularDE::check_restart()
+    {
+        const auto &s = p.settings;
+        const Float best = p.pop.f.minCoeff();
+        if (best < p.population_best)
+        {
+            p.population_best = best;
+            p.last_improvement = p.stats.evaluations;
+        }
+        if (p.remaining_budget() < p.initial_candidate_count())
+            return; // not enough budget left for a new population
+        Index equal = 0;
+        for (Index i = 0; i < p.lambda; ++i)
+            equal += std::abs(p.pop.f(i) - best) < *s.restart_tol;
+        const bool converged = equal > 2 && static_cast<Float>(equal) > *s.restart_equal_fraction * static_cast<Float>(p.lambda);
+        const bool stagnated = static_cast<Float>(p.stats.evaluations - p.last_improvement) >
+                               *s.restart_stagnation * static_cast<Float>(*s.budget);
+        if (converged || stagnated)
+        {
+            p.restart_pending = true;
+            p.restart_start = p.stats.evaluations;
         }
     }
 
@@ -380,7 +426,7 @@ namespace modde
 
     bool ModularDE::step(Objective &objective)
     {
-        if (!p.initialized)
+        if (!p.initialized || p.restart_pending)
             initialize(objective);
         if (break_conditions())
             return false;

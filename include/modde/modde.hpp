@@ -42,7 +42,10 @@ namespace modde
         void select();
         //! Returns true if a jump happened (= draw_opposition() + evaluation + finish_opposition()).
         bool oppositional_generation(Objective &objective);
+        //! Archive and memory updates, population size schedule, restart trigger.
         void adapt();
+        //! Restart trigger (spec/population_size.md); called by adapt() when restarts are on.
+        void check_restart();
 
         //! One generation (initialises first if needed). Returns false once a
         //! termination condition holds.
