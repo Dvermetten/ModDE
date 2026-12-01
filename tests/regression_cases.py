@@ -23,6 +23,16 @@ def _single_options():
     out["mutation_n_comps=2"] = {"mutation_n_comps": 2}
     out["mutation_reference=PBEST,pbest_sampling=FIXED"] = {"mutation_reference": "PBEST",
                                                             "pbest_sampling": "FIXED"}
+    # M6.3: options that are inactive on their own
+    out["mutation_reference=PBEST,pbest_sampling=SUCCESS_RATE"] = {"mutation_reference": "PBEST",
+                                                                   "pbest_sampling": "SUCCESS_RATE"}
+    out["donor_selection=LINEAR_RANK,use_archive=True"] = {"donor_selection": "LINEAR_RANK", "use_archive": True}
+    out["donor_selection=EXP_RANK,donor_selection_roles=R1,use_archive=True"] = {
+        "donor_selection": "EXP_RANK", "donor_selection_roles": "R1", "use_archive": True}
+    out["adaptation_method_CR=LSHADE,memory_CR_record=ACTUAL"] = {"adaptation_method_CR": "LSHADE",
+                                                                 "memory_CR_record": "ACTUAL"}
+    out["adaptation_method_F=SHADE,memory_fixed_slot=EXTRA"] = {"adaptation_method_F": "SHADE",
+                                                               "memory_fixed_slot": "EXTRA"}
     return out
 
 

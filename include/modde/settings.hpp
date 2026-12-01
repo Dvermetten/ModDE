@@ -55,6 +55,9 @@ namespace modde
         std::optional<Float> pbest_rate;
         std::optional<Float> pbest_rate_max;
         std::optional<Float> pbest_rate_end;
+        std::optional<Float> pbest_rate_sr;
+        std::optional<Float> pbest_rate_decay;
+        std::optional<Float> rank_pressure;
         std::optional<Float> archive_rate;
 
         // bound correction

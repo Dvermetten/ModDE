@@ -1,8 +1,9 @@
 # Mutation
 
 Parameters: `mutation_base`, `mutation_reference`, `mutation_n_comps`,
-`pbest_sampling`, `pbest_rate`, `pbest_rate_max`, `pbest_rate_end`,
-`pbest_exclude_target`, `mutation_use_weighted_F`,
+`pbest_sampling`, `pbest_rate`, `pbest_rate_max`, `pbest_rate_end`, `pbest_rate_sr`,
+`pbest_rate_decay`, `pbest_exclude_target`, `donor_selection`, `donor_selection_roles`,
+`rank_pressure`, `mutation_use_weighted_F`,
 `use_archive` (archive maintenance: selection_archive.md).
 
 ## 1. Donor vector
@@ -34,7 +35,8 @@ and distinct from `i`**. They are drawn uniformly without replacement from
 `{1…λ} \ {i}`. Resolution guarantees `λ ≥ n_parents_needed + 1` (settings.md),
 also after population reduction (`lambda_min`).
 
-`x_best` and the p-best vector are *not* required to be distinct from `i` or the parents.
+`x_best` and the p-best vector are *not* required to be distinct from `i` or the parents
+(with `donor_selection = UNIFORM`; for rank-based selection see §4a).
 
 ## 3. p-best (`mutation_reference = PBEST`)
 
@@ -46,8 +48,11 @@ also after population reduction (`lambda_min`).
      `t` the progress at the start of the generation. `pbest_rate_end` defaults to
      `pbest_rate / 2` (DERIVED), the factor of jSO and iL-SHADE (`p_max · (1 − 0.5·t)`); an end
      value above `pbest_rate` gives an increasing schedule (LSHADE-RSP).
+   - `SUCCESS_RATE` (Phase 6, M6.3; L-SRTDE): `p = pbest_rate_sr · exp(−pbest_rate_decay · SR)`,
+     with `SR` the success rate of the previous generation (adaptation.md §1a); L-SRTDE: 0.7 and 7.
 3. `k_i = max(1, round(p_i · λ))`, for `LINEAR` `k = max(2, round(p · λ))` (as in the jSO and
-   iL-SHADE code), both at most `λ`. `x_ref,i` is drawn uniformly from the `k_i` best individuals.
+   iL-SHADE code), for `SUCCESS_RATE` `k = max(2, ⌊p · λ⌋)` (L-SRTDE code), all at most `λ`.
+   `x_ref,i` is drawn uniformly from the `k_i` best individuals.
 4. **`pbest_exclude_target`** (Phase 6; iL-SHADE, jSO): while `t < 0.5`, redraw the p-best
    individual until it differs from `i`. Not possible when `k_i = 1` and `i` is the best
    individual; then `x_ref,i = x_i` (the reference term vanishes).
@@ -56,6 +61,34 @@ also after population reduction (`lambda_min`).
 the population shrinks, modde in every generation. With linear population size reduction the
 population shrinks in almost every generation early in the run; later, `round(p·λ)` changes
 only when `λ` does, so `k` differs at most for a few generations by one.
+
+## 4a. Rank-based selection of the difference vectors (`donor_selection`, Phase 6, M6.3)
+
+`UNIFORM` (default): §2 and §4. Otherwise the members of every difference vector are drawn one
+after the other, in this order, for each target `i`:
+
+1. the RAND base `r0` and the RAND reference `r` (if any): uniformly, as in §2;
+2. the reference (best / p-best, §3) is chosen;
+3. for each difference term: `r1`, then `r2`.
+
+`r1` (roles `R1`, `BOTH`) and `r2` (roles `R2`, `BOTH`) are drawn **by rank**: with the population
+sorted by `f` (ascending, ties by index; rank `k = 0` is the best), rank `k` has weight
+
+- `LINEAR_RANK`: `λ − k` (LSHADE-RSP code: `3·(λ − k)`; the factor cancels);
+- `EXP_RANK`: `exp(−rank_pressure · k / λ)` (L-SRTDE: pressure 3; NL-SHADE-RSP: 1).
+
+Members not ranked are drawn uniformly. Every draw is redrawn while it is `i`, a member drawn
+before for this donor, or **the reference** — the latter only if enough members remain
+(`λ − |excluded| − 1 ≥ 2n` when the reference is chosen), as in the LSHADE-RSP and L-SRTDE code
+(`r1, r2 ≠ pbest`). The archive term of the first difference vector:
+
+- `r2` ranked: from `A` with probability `|A| / (|A| + λ)` (uniformly among its members), else by
+  rank from `P` (LSHADE-RSP code);
+- `r2` not ranked: uniformly from `P ∪ A` with redraws as in §4.
+
+*Deviation from the LSHADE-RSP and L-SRTDE code:* the codes allow `r1` and `r2` to equal the
+target; modde keeps the rule of §2 (`≠ i`). The weights are computed once per generation from the
+population at its start (as in both codes).
 
 ## 4. Archive draw (`use_archive`)
 
@@ -76,4 +109,6 @@ never rejected. With an empty archive this reduces to drawing from `P`.
 ## Random draws
 Per individual: the distinct parents; for `PBEST`, `p_i` (if `RANDOM`) and the
 index among the top `k_i` (plus redraws with `pbest_exclude_target`); for the archive term, one
-index plus redraws.
+index plus redraws. With rank-based selection (§4a) the parents are drawn one at a time (one
+uniform number per draw and redraw; one more for the archive decision when `r2` is ranked), so
+the random stream differs from the `UNIFORM` path even for uniformly drawn members.

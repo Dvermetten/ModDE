@@ -113,3 +113,20 @@ reduction and restarts (all off in these configurations), same laptop and method
 Largest single measurement: +6.9 % (jDE + eigen, d = 10). SHADE is slower at all four dimensions
 (+2…+7 %, middle 50 % of ratios above 0), so this is probably a real but small cost of the general
 memory update (weights by kind, smoothing, terminal handling) rather than noise; it is within the limits.
+
+**M6.3 vs 1.0 (2026-12-01).** Rank-based donor selection, success-rate p and F, extra fixed slot and
+actual-CR memory (all off in these configurations). The 1.0 reference was rebuilt from `4cc12b5` (the
+scratchpad copy had been removed by Windows temp cleanup); same laptop and method:
+
+| Configuration (all d) | change |
+|---|---|
+| DE | −2.7 % |
+| jDE | −0.8 % |
+| SHADE | −2.7 % |
+| L-SHADE | +1.6 % |
+| jSO-like | +1.3 % |
+| jDE + eigen crossover | −0.6 % |
+| **overall** | **−0.7 %** (passed) |
+
+Largest single measurement: +7.5 % (jSO-like, d = 50). SHADE's +4.0 % in the M6.2 check is −2.7 % here
+with an unchanged SHADE path, so that difference was mostly noise between sessions.

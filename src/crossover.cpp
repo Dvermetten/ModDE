@@ -25,9 +25,11 @@ namespace modde
         const Matrix &Vs = eigen ? Vb : p.V;
 
         Matrix Us = Xs;
+        p.CR_actual.resize(n);
         for (Index i = 0; i < n; ++i)
         {
             const Float CR = p.CR_used(i);
+            Index taken = 0; // coordinates from the donor (L-SRTDE's actual CR)
             if (p.modules.crossover == CrossoverType::BIN)
             {
                 const Index j_rand = p.rng.randint(d);
@@ -35,7 +37,10 @@ namespace modde
                 {
                     const Float rho = p.rng.uniform();
                     if (rho <= CR || j == j_rand)
+                    {
                         Us(j, i) = Vs(j, i);
+                        ++taken;
+                    }
                 }
             }
             else
@@ -49,7 +54,9 @@ namespace modde
                     const Index j = (k + l) % d;
                     Us(j, i) = Vs(j, i);
                 }
+                taken = L;
             }
+            p.CR_actual(i) = static_cast<Float>(taken) / static_cast<Float>(d);
         }
         p.U = eigen ? Matrix(B * Us) : Us;
     }

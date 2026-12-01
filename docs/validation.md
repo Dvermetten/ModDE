@@ -90,5 +90,13 @@ were checked the same way (jSO on CEC 2017, iL-SHADE on CEC 2014, d = 10, 30,
 published files keep 6 significant digits, so modde's errors are rounded the
 same way before testing.)
 
+The `LSHADE-RSP` preset was checked against the authors' CEC 2018 code, run
+here (the published files of that paper were made with a different version of
+the code, which the package's own code does not reproduce). It agrees on the
+final results, and 13 (d = 10) and 22 (d = 30) of 392 checkpoints differ, the
+same level as `L-SHADE`. The approximate `L-SRTDE-like` preset is much slower
+than the published L-SRTDE runs: L-SRTDE's own population scheme, which modde
+does not have, carries much of its performance.
+
 The older `jSO-like` preset is an approximation and does clearly worse than the
 published jSO runs (119–241 of 406 checkpoints differ); use `jSO` instead.

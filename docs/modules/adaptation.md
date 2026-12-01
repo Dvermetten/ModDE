@@ -14,6 +14,22 @@ individuals (step 7).
 
 $F_i = $ `F0` and $CR_i = $ `CR0` throughout.
 
+### Success-rate F (`SUCCESS_RATE`)
+
+L-SRTDE's rule for F: with $SR$ the share of trials selected in the previous
+generation (ties included; 0.5 before the first generation and after a
+restart),
+
+$$
+F_i \sim N\big(0.4 + 0.25 \tanh(5 \cdot SR),\ 0.02\big),
+$$
+
+redrawn until $0 \le F_i \le 1$. When many trials succeed, F rises towards
+0.65; when few succeed, it falls towards 0.4. The constants are L-SRTDE's.
+The success rate is available as `stats.success_rate` and also drives
+`pbest_sampling="SUCCESS_RATE"` ([Mutation](mutation.md)). F has no memory, so
+it combines with any CR method, e.g. a SHADE-family CR memory.
+
 ### SHADE family
 
 Success-history memories $M_F$ and $M_{CR}$ with $H = $ `memory_size` slots,
@@ -28,8 +44,15 @@ uniformly, and
   original code of L-SHADE, iL-SHADE and jSO does. `SHADE_MODIFIED` uses the mean
   of all memory slots as location instead of slot $r_i$.
 
-With `memory_fixed_slot=True` (iL-SHADE, jSO), the last slot always gives the
-location $0.9$ for both F and CR, whatever is stored in it.
+With a fixed slot, one slot always gives the location $0.9$ for both F and
+CR. `memory_fixed_slot="LAST"` (iL-SHADE, jSO) fixes the last of the $H$
+slots, whatever is stored in it; `"EXTRA"` (LSHADE-RSP) adds a slot $H + 1$ that
+is drawn like the others, so all $H$ memory slots still adapt.
+
+The successful CR values are the sampled $CR_i$, or with
+`memory_CR_record="ACTUAL"` (L-SRTDE) the fraction of coordinates the trial
+actually took from the donor. With binomial crossover that is at least $1/d$,
+so the memory learns what crossover did rather than what was asked for.
 
 After selection, if there were improvements, one memory slot $k$ (cycling
 through the memory) is updated with weighted means of the successful values,

@@ -25,7 +25,7 @@ and $d = 30$.
 Presets marked **approximation** lack mechanisms of the original algorithm
 that modde has no module for; their notes say which. `DE`, `jDE`, `SHADE` and
 `L-SHADE` have been validated against independent implementations of the papers,
-and `L-SHADE`, `iL-SHADE` and `jSO` against the authors' published competition
-runs (see [Validation](validation.md)).
+and `L-SHADE`, `iL-SHADE`, `jSO` and `LSHADE-RSP` against the authors' competition
+code or its published runs (see [Validation](validation.md)).
 
 <!-- modde:presets -->

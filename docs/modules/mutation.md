@@ -49,10 +49,35 @@ the $\max(1, \operatorname{round}(p_i\lambda))$ best. `pbest_sampling` sets $p_i
 - `LINEAR` (iL-SHADE, jSO): $p$ changes linearly with the fraction $t$ of the
   budget used, from `pbest_rate` to `pbest_rate_end` (default: half of
   `pbest_rate`, as in jSO's 0.25 → 0.125). The pool has at least 2 individuals.
-  An end value above `pbest_rate` gives an increasing schedule.
+  An end value above `pbest_rate` gives an increasing schedule (LSHADE-RSP:
+  0.085 → 0.17).
+- `SUCCESS_RATE` (L-SRTDE): $p = $ `pbest_rate_sr` $\cdot \exp(-$`pbest_rate_decay`$\cdot SR)$,
+  where $SR$ is the share of trials selected in the previous generation (see
+  [F and CR control](adaptation.md#success-rate-f-success_rate)). Many
+  successes give a small, greedy pool; few successes a large one. The pool has
+  at least 2 individuals. L-SRTDE uses 0.7 and 7.
 
 With `pbest_exclude_target=True` (iL-SHADE, jSO), the p-best individual differs
 from the target $x_i$ during the first half of the budget.
+
+### Rank-based selection (`donor_selection`)
+
+By default (`UNIFORM`) the members of the difference vectors are drawn
+uniformly. With `LINEAR_RANK` or `EXP_RANK`, better individuals are drawn more
+often: with the population sorted by $f$ (rank $k = 0$ is the best), rank $k$
+has weight
+
+- `LINEAR_RANK` (LSHADE-RSP): $\lambda - k$;
+- `EXP_RANK` (L-SRTDE, NL-SHADE-RSP): $\exp(-\text{rank\_pressure} \cdot k / \lambda)$
+  (L-SRTDE uses a pressure of 3, NL-SHADE-RSP 1).
+
+`donor_selection_roles` says which member of each difference vector
+$x_{r_1} - x_{r_2}$ is drawn by rank: `R1`, `R2` or `BOTH` (default). The other
+is drawn uniformly. Ranked members are still distinct and differ from $i$, and
+they also differ from the best or p-best individual of the reference term when
+the population is large enough, as in the original codes. With an archive and a
+ranked $r_2$, $\tilde{x}_{r_2}$ comes from the archive with probability
+$|A| / (|A| + \lambda)$ and otherwise from the population by rank (LSHADE-RSP).
 
 ### Weighted F (`mutation_use_weighted_F`, jSO)
 

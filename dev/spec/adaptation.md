@@ -2,7 +2,7 @@
 
 Parameters: `F0`, `CR0`, `adaptation_method_F`, `adaptation_method_CR`,
 `memory_size`, `shade_scale_F`, `shade_scale_CR`, `shade_F_redraw`,
-`memory_weights`, `memory_learning_rate`, `memory_fixed_slot`,
+`memory_weights`, `memory_learning_rate`, `memory_fixed_slot`, `memory_CR_record`,
 `memory_terminal_CR`, `jde_tau_F`, `jde_F_lower`, `jde_F_width`, `jde_tau_CR`,
 `use_jso_caps`, `use_ilshade_caps`.
 
@@ -15,16 +15,28 @@ any CR method (e.g. SHADE F + jDE CR). Each individual stores `F_i, CR_i`
 ## 1. NONE
 `F̃_i = F_i = F0`, `CR̃_i = CR_i = CR0`. No update.
 
+## 1a. Success rate (`adaptation_method_F = SUCCESS_RATE`, Phase 6, M6.3; L-SRTDE code)
+The **success rate** `SR` is the share of trials selected in the last generation, ties included
+(`|W| / λ`, with `λ` the size of that generation before any reduction); `SR = 0.5` before the
+first generation and after a restart (L-SRTDE). It is available as `stats.success_rate` and also
+drives `pbest_sampling = SUCCESS_RATE` (mutation.md §3).
+
+**Step 0:** `F̃_i ~ N(0.4 + 0.25·tanh(5·SR), 0.02)`, redrawn until `0 ≤ F̃_i ≤ 1`. The constants
+are L-SRTDE's (fixed, not settings). `F0` and the stored `F_i` are not used. No update in `adapt()`.
+
 ## 2. SHADE family (memories)
 Memories `M_F[0…H−1]` and `M_CR[0…H−1]`, with `H = memory_size`, initialised to
 `F0` / `CR0` (spec README open point 3). There is one write index `k` (initially 0),
 **shared** by both memories.
 
-**Step 0 (sampling):** per individual, draw one slot `r_i ~ U{0…H−1}`, used for both F and CR.
-The *location* of slot `r` is `μ_F(r) = M_F[r]`, `μ_CR(r) = M_CR[r]`, except:
-- **Fixed slot** (`memory_fixed_slot`, Phase 6, iL-SHADE/jSO code): the last slot `r = H−1` has
-  location `μ_F = μ_CR = 0.9`, whatever is stored there. With `H = 1` the only slot is fixed, so
-  nothing is adapted (resolution warns).
+**Step 0 (sampling):** per individual, draw one slot `r_i ~ U{0…H'−1}`, used for both F and CR,
+with `H' = H + 1` for `memory_fixed_slot = EXTRA` and `H' = H` otherwise.
+The *location* of slot `r` is `μ_F(r) = M_F[r]`, `μ_CR(r) = M_CR[r]`, except for a **fixed slot**
+(`memory_fixed_slot`, Phase 6), whose location is `μ_F = μ_CR = 0.9`:
+- `LAST` (iL-SHADE/jSO code): the last slot `r = H−1`, whatever is stored there. With `H = 1` the
+  only slot is fixed, so nothing is adapted (resolution warns).
+- `EXTRA` (LSHADE-RSP code, M6.3): an additional slot `r = H` with no stored value; the `H` real
+  slots all adapt.
 
 Then:
 - **CR** (`SHADE` or `LSHADE`): if `μ_CR(r_i)` is terminal (LSHADE only: `⊥` with
@@ -47,21 +59,28 @@ Then:
    - `DISTANCE` (DISH): `w_j ∝ ‖u'_j − x_j‖₂`, the Euclidean distance between the
      (bound-corrected) successful trial and the parent it replaced;
    - `EQUAL` (JADE): `w_j = 1/|S|`, i.e. unweighted means.
-2. **New values:**
+2. **Recorded CR** (`memory_CR_record`, M6.3): `S_CR` holds the sampled `CR̃_j` (`SAMPLED`,
+   default) or the `ACTUAL` fraction of coordinates trial `j` took from its donor (L-SRTDE code;
+   at least `1/d` for binomial crossover, `L/d` for exponential; counted in the eigenbasis with
+   eigenvector crossover). With `ACTUAL`, `max(S_CR) > 0`, so an `LSHADE` CR memory never becomes
+   terminal.
+3. **New values:**
    - `L_F = Σ w·S_F² / Σ w·S_F` (**weighted Lehmer mean**, KI-20; for both SHADE and SHADE_MODIFIED);
    - `L_CR`: `SHADE`: `Σ w·S_CR` (weighted arithmetic mean); `LSHADE`: terminal if `max(S_CR) = 0`
-     (see 4.), otherwise `Σ w·S_CR² / Σ w·S_CR` (Lehmer mean). This is L-SHADE's rule (D-D10).
-3. **Smoothing** with `c = memory_learning_rate ∈ (0, 1]` (default 1, i.e. replace):
+     (see 5.), otherwise `Σ w·S_CR² / Σ w·S_CR` (Lehmer mean). This is L-SHADE's rule (D-D10).
+4. **Smoothing** with `c = memory_learning_rate ∈ (0, 1]` (default 1, i.e. replace):
    `M_F[k] ← (1−c)·M_F[k] + c·L_F`, and likewise for `M_CR[k]`. JADE: `c = 0.1` with `H = 1`;
    jSO and iL-SHADE: `c = 0.5` (`(L + old)/2` in their code).
-4. **Terminal CR value** (`LSHADE`, `memory_terminal_CR`):
+5. **Terminal CR value** (`LSHADE`, `memory_terminal_CR`):
    - `STICKY` (default; the L-SHADE paper): if `M_CR[k] = ⊥` or `max(S_CR) = 0`, then
-     `M_CR[k] ← ⊥` (no smoothing); a terminal slot stays terminal.
+     `M_CR[k] ← ⊥` (no smoothing); a terminal slot stays terminal. The LSHADE-RSP code works
+     this way (it stores −1 without smoothing and keeps it), unlike the jSO code it builds on.
    - `NUMERIC` (the codes of L-SHADE, iL-SHADE and jSO, KI-48, KI-50): the terminal value is the
      number `L_CR = −1`, which is smoothed like any other value (with `c = 0.5` the slot becomes
      `(old − 1)/2`). A negative slot samples `CR̃ = 0`; the next update can make it positive again.
-5. `k ← (k + 1) mod H`. With `memory_fixed_slot` the index still cycles over all `H` slots, so
-   the last slot is written but never read (as in the iL-SHADE and jSO code).
+6. `k ← (k + 1) mod H`. With `memory_fixed_slot = LAST` the index still cycles over all `H` slots, so
+   the last slot is written but never read (as in the iL-SHADE and jSO code); with `EXTRA` it
+   cycles over the `H` real slots (LSHADE-RSP code).
 
 If `S = ∅`, the memories and `k` are unchanged. A memory exists only if its parameter uses a SHADE-family method, but `k` advances whenever either memory is updated.
 
@@ -93,4 +112,4 @@ When individuals are removed (population_size.md) or reordered (oppositional
 generation), their stored `F_i, CR_i` move with them. The memories are not affected.
 
 ## Random draws
-SHADE: `r_i`, one normal (none for a terminal CR slot) and one or more Cauchy draws per individual (with `NEW_SLOT`, each redraw of F also draws a new slot). jDE: per adapted parameter and individual one uniform, plus a second one only if the first is below τ.
+Success-rate F: one or more normal draws per individual. SHADE: `r_i`, one normal (none for a terminal CR slot) and one or more Cauchy draws per individual (with `NEW_SLOT`, each redraw of F also draws a new slot). jDE: per adapted parameter and individual one uniform, plus a second one only if the first is below τ.

@@ -84,7 +84,7 @@ def test_memory_weights_distance_uses_trial_parent_distance():
 
 
 def test_fixed_slot_is_sampled_at_0_9():
-    de = initialized(lambda0=4000, dim=2, memory_size=2, memory_fixed_slot=True, F0=0.2, CR0=0.2,
+    de = initialized(lambda0=4000, dim=2, memory_size=2, memory_fixed_slot="LAST", F0=0.2, CR0=0.2,
                      shade_scale_F=1e-6, shade_scale_CR=1e-6, **SHADE)
     de.sample_parameters()
     F, CR = de.F_used, de.CR_used
@@ -99,14 +99,14 @@ def test_fixed_slot_is_sampled_at_0_9():
 
 def test_fixed_slot_index_cycles_over_all_slots():
     """As in the iL-SHADE/jSO code, the fixed slot is written (but never read)."""
-    de = initialized(lambda0=10, memory_size=2, memory_fixed_slot=True, **SHADE)
+    de = initialized(lambda0=10, memory_size=2, memory_fixed_slot="LAST", **SHADE)
     for expected in (1, 0, 1):
         select_with_gains(de, [1.0])
         assert de.memory_index == expected
 
 
 def test_fixed_slot_with_one_slot_warns():
-    s = make_settings(5, lb=-5, ub=5, memory_size=1, memory_fixed_slot=True, **SHADE).resolve()
+    s = make_settings(5, lb=-5, ub=5, memory_size=1, memory_fixed_slot="LAST", **SHADE).resolve()
     assert any("memory_fixed_slot" in w for w in s.warnings)
 
 

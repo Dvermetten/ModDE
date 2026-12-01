@@ -81,6 +81,9 @@ namespace modde
         def(s.oversampling_factor, "oversampling_factor", Float{0.0});
         def(s.pbest_rate, "pbest_rate", Float{0.11});
         def(s.pbest_rate_max, "pbest_rate_max", Float{0.2});
+        def(s.pbest_rate_sr, "pbest_rate_sr", Float{0.7});
+        def(s.pbest_rate_decay, "pbest_rate_decay", Float{7.0});
+        def(s.rank_pressure, "rank_pressure", Float{3.0});
         def(s.archive_rate, "archive_rate", Float{1.0});
         def(s.hvb_alpha, "hvb_alpha", Float{0.5});
         def(s.F0, "F0", Float{0.5});
@@ -136,6 +139,9 @@ namespace modde
         check_range<Float>(s.pbest_rate, "pbest_rate", 0, 1.0);
         check_range<Float>(s.pbest_rate_max, "pbest_rate_max", 0, 1.0);
         check_range<Float>(s.pbest_rate_end, "pbest_rate_end", 0, 1.0);
+        check_range<Float>(s.pbest_rate_sr, "pbest_rate_sr", 0, 1.0);
+        check_range<Float>(s.pbest_rate_decay, "pbest_rate_decay", 0);
+        check_range<Float>(s.rank_pressure, "rank_pressure", 0);
         check_range<Float>(s.memory_learning_rate, "memory_learning_rate", 0, 1.0);
         check_range<Float>(s.archive_rate, "archive_rate", 0);
         check_range<Float>(s.hvb_alpha, "hvb_alpha", 0, 1.0);
@@ -206,7 +212,13 @@ namespace modde
         const bool pbest = m.mutation_reference == MutationReference::PBEST;
         inactive("pbest_rate", pbest_rate.has_value(),
                  pbest && (m.pbest_sampling == PbestSampling::FIXED || m.pbest_sampling == PbestSampling::LINEAR));
+        inactive("pbest_rate_sr", pbest_rate_sr.has_value(), pbest && m.pbest_sampling == PbestSampling::SUCCESS_RATE);
         inactive("pbest_rate_end", pbest_rate_end.has_value(), pbest && m.pbest_sampling == PbestSampling::LINEAR);
+        inactive("pbest_rate_decay", pbest_rate_decay.has_value(),
+                 pbest && m.pbest_sampling == PbestSampling::SUCCESS_RATE);
+        const bool ranked_terms = m.donor_selection != DonorSelection::UNIFORM && m.mutation_n_comps > 0;
+        inactive("rank_pressure", rank_pressure.has_value(),
+                 ranked_terms && m.donor_selection == DonorSelection::EXP_RANK);
         inactive("pbest_rate_max", pbest_rate_max.has_value(), pbest && m.pbest_sampling == PbestSampling::RANDOM);
         inactive("archive_rate", archive_rate.has_value(), m.use_archive);
         inactive("hvb_alpha", hvb_alpha.has_value(), m.bound_correction == BoundCorrectionType::HVB);
@@ -238,9 +250,11 @@ namespace modde
                     : "mutation_n_comps = 0 without a mutation_reference: donors are random population members "
                       "without a difference vector, and the search only recombines existing points "
                       "(interaction study: worse than classic DE)");
-        if (m.memory_fixed_slot && (m.shade_F() || m.shade_CR()) && *s.memory_size < 2)
-            s.warnings.push_back("memory_fixed_slot with memory_size = 1: the only slot is fixed at 0.9, so the "
-                                 "memory does not adapt F and CR");
+        if (m.memory_fixed_slot == MemoryFixedSlot::LAST && (m.shade_F() || m.shade_CR()) && *s.memory_size < 2)
+            s.warnings.push_back("memory_fixed_slot = LAST with memory_size = 1: the only slot is fixed at 0.9, so "
+                                 "the memory does not adapt F and CR");
+        if (m.donor_selection != DonorSelection::UNIFORM && m.mutation_n_comps == 0)
+            s.warnings.push_back("donor_selection has no effect when mutation_n_comps = 0");
         if (m.use_archive && *s.archive_rate == 0)
             s.warnings.push_back("archive_rate = 0: the archive has capacity 0 and stays empty");
         if (m.mutation_use_weighted_F && m.mutation_reference == MutationReference::NONE)

@@ -44,7 +44,8 @@ an error that names the value and the module(s) involved.
 - `mutation_use_weighted_F` with `mutation_reference = NONE`.
 - `mutation_n_comps = 0` with `mutation_reference = NONE` (Phase 4 interaction study, D-A6): the donors contain no difference vector. With `mutation_base = BEST` the population collapses onto the best point (the one *conflict* in the study); with `TARGET` every donor equals its target and nothing ever changes; with `RAND` the search only recombines existing points and is clearly worse than classic DE. With a reference term (current-to-X/0) it works well.
 - `use_archive` with `archive_rate = 0` (capacity 0).
-- `memory_fixed_slot` with `memory_size = 1` (the only slot is fixed at 0.9; Phase 6).
+- `memory_fixed_slot = LAST` with `memory_size = 1` (the only slot is fixed at 0.9; Phase 6).
+- `donor_selection` other than `UNIFORM` with `mutation_n_comps = 0` (no difference vectors; M6.3).
 - Module options whose conditions do not hold (`archive_content` without `use_archive`, `pbest_sampling` without `PBEST`).
 
 Not warned about, but documented: with `d = 1`, binomial and exponential crossover always take the donor coordinate, so CR (and CR adaptation) has no effect; with `mutation_n_comps = 0` and a `BEST` reference, the best individual's donor is itself.

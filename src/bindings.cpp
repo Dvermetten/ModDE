@@ -141,15 +141,19 @@ NB_MODULE(_core, m)
     bind_enum<OppositionalInitialization>(m, "OppositionalInitialization", {{"NONE", OppositionalInitialization::NONE}, {"OPPOSITE", OppositionalInitialization::OPPOSITE}, {"QUASI_OPPOSITE", OppositionalInitialization::QUASI_OPPOSITE}});
     bind_enum<MutationBase>(m, "MutationBase", {{"RAND", MutationBase::RAND}, {"BEST", MutationBase::BEST}, {"TARGET", MutationBase::TARGET}});
     bind_enum<MutationReference>(m, "MutationReference", {{"NONE", MutationReference::NONE}, {"RAND", MutationReference::RAND}, {"BEST", MutationReference::BEST}, {"PBEST", MutationReference::PBEST}});
-    bind_enum<PbestSampling>(m, "PbestSampling", {{"RANDOM", PbestSampling::RANDOM}, {"FIXED", PbestSampling::FIXED}, {"LINEAR", PbestSampling::LINEAR}});
+    bind_enum<PbestSampling>(m, "PbestSampling", {{"RANDOM", PbestSampling::RANDOM}, {"FIXED", PbestSampling::FIXED}, {"LINEAR", PbestSampling::LINEAR}, {"SUCCESS_RATE", PbestSampling::SUCCESS_RATE}});
+    bind_enum<DonorSelection>(m, "DonorSelection", {{"UNIFORM", DonorSelection::UNIFORM}, {"LINEAR_RANK", DonorSelection::LINEAR_RANK}, {"EXP_RANK", DonorSelection::EXP_RANK}});
+    bind_enum<DonorSelectionRoles>(m, "DonorSelectionRoles", {{"R1", DonorSelectionRoles::R1}, {"R2", DonorSelectionRoles::R2}, {"BOTH", DonorSelectionRoles::BOTH}});
     bind_enum<ArchiveContent>(m, "ArchiveContent", {{"PARENTS", ArchiveContent::PARENTS}, {"TRIALS", ArchiveContent::TRIALS}});
     bind_enum<CrossoverType>(m, "CrossoverType", {{"BIN", CrossoverType::BIN}, {"EXP", CrossoverType::EXP}});
     bind_enum<BoundCorrectionType>(m, "BoundCorrectionType", {{"SATURATE", BoundCorrectionType::SATURATE}, {"NONE", BoundCorrectionType::NONE}, {"UNIF_RESAMPLE", BoundCorrectionType::UNIF_RESAMPLE}, {"COTN", BoundCorrectionType::COTN}, {"TOROIDAL", BoundCorrectionType::TOROIDAL}, {"MIRROR", BoundCorrectionType::MIRROR}, {"HVB", BoundCorrectionType::HVB}, {"EXPC_TARGET", BoundCorrectionType::EXPC_TARGET}, {"EXPC_CENTER", BoundCorrectionType::EXPC_CENTER}, {"EXPS", BoundCorrectionType::EXPS}});
-    bind_enum<AdaptationF>(m, "AdaptationF", {{"NONE", AdaptationF::NONE}, {"SHADE", AdaptationF::SHADE}, {"SHADE_MODIFIED", AdaptationF::SHADE_MODIFIED}, {"JDE", AdaptationF::JDE}});
+    bind_enum<AdaptationF>(m, "AdaptationF", {{"NONE", AdaptationF::NONE}, {"SHADE", AdaptationF::SHADE}, {"SHADE_MODIFIED", AdaptationF::SHADE_MODIFIED}, {"JDE", AdaptationF::JDE}, {"SUCCESS_RATE", AdaptationF::SUCCESS_RATE}});
     bind_enum<AdaptationCR>(m, "AdaptationCR", {{"NONE", AdaptationCR::NONE}, {"SHADE", AdaptationCR::SHADE}, {"LSHADE", AdaptationCR::LSHADE}, {"JDE", AdaptationCR::JDE}});
     bind_enum<ShadeFRedraw>(m, "ShadeFRedraw", {{"NEW_SLOT", ShadeFRedraw::NEW_SLOT}, {"SAME_SLOT", ShadeFRedraw::SAME_SLOT}});
     bind_enum<MemoryWeights>(m, "MemoryWeights", {{"IMPROVEMENT", MemoryWeights::IMPROVEMENT}, {"DISTANCE", MemoryWeights::DISTANCE}, {"EQUAL", MemoryWeights::EQUAL}});
     bind_enum<MemoryTerminalCR>(m, "MemoryTerminalCR", {{"STICKY", MemoryTerminalCR::STICKY}, {"NUMERIC", MemoryTerminalCR::NUMERIC}});
+    bind_enum<MemoryFixedSlot>(m, "MemoryFixedSlot", {{"NONE", MemoryFixedSlot::NONE}, {"LAST", MemoryFixedSlot::LAST}, {"EXTRA", MemoryFixedSlot::EXTRA}});
+    bind_enum<MemoryCRRecord>(m, "MemoryCRRecord", {{"SAMPLED", MemoryCRRecord::SAMPLED}, {"ACTUAL", MemoryCRRecord::ACTUAL}});
     bind_enum<PopulationReduction>(m, "PopulationReduction", {{"NONE", PopulationReduction::NONE}, {"LINEAR", PopulationReduction::LINEAR}, {"NONLINEAR", PopulationReduction::NONLINEAR}});
     bind_enum<Provenance>(m, "Provenance", {{"USER", Provenance::USER}, {"PROBLEM", Provenance::PROBLEM}, {"DEFAULT", Provenance::DEFAULT}, {"DERIVED", Provenance::DERIVED}});
 
@@ -163,6 +167,8 @@ NB_MODULE(_core, m)
         .def_rw("mutation_n_comps", &Modules::mutation_n_comps)
         .def_rw("pbest_sampling", &Modules::pbest_sampling)
         .def_rw("pbest_exclude_target", &Modules::pbest_exclude_target)
+        .def_rw("donor_selection", &Modules::donor_selection)
+        .def_rw("donor_selection_roles", &Modules::donor_selection_roles)
         .def_rw("mutation_use_weighted_F", &Modules::mutation_use_weighted_F)
         .def_rw("use_archive", &Modules::use_archive)
         .def_rw("archive_content", &Modules::archive_content)
@@ -174,6 +180,7 @@ NB_MODULE(_core, m)
         .def_rw("shade_F_redraw", &Modules::shade_F_redraw)
         .def_rw("memory_weights", &Modules::memory_weights)
         .def_rw("memory_fixed_slot", &Modules::memory_fixed_slot)
+        .def_rw("memory_CR_record", &Modules::memory_CR_record)
         .def_rw("memory_terminal_CR", &Modules::memory_terminal_CR)
         .def_rw("use_jso_caps", &Modules::use_jso_caps)
         .def_rw("use_ilshade_caps", &Modules::use_ilshade_caps)
@@ -205,6 +212,9 @@ NB_MODULE(_core, m)
         .def_rw("pbest_rate", &Settings::pbest_rate)
         .def_rw("pbest_rate_max", &Settings::pbest_rate_max)
         .def_rw("pbest_rate_end", &Settings::pbest_rate_end)
+        .def_rw("pbest_rate_sr", &Settings::pbest_rate_sr)
+        .def_rw("pbest_rate_decay", &Settings::pbest_rate_decay)
+        .def_rw("rank_pressure", &Settings::rank_pressure)
         .def_rw("archive_rate", &Settings::archive_rate)
         .def_rw("hvb_alpha", &Settings::hvb_alpha)
         .def_rw("F0", &Settings::F0)
@@ -240,7 +250,8 @@ NB_MODULE(_core, m)
         .def_ro("ED", &Stats::ED)
         .def_ro("corr_so_far", &Stats::corr_so_far)
         .def_ro("nan_evaluations", &Stats::nan_evaluations)
-        .def_ro("restarts", &Stats::restarts);
+        .def_ro("restarts", &Stats::restarts)
+        .def_ro("success_rate", &Stats::success_rate, "Share of trials selected in the last generation (ties included).");
 
     // ---- optimizer --------------------------------------------------------------------
     using DE = ModularDE;
@@ -316,6 +327,8 @@ NB_MODULE(_core, m)
         .def_prop_rw("CR_used", [](const DE &de) { return de.p.CR_used; },
                      [](DE &de, const Vector &v) { check_len(v, de.p.lambda, "CR_used"); de.p.CR_used = v; },
                      "CR used by each individual in the current generation (after sample_parameters).")
+        .def_prop_ro("CR_actual", [](const DE &de) { return de.p.CR_actual; },
+                     "Fraction of coordinates each trial of this generation took from its donor.")
         .def_prop_rw("donors", [](const DE &de) { return to_rows(de.p.V); },
                      [](DE &de, const RowMatrix &X) { check_shape(X, de.p.lambda, de.p.d, "donors"); de.p.V = X.transpose(); },
                      "Donor vectors of the current generation, (lambda, d).")

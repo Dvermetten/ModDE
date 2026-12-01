@@ -7,13 +7,21 @@
 - Generalised success-history memory: `memory_weights` (fitness `IMPROVEMENT`,
   trial-parent `DISTANCE` as in DISH, or `EQUAL` weights as in JADE),
   `memory_learning_rate` (smoothing of the memory update: 1 replaces, 0.5
-  averages as in iL-SHADE and jSO, 0.1 is JADE), `memory_fixed_slot` (the last
-  slot gives F = CR = 0.9), `memory_terminal_CR` (L-SHADE's terminal CR value as
+  averages as in iL-SHADE and jSO, 0.1 is JADE), `memory_fixed_slot` (a slot
+  that gives F = CR = 0.9: the last of the memory as in jSO, or an extra one as
+  in LSHADE-RSP), `memory_CR_record` (learn the sampled CR or the fraction of
+  coordinates actually taken from the donor, as in L-SRTDE), `memory_terminal_CR` (L-SHADE's terminal CR value as
   in the paper or as in the original codes) and `shade_F_redraw` (redraw a
   non-positive F from a new slot or from the same slot, as the original codes do).
 - p-best: `pbest_sampling="LINEAR"` with `pbest_rate_end` (a linear schedule for
   p, e.g. jSO's 0.25 → 0.125), and `pbest_exclude_target` (p-best differs from
-  the target in the first half of the budget).
+  the target in the first half of the budget). `pbest_sampling="SUCCESS_RATE"`
+  (L-SRTDE) shrinks the p-best pool when many trials succeed.
+- Rank-based selection of the difference-vector members (`donor_selection`:
+  `LINEAR_RANK` as in LSHADE-RSP, `EXP_RANK` with `rank_pressure` as in L-SRTDE
+  and NL-SHADE-RSP; `donor_selection_roles` picks r1, r2 or both).
+- `adaptation_method_F="SUCCESS_RATE"`: L-SRTDE's F, which follows the share of
+  successful trials in the last generation (`stats.success_rate`).
 - `use_ilshade_caps`: iL-SHADE's limits on F and CR by budget progress.
 - `population_reduction="NONLINEAR"`: NL-SHADE-RSP's population size schedule,
   which shrinks faster early in the run.
@@ -29,6 +37,9 @@
   approximation: the paper's description and jSO's code differ in details).
   `jSO` and `iL-SHADE` reproduce the authors' published CEC runs (see
   [Validation](validation.md)).
+- `LSHADE-RSP` (from the authors' CEC 2018 code, which it reproduces) and `L-SRTDE-like` (L-SRTDE's
+  adaptive components on a single population with one-to-one selection; an
+  approximation).
 - `JADE-like` and `jSO-like` are superseded by `JADE` and `jSO` and kept for
   compatibility.
 

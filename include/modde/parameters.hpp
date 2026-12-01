@@ -52,6 +52,7 @@ namespace modde
         std::size_t corr_so_far = 0;
         std::size_t nan_evaluations = 0; //!< objective values that were NaN (treated as +inf)
         std::size_t restarts = 0;        //!< restarts so far (spec/population_size.md)
+        Float success_rate = 0.5;        //!< share of selected trials in the last generation (0.5 before the first)
     };
 
     //! Complete runtime state of one optimizer (D-A6).
@@ -66,6 +67,7 @@ namespace modde
 
         Population pop;
         Vector F_used, CR_used; //!< F~, CR~ of the current generation
+        Vector CR_actual;       //!< fraction of coordinates each trial took from its donor
         Matrix V;               //!< donors, d x lambda
         Matrix U;               //!< trials before bound correction
         Matrix U_corrected;     //!< trials after bound correction

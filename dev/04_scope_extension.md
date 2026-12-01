@@ -137,6 +137,9 @@ spec → registry → C++ → tests → interaction study → docs, plus:
 - p-schedules for p-best: decreasing (jSO), increasing (LSHADE-RSP), success-rate coupled (L-SRTDE).
 - F from the success rate (L-SRTDE): `F ~ N(0.4 + 0.25·tanh(5·SR), σ)`.
 - Presets: `LSHADE-RSP`; an `L-SRTDE-like` approximation (its two-population replacement stays out, B4).
+- *Done (2026-11-30, D-F8):* `donor_selection` / `donor_selection_roles` / `rank_pressure`,
+  `pbest_sampling="SUCCESS_RATE"`, `adaptation_method_F="SUCCESS_RATE"`, plus `memory_fixed_slot="EXTRA"`
+  and `memory_CR_record="ACTUAL"` found in the codes. Not done: tournament selection, ranked base vectors.
 
 **M6.4 Crossover and repair options**
 - Eigenvector crossover with a probability and from a subset (CoBiDE: 0.4, best 50 %;

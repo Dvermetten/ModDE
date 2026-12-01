@@ -12,11 +12,15 @@ namespace modde
         constexpr Float FIXED_SLOT_LOCATION = 0.9; // iL-SHADE / jSO code
         constexpr Float NUMERIC_TERMINAL = -1.0;   // terminal CR value of the L-SHADE / jSO code
 
-        //! Location of slot r for F or CR (the last slot is fixed with memory_fixed_slot).
-        inline Float location(const Vector &M, Index r, bool fixed_slot)
+        //! Location of slot r for F or CR. With a fixed slot, r == fixed gives 0.9: fixed is the
+        //! last of the H slots (LAST) or the extra slot H (EXTRA), or -1 without a fixed slot.
+        inline Float location(const Vector &M, Index r, Index fixed)
         {
-            return fixed_slot && r == M.size() - 1 ? FIXED_SLOT_LOCATION : M(r);
+            return r == fixed ? FIXED_SLOT_LOCATION : M(r);
         }
+
+        //! L-SRTDE: F ~ N(0.4 + 0.25 tanh(5 SR), 0.02), redrawn until in [0, 1].
+        constexpr Float SR_F_BASE = 0.4, SR_F_GAIN = 0.25, SR_F_SLOPE = 5.0, SR_F_SIGMA = 0.02;
 
         //! L-SHADE terminal CR slot: NaN (STICKY) or a negative value (NUMERIC).
         inline bool terminal(Float mcr) { return std::isnan(mcr) || mcr < 0; }
@@ -29,13 +33,16 @@ namespace modde
         const Index n = p.lambda;
         const Index H = p.memory.M_F.size();
         const bool shade = m.shade_F() || m.shade_CR();
-        const bool fixed = m.memory_fixed_slot;
+        // Slots to draw from (EXTRA: one more than the memory has) and the fixed one (-1: none)
+        const Index n_slots = H + (m.memory_fixed_slot == MemoryFixedSlot::EXTRA ? 1 : 0);
+        const Index fixed = m.memory_fixed_slot == MemoryFixedSlot::NONE ? -1 : n_slots - 1;
+        const Float sr_F_mean = SR_F_BASE + SR_F_GAIN * std::tanh(SR_F_SLOPE * p.stats.success_rate);
 
         p.F_used.resize(n);
         p.CR_used.resize(n);
         for (Index i = 0; i < n; ++i)
         {
-            const Index r = shade ? p.rng.randint(H) : 0; // one slot for F and CR
+            const Index r = shade ? p.rng.randint(n_slots) : 0; // one slot for F and CR
 
             // ---- CR ----
             switch (m.adaptation_method_CR)
@@ -68,7 +75,7 @@ namespace modde
                 while (x <= 0) // NEW_SLOT: a new slot for F only; SAME_SLOT: the same location (KI-50)
                 {
                     if (m.shade_F_redraw == ShadeFRedraw::NEW_SLOT)
-                        loc = location(p.memory.M_F, p.rng.randint(H), fixed);
+                        loc = location(p.memory.M_F, p.rng.randint(n_slots), fixed);
                     x = p.rng.cauchy(loc, *s.shade_scale_F);
                 }
                 p.F_used(i) = std::min<Float>(x, 1.0);
@@ -87,6 +94,14 @@ namespace modde
                 p.F_used(i) = p.rng.uniform() < *s.jde_tau_F ? *s.jde_F_lower + p.rng.uniform() * *s.jde_F_width
                                                             : p.pop.F(i);
                 break;
+            case AdaptationF::SUCCESS_RATE:
+            {
+                Float x = p.rng.normal(sr_F_mean, SR_F_SIGMA);
+                while (x < 0 || x > 1)
+                    x = p.rng.normal(sr_F_mean, SR_F_SIGMA);
+                p.F_used(i) = x;
+                break;
+            }
             }
         }
 

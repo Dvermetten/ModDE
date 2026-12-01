@@ -38,7 +38,7 @@ reimplementations are not used as references.
 - [x] M6.0 CPU-time check: `benchmarks/overhead.py`, limits 5 % overall / 10 % per configuration / 25 % per measurement (from A/A noise on the laptop).
 - [x] M6.1 Generalised success-history memory; presets `jSO`, `JADE`, `iL-SHADE`, `DISH` (validation: [validation_results.md](validation_results.md) §5).
 - [x] M6.2 Non-linear population size reduction and restarts.
-- [ ] M6.3 Donor selection, p-schedules, success-rate F; presets `LSHADE-RSP`, `L-SRTDE-like`.
+- [x] M6.3 Donor selection, p-schedules, success-rate F; presets `LSHADE-RSP`, `L-SRTDE-like` (validation: [validation_results.md](validation_results.md) §6).
 - [ ] M6.4 Crossover and repair options.
 - [ ] M6.5 Operator dispatch and ensembles (only if the CPU-time limit holds, D-F5).
 - [ ] M6.6 Stagnation-aware selection and small operators; preset `NL-SHADE-RSP`.

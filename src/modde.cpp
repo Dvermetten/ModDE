@@ -4,6 +4,7 @@
 // Every evaluation is split into "produce points" and "accept fitness" halves
 // so that run()/step() and the ask-tell interface share one code path (D-A12).
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
@@ -197,6 +198,7 @@ namespace modde
         }
         p.population_best = p.pop.f.minCoeff();
         p.last_improvement = p.stats.evaluations;
+        p.stats.success_rate = 0.5; // L-SRTDE's initial value, also after a restart
         p.initialized = true;
         update_stats();
     }
@@ -266,6 +268,7 @@ namespace modde
         rec.W.assign(static_cast<size_t>(n), false);
         std::vector<Float> sF, sCR, df;
         std::vector<Vector> replaced;
+        const bool actual_CR = p.modules.memory_CR_record == MemoryCRRecord::ACTUAL;
 
         for (Index i = 0; i < n; ++i)
         {
@@ -277,7 +280,7 @@ namespace modde
             {
                 rec.S.push_back(i);
                 sF.push_back(p.F_used(i));
-                sCR.push_back(p.CR_used(i));
+                sCR.push_back(actual_CR ? p.CR_actual(i) : p.CR_used(i));
                 df.push_back(p.pop.f(i) - ft);
                 replaced.push_back(p.pop.X.col(i));
             }
@@ -292,6 +295,9 @@ namespace modde
         for (Index j = 0; j < k; ++j)
             rec.replaced.col(j) = replaced[static_cast<size_t>(j)];
 
+        // L-SRTDE: share of trials that were selected (ties included), relative to this generation's λ
+        p.stats.success_rate = static_cast<Float>(std::count(rec.W.begin(), rec.W.end(), true)) /
+                               static_cast<Float>(n);
         commit_jde(p); // before any reordering
         ++p.stats.generation;
     }

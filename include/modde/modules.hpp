@@ -42,7 +42,24 @@ namespace modde
     {
         RANDOM,
         FIXED,
-        LINEAR
+        LINEAR,
+        SUCCESS_RATE
+    };
+
+    //! How the population members of the difference vectors are drawn (spec/mutation.md §4).
+    enum class DonorSelection
+    {
+        UNIFORM,
+        LINEAR_RANK,
+        EXP_RANK
+    };
+
+    //! Which difference-vector members the rank-based selection applies to.
+    enum class DonorSelectionRoles
+    {
+        R1,
+        R2,
+        BOTH
     };
 
     enum class ArchiveContent
@@ -76,7 +93,8 @@ namespace modde
         NONE,
         SHADE,
         SHADE_MODIFIED,
-        JDE
+        JDE,
+        SUCCESS_RATE
     };
 
     enum class AdaptationCR
@@ -109,6 +127,23 @@ namespace modde
         NUMERIC
     };
 
+    //! A memory slot that always gives F = CR = 0.9: none, the last of the H slots (jSO,
+    //! iL-SHADE), or an extra slot H + 1 (LSHADE-RSP).
+    enum class MemoryFixedSlot
+    {
+        NONE,
+        LAST,
+        EXTRA
+    };
+
+    //! CR value recorded for a successful trial: the sampled CR or the fraction of coordinates
+    //! actually taken from the donor (L-SRTDE).
+    enum class MemoryCRRecord
+    {
+        SAMPLED,
+        ACTUAL
+    };
+
     enum class PopulationReduction
     {
         NONE,
@@ -126,6 +161,8 @@ namespace modde
         std::size_t mutation_n_comps = 1;
         PbestSampling pbest_sampling = PbestSampling::RANDOM;
         bool pbest_exclude_target = false;
+        DonorSelection donor_selection = DonorSelection::UNIFORM;
+        DonorSelectionRoles donor_selection_roles = DonorSelectionRoles::BOTH;
         bool mutation_use_weighted_F = false;
         bool use_archive = false;
         ArchiveContent archive_content = ArchiveContent::PARENTS;
@@ -136,7 +173,8 @@ namespace modde
         AdaptationCR adaptation_method_CR = AdaptationCR::NONE;
         ShadeFRedraw shade_F_redraw = ShadeFRedraw::NEW_SLOT;
         MemoryWeights memory_weights = MemoryWeights::IMPROVEMENT;
-        bool memory_fixed_slot = false;
+        MemoryFixedSlot memory_fixed_slot = MemoryFixedSlot::NONE;
+        MemoryCRRecord memory_CR_record = MemoryCRRecord::SAMPLED;
         MemoryTerminalCR memory_terminal_CR = MemoryTerminalCR::STICKY;
         bool use_jso_caps = false;
         bool use_ilshade_caps = false;

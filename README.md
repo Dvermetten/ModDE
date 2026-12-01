@@ -69,16 +69,16 @@ opt = modde.ModularDE(problem, budget=100_000, mutation_base="TARGET", mutation_
 | Module | Options |
 |---|---|
 | [Initialisation](https://dvermetten.github.io/ModDE/modules/initialization/) | uniform, Gaussian, Sobol, Halton, LHS; (quasi-)opposition; oversampling |
-| [Mutation](https://dvermetten.github.io/ModDE/modules/mutation/) | rand / best / target base; '-to-rand/best/pbest' term; any number of difference vectors; weighted F |
+| [Mutation](https://dvermetten.github.io/ModDE/modules/mutation/) | rand / best / target base; '-to-rand/best/pbest' term; any number of difference vectors; rank-based donor selection; p schedules; weighted F |
 | [Crossover](https://dvermetten.github.io/ModDE/modules/crossover/) | binomial, exponential; eigenvector crossover |
 | [Bound correction](https://dvermetten.github.io/ModDE/modules/bound_correction/) | saturation, resampling, COTN, toroidal, mirror, midpoint (HVB), exponential variants |
 | [Selection and archive](https://dvermetten.github.io/ModDE/modules/selection_archive/) | external archive of parents or successful trials |
-| [F and CR control](https://dvermetten.github.io/ModDE/modules/adaptation/) | constant, SHADE, L-SHADE, jDE; jSO limits |
-| [Population size](https://dvermetten.github.io/ModDE/modules/population_size/) | constant, linear reduction |
+| [F and CR control](https://dvermetten.github.io/ModDE/modules/adaptation/) | constant, SHADE, L-SHADE, jDE, success rate; jSO limits |
+| [Population size](https://dvermetten.github.io/ModDE/modules/population_size/) | constant, linear and non-linear reduction; restarts |
 | [Oppositional generation](https://dvermetten.github.io/ModDE/modules/oppositional_generation/) | generation jumping |
 
 Presets: `DE`, `DE/best/1/bin`, `DE/rand/2/bin`, `DE/current-to-best/1/bin`,
-`jDE`, `ODE`, `SHADE`, `L-SHADE`, `JADE`, `iL-SHADE`, `jSO`, `DISH`, `JADE-like`, `jSO-like`
+`jDE`, `ODE`, `SHADE`, `L-SHADE`, `JADE`, `iL-SHADE`, `jSO`, `DISH`, `LSHADE-RSP`, `L-SRTDE-like`, `JADE-like`, `jSO-like`
 ([details](https://dvermetten.github.io/ModDE/presets/)).
 
 ## Upgrading from 0.0.4

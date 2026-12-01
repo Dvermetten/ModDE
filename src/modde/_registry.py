@@ -103,6 +103,8 @@ REF = {
     "brest2017": "Brest, Maucec & Boskovic, Single objective real-parameter optimization: algorithm jSO, IEEE CEC 2017.",
     "brest2016": "Brest, Maucec & Boskovic, iL-SHADE: improved L-SHADE algorithm for single objective real-parameter optimization, IEEE CEC 2016.",
     "stanovov2021": "Stanovov, Akhmedova & Semenkin, NL-SHADE-RSP algorithm with adaptive archive and selective pressure for CEC 2021 numerical optimization, IEEE CEC 2021.",
+    "stanovov2018": "Stanovov, Akhmedova & Semenkin, LSHADE algorithm with rank-based selective pressure strategy for solving CEC 2017 benchmark problems, IEEE CEC 2018.",
+    "stanovov2024": "Stanovov & Semenkin, Success rate-based adaptive differential evolution L-SRTDE for CEC 2024 competition, IEEE CEC 2024.",
     "brest2020": "Brest, Maucec & Boskovic, Differential evolution algorithm for single objective bound-constrained optimization: algorithm j2020, IEEE CEC 2020.",
     "viktorin2019": "Viktorin, Senkerik, Pluhacek, Kadavy & Zamuda, Distance based parameter adaptation for success-history based differential evolution (DISH), Swarm and Evolutionary Computation 50, 2019.",
     "rahnamayan2008": "Rahnamayan, Tizhoosh & Salama, Opposition-based differential evolution (ODE), IEEE TEC 12(1), 2008.",
@@ -218,8 +220,10 @@ PARAMS: tuple[Param, ...] = (
           default=1, valid=(0, None), tune=(1, 2), group="modules"),
     Param("pbest_sampling", "mutation", "categorical",
           "How p is chosen for p-best: RANDOM per individual p_i ~ U(2/λ, pbest_rate_max) (SHADE), "
-          "FIXED p (JADE/L-SHADE), or LINEAR from pbest_rate to pbest_rate_end over the budget (jSO, iL-SHADE).",
-          options=("RANDOM", "FIXED", "LINEAR"), group="modules",
+          "FIXED p (JADE/L-SHADE), LINEAR from pbest_rate to pbest_rate_end over the budget (jSO, iL-SHADE, "
+          "LSHADE-RSP), or from the SUCCESS_RATE SR of the last generation: p = pbest_rate_sr·exp(−pbest_rate_decay·SR) "
+          "(L-SRTDE).",
+          options=("RANDOM", "FIXED", "LINEAR", "SUCCESS_RATE"), group="modules",
           active_when=(Condition("mutation_reference", ("PBEST",)),),
           replaces="pbest_value (None → RANDOM, float → FIXED)", references=("tanabe2013", "zhang2009")),
     Param("pbest_rate", "mutation", "float",
@@ -234,6 +238,15 @@ PARAMS: tuple[Param, ...] = (
           derived=True, valid=(0.0, 1.0), tune=(0.02, 0.5),
           group="module_params", active_when=(Condition("pbest_sampling", ("LINEAR",)),),
           references=("brest2016", "brest2017")),
+    Param("pbest_rate_sr", "mutation", "float",
+          "SUCCESS_RATE p at SR = 0: p = pbest_rate_sr·exp(−pbest_rate_decay·SR); p-best is drawn from the top "
+          "max(2, ⌊p·λ⌋) (L-SRTDE: 0.7).",
+          default=0.7, valid=(0.0, 1.0), tune=(0.1, 1.0), group="module_params",
+          active_when=(Condition("pbest_sampling", ("SUCCESS_RATE",)),), references=("stanovov2024",)),
+    Param("pbest_rate_decay", "mutation", "float",
+          "SUCCESS_RATE p: decay of p with the success rate SR (L-SRTDE: 7).",
+          default=7.0, valid=(0.0, None), tune=(0.0, 15.0), group="module_params",
+          active_when=(Condition("pbest_sampling", ("SUCCESS_RATE",)),), references=("stanovov2024",)),
     Param("pbest_exclude_target", "mutation", "bool",
           "During the first half of the budget, the p-best individual differs from the target (iL-SHADE, jSO).",
           default=False, group="modules", active_when=(Condition("mutation_reference", ("PBEST",)),),
@@ -241,6 +254,22 @@ PARAMS: tuple[Param, ...] = (
     Param("pbest_rate_max", "mutation", "float", "Upper bound of the per-individual random p.",
           default=0.2, valid=(0.0, 1.0), tune=(0.05, 0.5), group="module_params",
           active_when=(Condition("pbest_sampling", ("RANDOM",)),), references=("tanabe2013",)),
+    Param("donor_selection", "mutation", "categorical",
+          "How the members of the difference vectors are drawn: UNIFORM, or by fitness rank with weights "
+          "λ − k (LINEAR_RANK, LSHADE-RSP) or exp(−rank_pressure·k/λ) (EXP_RANK, L-SRTDE, NL-SHADE-RSP) "
+          "for rank k (0 = best). Ranked members also differ from the p-best/best reference.",
+          options=("UNIFORM", "LINEAR_RANK", "EXP_RANK"), group="modules",
+          references=("stanovov2018", "stanovov2021", "stanovov2024")),
+    Param("donor_selection_roles", "mutation", "categorical",
+          "Which members of each difference vector x_r1 − x_r2 are drawn by rank: R1, R2 or BOTH. With an "
+          "archive and R2 ranked, x_r2 comes from the archive with probability |A|/(|A| + λ), else by rank.",
+          options=("BOTH", "R1", "R2"), group="modules",
+          active_when=(Condition("donor_selection", ("LINEAR_RANK", "EXP_RANK")),),
+          references=("stanovov2018", "stanovov2021", "stanovov2024")),
+    Param("rank_pressure", "mutation", "float",
+          "EXP_RANK: weight exp(−pressure·k/λ) of rank k (L-SRTDE: 3, NL-SHADE-RSP: 1).",
+          default=3.0, valid=(0.0, None), tune=(0.5, 10.0), group="module_params",
+          active_when=(Condition("donor_selection", ("EXP_RANK",)),), references=("stanovov2021", "stanovov2024")),
     Param("mutation_use_weighted_F", "mutation", "bool",
           "jSO weighted F on the '-to-X' term only: 0.7F / 0.8F / 1.2F by budget progress (KI-24).",
           default=False, group="modules", references=("brest2017",)),
@@ -284,8 +313,10 @@ PARAMS: tuple[Param, ...] = (
           "Initial crossover rate; also the initial SHADE CR memory value.",
           default=0.9, valid=(0.0, 1.0), tune=(0.0, 1.0), group="initial_FCR", replaces="CR (array; default was 0.5)",
           references=("storn1997",)),
-    Param("adaptation_method_F", "adaptation", "categorical", "Adaptation of F.",
-          options=("NONE", "SHADE", "SHADE_MODIFIED", "JDE"), group="modules",
+    Param("adaptation_method_F", "adaptation", "categorical",
+          "Adaptation of F. SUCCESS_RATE: F ~ N(0.4 + 0.25·tanh(5·SR), 0.02) in [0, 1], SR = share of selected "
+          "trials in the last generation (L-SRTDE).",
+          options=("NONE", "SHADE", "SHADE_MODIFIED", "JDE", "SUCCESS_RATE"), group="modules",
           references=("tanabe2013", "brest2006")),
     Param("adaptation_method_CR", "adaptation", "categorical",
           "Adaptation of CR. LSHADE = Lehmer-mean memory + terminal value (D-D10).",
@@ -321,12 +352,18 @@ PARAMS: tuple[Param, ...] = (
           active_when=(Condition("adaptation_method_F", _ADAPT_SHADE_F),
                        Condition("adaptation_method_CR", _ADAPT_SHADE_CR)),
           references=("zhang2009", "brest2016", "brest2017")),
-    Param("memory_fixed_slot", "adaptation", "bool",
-          "The last memory slot always gives F = CR = 0.9 (iL-SHADE, jSO).",
-          default=False, group="modules",
+    Param("memory_fixed_slot", "adaptation", "categorical",
+          "A slot that always gives F = CR = 0.9: NONE, the LAST of the H slots (iL-SHADE, jSO), or an EXTRA "
+          "slot drawn like the others, H + 1 in all (LSHADE-RSP).",
+          options=("NONE", "LAST", "EXTRA"), group="modules",
           active_when=(Condition("adaptation_method_F", _ADAPT_SHADE_F),
                        Condition("adaptation_method_CR", _ADAPT_SHADE_CR)),
           references=("brest2016", "brest2017")),
+    Param("memory_CR_record", "adaptation", "categorical",
+          "CR value a successful trial contributes to the memory: the SAMPLED CR, or the ACTUAL fraction of "
+          "coordinates taken from the donor (L-SRTDE).",
+          options=("SAMPLED", "ACTUAL"), group="modules",
+          active_when=(Condition("adaptation_method_CR", _ADAPT_SHADE_CR),), references=("stanovov2024",)),
     Param("memory_terminal_CR", "adaptation", "categorical",
           "L-SHADE's terminal CR value: STICKY (the paper; a terminal slot stays terminal) or NUMERIC "
           "(the codes of L-SHADE, iL-SHADE and jSO: the value −1, smoothed and overwritten like any other).",
@@ -382,6 +419,12 @@ OPTION_REFERENCES: Mapping[tuple[str, str], tuple[str, ...]] = {
     ("archive_content", "PARENTS"): ("zhang2009", "tanabe2013", "tanabe2014"),
     ("archive_content", "TRIALS"): ("tanabe2014",),  # the code of the L-SHADE paper, not its text (D-D15)
     ("pbest_sampling", "LINEAR"): ("brest2016", "brest2017"),
+    ("pbest_sampling", "SUCCESS_RATE"): ("stanovov2024",),
+    ("donor_selection", "LINEAR_RANK"): ("stanovov2018",),
+    ("donor_selection", "EXP_RANK"): ("stanovov2021", "stanovov2024"),
+    ("adaptation_method_F", "SUCCESS_RATE"): ("stanovov2024",),
+    ("memory_fixed_slot", "EXTRA"): ("stanovov2018",),
+    ("memory_fixed_slot", "LAST"): ("brest2016", "brest2017"),
     ("population_reduction", "NONLINEAR"): ("stanovov2021",),
     ("shade_F_redraw", "SAME_SLOT"): ("tanabe2014", "brest2016", "brest2017"),  # their code (KI-50)
     ("memory_weights", "DISTANCE"): ("viktorin2019",),
@@ -453,6 +496,10 @@ def _jso_lambda(d: int) -> int:
     return max(7, round(25 * math.log(d) * math.sqrt(d))) if d > 1 else 7
 
 
+def _rsp_lambda(d: int) -> int:
+    return int(75 * d ** (2 / 3))  # LSHADE-RSP code: truncated
+
+
 PRESETS: Mapping[str, Preset] = {
     p.name: p
     for p in (
@@ -507,7 +554,7 @@ PRESETS: Mapping[str, Preset] = {
                           "pbest_exclude_target": True,
                           "use_archive": True, "archive_rate": 2.6, "archive_content": "TRIALS",
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
-                          "memory_size": 6, "F0": 0.5, "CR0": 0.8, "memory_fixed_slot": True,
+                          "memory_size": 6, "F0": 0.5, "CR0": 0.8, "memory_fixed_slot": "LAST",
                           "memory_learning_rate": 0.5, "memory_terminal_CR": "NUMERIC",
                           "shade_F_redraw": "SAME_SLOT", "use_ilshade_caps": True,
                           "bound_correction": "HVB"},
@@ -522,7 +569,7 @@ PRESETS: Mapping[str, Preset] = {
                           "pbest_exclude_target": True, "mutation_use_weighted_F": True,
                           "use_archive": True, "archive_rate": 1.0,
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
-                          "memory_size": 5, "F0": 0.3, "CR0": 0.8, "memory_fixed_slot": True,
+                          "memory_size": 5, "F0": 0.3, "CR0": 0.8, "memory_fixed_slot": "LAST",
                           "memory_learning_rate": 0.5, "memory_terminal_CR": "NUMERIC",
                           "shade_F_redraw": "SAME_SLOT", "use_jso_caps": True,
                           "bound_correction": "HVB"},
@@ -537,6 +584,42 @@ PRESETS: Mapping[str, Preset] = {
                notes="No original code is available, and the paper's pseudo-code and text differ from jSO's "
                      "code in details (initial M_F, p). This preset is modde's jSO with the paper's distance "
                      "weights."),
+        Preset("LSHADE-RSP", "jSO with rank-based selection of the difference-vector members and an increasing p.",
+               lambda d: {"lambda0": _rsp_lambda(d), "population_reduction": "LINEAR", "lambda_min": 4,
+                          "mutation_base": "TARGET", "mutation_reference": "PBEST",
+                          "pbest_sampling": "LINEAR", "pbest_rate": 0.085, "pbest_rate_end": 0.17,
+                          "pbest_exclude_target": True, "mutation_use_weighted_F": True,
+                          "donor_selection": "LINEAR_RANK", "donor_selection_roles": "BOTH",
+                          "use_archive": True, "archive_rate": 1.0,
+                          "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
+                          "memory_size": 5, "F0": 0.3, "CR0": 0.8, "memory_fixed_slot": "EXTRA",
+                          "memory_learning_rate": 0.5, "memory_terminal_CR": "STICKY",
+                          "shade_F_redraw": "SAME_SLOT", "use_jso_caps": True,
+                          "bound_correction": "HVB"},
+               references=("stanovov2018",),
+               notes="From the authors' CEC 2018 code: λ0 = ⌊75·d^(2/3)⌋, p from 0.085 to 0.17, x_r1 and x_r2 "
+                     "drawn with weights proportional to λ − rank (x_r2 from the archive with probability "
+                     "|A|/(|A| + λ)), 5 memory slots plus an extra slot fixed at 0.9, a terminal CR slot that "
+                     "stays terminal, otherwise as jSO. Differences: in the code x_r1 and x_r2 may equal the "
+                     "target, and the archive capacity shrinks as A·(λ0 − λmin)·(1 − t) instead of A·λ."),
+        Preset("L-SRTDE-like", "Success-rate based F and p with exponential rank selection (single population).",
+               lambda d: {"lambda0": 20 * d, "population_reduction": "LINEAR", "lambda_min": 4,
+                          "mutation_base": "TARGET", "mutation_reference": "PBEST",
+                          "pbest_sampling": "SUCCESS_RATE", "pbest_rate_sr": 0.7, "pbest_rate_decay": 7.0,
+                          "pbest_exclude_target": True,
+                          "donor_selection": "EXP_RANK", "donor_selection_roles": "R1", "rank_pressure": 3.0,
+                          "adaptation_method_F": "SUCCESS_RATE", "adaptation_method_CR": "LSHADE",
+                          "memory_size": 5, "CR0": 1.0, "shade_scale_CR": 0.05,
+                          "memory_learning_rate": 0.5, "memory_CR_record": "ACTUAL",
+                          "bound_correction": "UNIF_RESAMPLE"},
+               exact=False, references=("stanovov2024",),
+               notes="Components from the authors' CEC 2024 code: λ0 = 20d, F ~ N(0.4 + 0.25·tanh(5·SR), 0.02), "
+                     "p = 0.7·exp(−7·SR), x_r1 by exponential rank (pressure 3), CR memory (5 slots, initial 1, "
+                     "σ = 0.05, c = 0.5) learning the actual crossover fraction, uniform resampling of violated "
+                     "coordinates. Missing: L-SRTDE replaces members of a separate 'front' population in turn "
+                     "with successful trials, draws targets at random and takes p-best and x_r2 from the "
+                     "population of newest successful trials. modde keeps one population with one-to-one "
+                     "selection (out of scope, D-F4)."),
         Preset("JADE-like", "Approximation of JADE with the available modules.",
                lambda d: {"lambda0": 100, "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "FIXED", "pbest_rate": 0.05, "use_archive": True,

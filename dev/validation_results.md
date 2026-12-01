@@ -154,3 +154,52 @@ and are small; with 29 functions × 3 dimensions, a few are expected. The missin
 them (KI-50: F redraw in the same slot, numeric terminal CR) close the jSO gap completely.
 
 Script: `m61_analysis.py` (→ `reports/m61_check.txt`); runs via `study.py --preset jSO|iL-SHADE`.
+
+## 6. Phase 6, M6.3: LSHADE-RSP and L-SRTDE-like (2026-12-01)
+
+Protocol of §4/§5 on CEC2017 (51 runs, 14 checkpoints, Mann-Whitney, Holm; modde's errors rounded to
+6 significant digits). Script: `m63_analysis.py` (→ `reports/m63_check.txt`).
+
+**LSHADE-RSP.** The authors' CEC 2018 package contains the code and the raw results of the paper. Three
+findings about them (KI-53):
+1. **The code does not reproduce the published files** (run here, unmodified apart from the dimension
+   loop, `rsp_ref/`): final results agree (+1/=27/−0 at d = 10 and 30), but 50 and 84 of 392 checkpoints
+   differ, so the paper's runs came from a different version.
+2. The code measures the error against `f(o)`, the value at the shift vector. For F9 the optimum is not
+   at `o` (KI-49), so its F9 errors are too small by 1.44 / 3.26 / 5.08 (d = 10 / 30 / 50) and clipped
+   at 0: every run "solves" F9 by 30 % of the budget. F9 is left out of these comparisons.
+3. The code zeroes errors ≤ `10E-8` = 1e-7, not 1e-8; modde's errors are zeroed at 1e-7 for the comparison.
+
+Against **our run of the code** (28 functions):
+
+| d | final + / = / − | Holm | anytime cells different | log10 median ratio 5–50 % |
+|---|---|---|---|---|
+| 10 | 0 / 26 / 2 | – | **13 of 392** (F1, F3, F6, F15, F26) | +0.03 |
+| 30 | 2 / 25 / 1 | – | **22 of 392** | +0.02 |
+
+This is the level of the validated L-SHADE (`TRIALS`: 4, 16, 17 of 420). Against the published files:
+final +2/=25/−1, +1/=27/−0, +2/=19/−7 (d = 10, 30, 50; Holm: F25 at d = 50), anytime 54, 89, 98 of 392 —
+as far from them as the authors' own code is. **The preset reproduces the LSHADE-RSP code.**
+
+How the remaining gap was narrowed down (d = 10, code variants compiled from the authors' file, each
+compared with the original code and with modde): excluding the target from r1/r2 (v1), modde's archive
+capacity `A·λ` (v2), modde's archive update "append, then remove random members" (v4), rounding the
+p-best pool (v5) and uniform instead of rank-based r1/r2 (v6) each change the code by 0–2 of 406 cells,
+and modde's distance to every variant stays the same; the rank selection changes modde and the code by
+the same amount (+0.21 / +0.19). Per generation, success counts, sampled F and CR, the memories, the
+pool size and the archive share agree within noise (traced on F1). modde's jSO preset agrees with a run
+of the jSO code (1 of 406 cells, +0.01). The aggregate gap of +0.10 before the corrections came almost
+entirely from the F9 artifact. What is left (F1, F3: modde about half a generation behind at some
+checkpoints) was not traced further.
+
+**L-SRTDE-like** vs the published L-SRTDE runs (CEC 2024 code, 25 runs; 1000 checkpoints, of which the
+14 standard ones are used; informational, the preset is an approximation, KI-52):
+
+| d | final + / = / − | Holm | anytime cells different | log10 median ratio 5–50 % |
+|---|---|---|---|---|
+| 10 | 3 / 19 / 7 | 8 functions | 167 of 406 | +0.92 |
+| 30 | 1 / 8 / 20 | 20 functions | 247 of 406 | +0.26 |
+
+modde's single-population version converges much later and ends worse on most functions at d = 30:
+L-SRTDE's replacement scheme (newest-trial population, front replaced in turn) carries much of its
+performance. This answers one of the B5 questions in part; the adaptive components alone are not L-SRTDE.
