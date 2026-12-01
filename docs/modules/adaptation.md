@@ -86,6 +86,16 @@ L-SHADE, iL-SHADE and jSO) the terminal value is the number $-1$: it is
 smoothed like any other value, a negative slot gives $CR_i = 0$, and a later
 update can make the slot positive again.
 
+### Crossover-rate sorting (`CR_sorting`)
+
+With a SHADE-family CR (`SHADE`, `LSHADE`), `CR_sorting=True` sorts the CR
+values drawn in a generation and hands them out by fitness: the best
+individual gets the smallest CR, the worst the largest. Good individuals
+then change few coordinates, and poor ones are rebuilt mostly from their donor.
+The values themselves are unchanged, and the memory learns the value each
+individual used. NL-SHADE-RSP and NL-SHADE-LBC do this; Stanovov et al. (2023)
+studied it on its own.
+
 ### jDE
 
 Each individual keeps its own $F$ and $CR$. Each generation, with probability

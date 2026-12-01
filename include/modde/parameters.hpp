@@ -68,6 +68,8 @@ namespace modde
         Population pop;
         Vector F_used, CR_used; //!< F~, CR~ of the current generation
         Vector CR_actual;       //!< fraction of coordinates each trial took from its donor
+        bool crossover_was_exp = false;   //!< this generation's crossover was exponential
+        bool crossover_was_eigen = false; //!< this generation's crossover was in the eigenbasis
         Matrix V;               //!< donors, d x lambda
         Matrix U;               //!< trials before bound correction
         Matrix U_corrected;     //!< trials after bound correction

@@ -23,6 +23,16 @@
 - `adaptation_method_F="SUCCESS_RATE"`: L-SRTDE's F, which follows the share of
   successful trials in the last generation (`stats.success_rate`).
 - `use_ilshade_caps`: iL-SHADE's limits on F and CR by budget progress.
+- Crossover: `crossover="BIN_EXP"` chooses binomial or exponential crossover
+  per generation (`crossover_exp_prob`), optionally with NL-SHADE-RSP's binomial
+  CR ramp (`crossover_bin_CR="RAMP"`); `crossover_exp_wrap=False` stops the
+  exponential block at the last coordinate. Eigenvector crossover can be used in
+  part of the generations (`eigen_crossover_prob`) and can learn its basis from
+  the best individuals or from those nearest to the best
+  (`eigen_crossover_subset`, `eigen_crossover_subset_size`), as in CoBiDE and
+  LSHADE-cnEpSin.
+- `CR_sorting`: the CRs of a generation go to the individuals by fitness, the
+  smallest to the best (NL-SHADE-RSP, NL-SHADE-LBC).
 - `population_reduction="NONLINEAR"`: NL-SHADE-RSP's population size schedule,
   which shrinks faster early in the run.
 - Restarts (`restarts`, as in j2020): a new initial population when the

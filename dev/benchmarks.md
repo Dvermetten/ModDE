@@ -130,3 +130,21 @@ scratchpad copy had been removed by Windows temp cleanup); same laptop and metho
 
 Largest single measurement: +7.5 % (jSO-like, d = 50). SHADE's +4.0 % in the M6.2 check is −2.7 % here
 with an unchanged SHADE path, so that difference was mostly noise between sessions.
+
+**M6.4 vs 1.0 (2026-12-01).** Per-generation crossover choices, eigen crossover probability and subset,
+CR sorting (all off in these configurations). The laptop was busier than for M6.3 (reference times
+30–60 % higher), so the check was run twice:
+
+| Configuration (all d) | run 1 | run 2 (final build) |
+|---|---|---|
+| DE | −3.4 % | −4.2 % |
+| jDE | −1.1 % | −4.1 % |
+| SHADE | −1.0 % | +2.7 % |
+| L-SHADE | +1.5 % | +0.6 % |
+| jSO-like | +7.5 % | +3.2 % |
+| jDE + eigen crossover | +5.8 % | +3.3 % |
+| **overall** | **+1.5 %** (passed) | **+0.2 %** (passed) |
+
+The largest single measurements do not repeat (jSO-like d = 2: +14.0 % then −0.6 %; d = 100: +11.8 % then
+−4.5 %; d = 10: +1.7 % then +12.1 %), so they are noise. The default path adds a few branches per
+generation; with eigen crossover and the default subset `ALL` the population is used without a copy.

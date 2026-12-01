@@ -15,7 +15,7 @@ operator-level tests (WS3 §5.1) are derived from it.
 | [settings.md](settings.md) | Settings, resolution and provenance, problems and budget, termination, statistics |
 | [initialization.md](initialization.md) | Samplers, (quasi-)oppositional initialisation, oversampling, custom populations |
 | [mutation.md](mutation.md) | Base vector, reference term, difference vectors, archive term, p-best, weighted F, parent selection |
-| [crossover.md](crossover.md) | Binomial, exponential, eigenvector crossover |
+| [crossover.md](crossover.md) | Binomial, exponential, per-generation mix, eigenvector crossover (probability, subset) |
 | [bound_correction.md](bound_correction.md) | All bound-correction methods |
 | [selection_archive.md](selection_archive.md) | One-to-one selection, success records, archive maintenance |
 | [adaptation.md](adaptation.md) | F/CR per generation: constant, SHADE, SHADE_MODIFIED, LSHADE, jDE, jSO caps |
@@ -84,6 +84,6 @@ applied, whole population) is accepted for now.
    - `base_sampler='LHC'` → `LHS`; all options UPPERCASE (D-A6).
 2. **Constants that stay fixed** (not settings), because they define the module itself: the weighted-F schedule (0.7/0.8/1.2 at t = 0.2/0.4) and the jSO cap thresholds. All other KI-34 constants became settings.
 3. **`F0`/`CR0` also initialise the SHADE memories**, so the paper initial memory values (0.5; jSO 0.3/0.8) are set through presets. Consequence: SHADE with the classic defaults starts its CR memory at 0.9, not 0.5.
-4. **Eigenvector crossover (Guo & Yang 2015):** 0.0.4 applies it in every generation using the covariance of the whole population. As far as I recall, the paper applies it with a probability and possibly on a subset of the population. *To verify*; if confirmed, it is a further paper deviation to decide on.
+4. **Eigenvector crossover (Guo & Yang 2015):** 0.0.4 applies it in every generation using the covariance of the whole population. As far as I recall, the paper applies it with a probability and possibly on a subset of the population. *To verify*; if confirmed, it is a further paper deviation to decide on. *Phase 6, M6.4:* the default stays as in 1.0 (always, whole population); `eigen_crossover_prob` and `eigen_crossover_subset` give CoBiDE's and LSHADE-cnEpSin's variants (0.4, half of the population). Guo & Yang's own setting remains unverified.
 5. ~~References for the bound corrections~~: **resolved**. See the references table in [bound_correction.md](bound_correction.md).
 6. **Preset details** in [presets.md](presets.md) are from memory of the papers and need checking. JADE-like and jSO-like are kept as approximations for now. **Deferred:** the author will verify them later. This does not block Phase 2.

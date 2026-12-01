@@ -9,9 +9,9 @@ summarises how its options combine with the rest, based on the
 | Step of a generation | Page | Settings |
 |---|---|---|
 | (once) create the initial population | [Initialisation](initialization.md) | `base_sampler`, `oppositional_initialization`, `oversampling_factor`, `initial_population` |
-| 0. draw F and CR for this generation | [F and CR control](adaptation.md) | `adaptation_method_F`, `adaptation_method_CR`, `use_jso_caps` |
+| 0. draw F and CR for this generation | [F and CR control](adaptation.md) | `adaptation_method_F`, `adaptation_method_CR`, `use_jso_caps`, `CR_sorting` |
 | 1. mutation: donor vectors | [Mutation](mutation.md) | `mutation_base`, `mutation_reference`, `mutation_n_comps`, `pbest_sampling`, `mutation_use_weighted_F` |
-| 2. crossover: trial vectors | [Crossover](crossover.md) | `crossover`, `eigenvalue_crossover` |
+| 2. crossover: trial vectors | [Crossover](crossover.md) | `crossover`, `crossover_bin_CR`, `crossover_exp_wrap`, `eigenvalue_crossover`, `eigen_crossover_subset` |
 | 3. repair coordinates outside the bounds | [Bound correction](bound_correction.md) | `bound_correction` |
 | 4–5. evaluate, one-to-one selection | [Selection and archive](selection_archive.md) | `use_archive`, `archive_content` |
 | 6. optional opposition-based jump | [Oppositional generation](oppositional_generation.md) | `oppositional_generation` |

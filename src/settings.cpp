@@ -85,6 +85,9 @@ namespace modde
         def(s.pbest_rate_decay, "pbest_rate_decay", Float{7.0});
         def(s.rank_pressure, "rank_pressure", Float{3.0});
         def(s.archive_rate, "archive_rate", Float{1.0});
+        def(s.crossover_exp_prob, "crossover_exp_prob", Float{0.5});
+        def(s.eigen_crossover_prob, "eigen_crossover_prob", Float{1.0});
+        def(s.eigen_crossover_subset_size, "eigen_crossover_subset_size", Float{0.5});
         def(s.hvb_alpha, "hvb_alpha", Float{0.5});
         def(s.F0, "F0", Float{0.5});
         def(s.CR0, "CR0", Float{0.9});
@@ -144,6 +147,9 @@ namespace modde
         check_range<Float>(s.rank_pressure, "rank_pressure", 0);
         check_range<Float>(s.memory_learning_rate, "memory_learning_rate", 0, 1.0);
         check_range<Float>(s.archive_rate, "archive_rate", 0);
+        check_range<Float>(s.crossover_exp_prob, "crossover_exp_prob", 0, 1.0);
+        check_range<Float>(s.eigen_crossover_prob, "eigen_crossover_prob", 0, 1.0);
+        check_range<Float>(s.eigen_crossover_subset_size, "eigen_crossover_subset_size", 0, 1.0);
         check_range<Float>(s.hvb_alpha, "hvb_alpha", 0, 1.0);
         check_range<Float>(s.F0, "F0", 0);
         check_range<Float>(s.CR0, "CR0", 0, 1.0);
@@ -221,6 +227,10 @@ namespace modde
                  ranked_terms && m.donor_selection == DonorSelection::EXP_RANK);
         inactive("pbest_rate_max", pbest_rate_max.has_value(), pbest && m.pbest_sampling == PbestSampling::RANDOM);
         inactive("archive_rate", archive_rate.has_value(), m.use_archive);
+        inactive("crossover_exp_prob", crossover_exp_prob.has_value(), m.crossover == CrossoverType::BIN_EXP);
+        inactive("eigen_crossover_prob", eigen_crossover_prob.has_value(), m.eigenvalue_crossover);
+        inactive("eigen_crossover_subset_size", eigen_crossover_subset_size.has_value(),
+                 m.eigenvalue_crossover && m.eigen_crossover_subset != EigenSubset::ALL);
         inactive("hvb_alpha", hvb_alpha.has_value(), m.bound_correction == BoundCorrectionType::HVB);
         inactive("oppositional_initialization_factor", oppositional_initialization_factor.has_value(),
                  m.oppositional_initialization != OppositionalInitialization::NONE);

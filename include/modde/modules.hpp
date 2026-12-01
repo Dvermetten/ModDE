@@ -68,10 +68,30 @@ namespace modde
         TRIALS
     };
 
+    //! BIN_EXP: exponential with probability crossover_exp_prob, else binomial, drawn once per
+    //! generation for the whole population (NL-SHADE-RSP code).
     enum class CrossoverType
     {
         BIN,
-        EXP
+        EXP,
+        BIN_EXP
+    };
+
+    //! CR of the binomial crossover under BIN_EXP: the individual's CR, or NL-SHADE-RSP's ramp
+    //! (0 in the first half of the budget, then rising linearly to 1).
+    enum class CrossoverBinCR
+    {
+        ADAPTED,
+        RAMP
+    };
+
+    //! Individuals whose covariance gives the eigenbasis: all, the best fraction (CoBiDE), or the
+    //! fraction nearest to the best individual (LSHADE-cnEpSin).
+    enum class EigenSubset
+    {
+        ALL,
+        BEST,
+        NEAREST_BEST
     };
 
     enum class BoundCorrectionType
@@ -167,7 +187,10 @@ namespace modde
         bool use_archive = false;
         ArchiveContent archive_content = ArchiveContent::PARENTS;
         CrossoverType crossover = CrossoverType::BIN;
+        CrossoverBinCR crossover_bin_CR = CrossoverBinCR::ADAPTED;
+        bool crossover_exp_wrap = true;
         bool eigenvalue_crossover = false;
+        EigenSubset eigen_crossover_subset = EigenSubset::ALL;
         BoundCorrectionType bound_correction = BoundCorrectionType::SATURATE;
         AdaptationF adaptation_method_F = AdaptationF::NONE;
         AdaptationCR adaptation_method_CR = AdaptationCR::NONE;
@@ -176,6 +199,7 @@ namespace modde
         MemoryFixedSlot memory_fixed_slot = MemoryFixedSlot::NONE;
         MemoryCRRecord memory_CR_record = MemoryCRRecord::SAMPLED;
         MemoryTerminalCR memory_terminal_CR = MemoryTerminalCR::STICKY;
+        bool CR_sorting = false;
         bool use_jso_caps = false;
         bool use_ilshade_caps = false;
         PopulationReduction population_reduction = PopulationReduction::NONE;

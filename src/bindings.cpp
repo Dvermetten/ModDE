@@ -145,7 +145,9 @@ NB_MODULE(_core, m)
     bind_enum<DonorSelection>(m, "DonorSelection", {{"UNIFORM", DonorSelection::UNIFORM}, {"LINEAR_RANK", DonorSelection::LINEAR_RANK}, {"EXP_RANK", DonorSelection::EXP_RANK}});
     bind_enum<DonorSelectionRoles>(m, "DonorSelectionRoles", {{"R1", DonorSelectionRoles::R1}, {"R2", DonorSelectionRoles::R2}, {"BOTH", DonorSelectionRoles::BOTH}});
     bind_enum<ArchiveContent>(m, "ArchiveContent", {{"PARENTS", ArchiveContent::PARENTS}, {"TRIALS", ArchiveContent::TRIALS}});
-    bind_enum<CrossoverType>(m, "CrossoverType", {{"BIN", CrossoverType::BIN}, {"EXP", CrossoverType::EXP}});
+    bind_enum<CrossoverType>(m, "CrossoverType", {{"BIN", CrossoverType::BIN}, {"EXP", CrossoverType::EXP}, {"BIN_EXP", CrossoverType::BIN_EXP}});
+    bind_enum<CrossoverBinCR>(m, "CrossoverBinCR", {{"ADAPTED", CrossoverBinCR::ADAPTED}, {"RAMP", CrossoverBinCR::RAMP}});
+    bind_enum<EigenSubset>(m, "EigenSubset", {{"ALL", EigenSubset::ALL}, {"BEST", EigenSubset::BEST}, {"NEAREST_BEST", EigenSubset::NEAREST_BEST}});
     bind_enum<BoundCorrectionType>(m, "BoundCorrectionType", {{"SATURATE", BoundCorrectionType::SATURATE}, {"NONE", BoundCorrectionType::NONE}, {"UNIF_RESAMPLE", BoundCorrectionType::UNIF_RESAMPLE}, {"COTN", BoundCorrectionType::COTN}, {"TOROIDAL", BoundCorrectionType::TOROIDAL}, {"MIRROR", BoundCorrectionType::MIRROR}, {"HVB", BoundCorrectionType::HVB}, {"EXPC_TARGET", BoundCorrectionType::EXPC_TARGET}, {"EXPC_CENTER", BoundCorrectionType::EXPC_CENTER}, {"EXPS", BoundCorrectionType::EXPS}});
     bind_enum<AdaptationF>(m, "AdaptationF", {{"NONE", AdaptationF::NONE}, {"SHADE", AdaptationF::SHADE}, {"SHADE_MODIFIED", AdaptationF::SHADE_MODIFIED}, {"JDE", AdaptationF::JDE}, {"SUCCESS_RATE", AdaptationF::SUCCESS_RATE}});
     bind_enum<AdaptationCR>(m, "AdaptationCR", {{"NONE", AdaptationCR::NONE}, {"SHADE", AdaptationCR::SHADE}, {"LSHADE", AdaptationCR::LSHADE}, {"JDE", AdaptationCR::JDE}});
@@ -173,7 +175,10 @@ NB_MODULE(_core, m)
         .def_rw("use_archive", &Modules::use_archive)
         .def_rw("archive_content", &Modules::archive_content)
         .def_rw("crossover", &Modules::crossover)
+        .def_rw("crossover_bin_CR", &Modules::crossover_bin_CR)
+        .def_rw("crossover_exp_wrap", &Modules::crossover_exp_wrap)
         .def_rw("eigenvalue_crossover", &Modules::eigenvalue_crossover)
+        .def_rw("eigen_crossover_subset", &Modules::eigen_crossover_subset)
         .def_rw("bound_correction", &Modules::bound_correction)
         .def_rw("adaptation_method_F", &Modules::adaptation_method_F)
         .def_rw("adaptation_method_CR", &Modules::adaptation_method_CR)
@@ -182,6 +187,7 @@ NB_MODULE(_core, m)
         .def_rw("memory_fixed_slot", &Modules::memory_fixed_slot)
         .def_rw("memory_CR_record", &Modules::memory_CR_record)
         .def_rw("memory_terminal_CR", &Modules::memory_terminal_CR)
+        .def_rw("CR_sorting", &Modules::CR_sorting)
         .def_rw("use_jso_caps", &Modules::use_jso_caps)
         .def_rw("use_ilshade_caps", &Modules::use_ilshade_caps)
         .def_rw("population_reduction", &Modules::population_reduction)
@@ -216,6 +222,9 @@ NB_MODULE(_core, m)
         .def_rw("pbest_rate_decay", &Settings::pbest_rate_decay)
         .def_rw("rank_pressure", &Settings::rank_pressure)
         .def_rw("archive_rate", &Settings::archive_rate)
+        .def_rw("crossover_exp_prob", &Settings::crossover_exp_prob)
+        .def_rw("eigen_crossover_prob", &Settings::eigen_crossover_prob)
+        .def_rw("eigen_crossover_subset_size", &Settings::eigen_crossover_subset_size)
         .def_rw("hvb_alpha", &Settings::hvb_alpha)
         .def_rw("F0", &Settings::F0)
         .def_rw("CR0", &Settings::CR0)
@@ -329,6 +338,10 @@ NB_MODULE(_core, m)
                      "CR used by each individual in the current generation (after sample_parameters).")
         .def_prop_ro("CR_actual", [](const DE &de) { return de.p.CR_actual; },
                      "Fraction of coordinates each trial of this generation took from its donor.")
+        .def_prop_ro("crossover_was_exp", [](const DE &de) { return de.p.crossover_was_exp; },
+                     "Whether this generation's crossover was exponential (crossover = BIN_EXP draws it).")
+        .def_prop_ro("crossover_was_eigen", [](const DE &de) { return de.p.crossover_was_eigen; },
+                     "Whether this generation's crossover was in the eigenbasis (eigen_crossover_prob).")
         .def_prop_rw("donors", [](const DE &de) { return to_rows(de.p.V); },
                      [](DE &de, const RowMatrix &X) { check_shape(X, de.p.lambda, de.p.d, "donors"); de.p.V = X.transpose(); },
                      "Donor vectors of the current generation, (lambda, d).")

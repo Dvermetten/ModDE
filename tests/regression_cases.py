@@ -19,7 +19,8 @@ def _single_options():
             for option in p.options[1:]:
                 out[f"{p.name}={option}"] = {p.name: option}
         elif p.kind == "bool" and p.group == "modules":
-            out[f"{p.name}=True"] = {p.name: True}
+            value = not p.default  # the non-default value
+            out[f"{p.name}={value}"] = {p.name: value}
     out["mutation_n_comps=2"] = {"mutation_n_comps": 2}
     out["mutation_reference=PBEST,pbest_sampling=FIXED"] = {"mutation_reference": "PBEST",
                                                             "pbest_sampling": "FIXED"}
@@ -33,6 +34,14 @@ def _single_options():
                                                                  "memory_CR_record": "ACTUAL"}
     out["adaptation_method_F=SHADE,memory_fixed_slot=EXTRA"] = {"adaptation_method_F": "SHADE",
                                                                "memory_fixed_slot": "EXTRA"}
+    # M6.4: crossover options that are inactive on their own
+    out["crossover=EXP,crossover_exp_wrap=False"] = {"crossover": "EXP", "crossover_exp_wrap": False}
+    out["crossover=BIN_EXP,crossover_bin_CR=RAMP"] = {"crossover": "BIN_EXP", "crossover_bin_CR": "RAMP"}
+    out["eigenvalue_crossover=True,eigen_crossover_subset=BEST,eigen_crossover_prob=0.4"] = {
+        "eigenvalue_crossover": True, "eigen_crossover_subset": "BEST", "eigen_crossover_prob": 0.4}
+    out["eigenvalue_crossover=True,eigen_crossover_subset=NEAREST_BEST"] = {
+        "eigenvalue_crossover": True, "eigen_crossover_subset": "NEAREST_BEST"}
+    out["adaptation_method_CR=SHADE,CR_sorting=True"] = {"adaptation_method_CR": "SHADE", "CR_sorting": True}
     return out
 
 

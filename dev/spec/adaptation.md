@@ -107,6 +107,15 @@ Applied **after** step-0 sampling, using the progress `t` at the start of the ge
 The caps change only the values *used*. What enters `S_F`/`S_CR` (and jDE's
 commit) is the used, capped value. The thresholds are fixed constants (README open point 2).
 
+## 4a. Crossover-rate sorting (`CR_sorting`, Phase 6, M6.4)
+Only with a SHADE-family CR (`SHADE`, `LSHADE`); after step-0 sampling and §4's caps. The `λ` values
+`CR̃_i` of the generation are sorted ascending and reassigned by fitness rank: with the population
+sorted by `f` (ascending, ties by index), the individual of rank `k` gets the `k`-th smallest
+value. The best individual gets the smallest CR, the worst the largest (NL-SHADE-RSP and
+NL-SHADE-LBC code; Stanovov et al. 2023). The memory learns the reassigned value (as in the code).
+Sorting after the caps gives the same values as sorting before, since the caps are monotone.
+With jDE CR the stored per-individual values would be scrambled, so the option is inactive there.
+
 ## 5. Interaction with population size changes
 When individuals are removed (population_size.md) or reordered (oppositional
 generation), their stored `F_i, CR_i` move with them. The memories are not affected.

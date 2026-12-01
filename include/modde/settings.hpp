@@ -60,6 +60,11 @@ namespace modde
         std::optional<Float> rank_pressure;
         std::optional<Float> archive_rate;
 
+        // crossover
+        std::optional<Float> crossover_exp_prob;
+        std::optional<Float> eigen_crossover_prob;
+        std::optional<Float> eigen_crossover_subset_size;
+
         // bound correction
         std::optional<Float> hvb_alpha;
 

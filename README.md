@@ -70,7 +70,7 @@ opt = modde.ModularDE(problem, budget=100_000, mutation_base="TARGET", mutation_
 |---|---|
 | [Initialisation](https://dvermetten.github.io/ModDE/modules/initialization/) | uniform, Gaussian, Sobol, Halton, LHS; (quasi-)opposition; oversampling |
 | [Mutation](https://dvermetten.github.io/ModDE/modules/mutation/) | rand / best / target base; '-to-rand/best/pbest' term; any number of difference vectors; rank-based donor selection; p schedules; weighted F |
-| [Crossover](https://dvermetten.github.io/ModDE/modules/crossover/) | binomial, exponential; eigenvector crossover |
+| [Crossover](https://dvermetten.github.io/ModDE/modules/crossover/) | binomial, exponential, both mixed per generation; eigenvector crossover (optionally in part of the generations, from a subset) |
 | [Bound correction](https://dvermetten.github.io/ModDE/modules/bound_correction/) | saturation, resampling, COTN, toroidal, mirror, midpoint (HVB), exponential variants |
 | [Selection and archive](https://dvermetten.github.io/ModDE/modules/selection_archive/) | external archive of parents or successful trials |
 | [F and CR control](https://dvermetten.github.io/ModDE/modules/adaptation/) | constant, SHADE, L-SHADE, jDE, success rate; jSO limits |

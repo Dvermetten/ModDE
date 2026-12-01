@@ -1,21 +1,78 @@
 // Crossover: dev/spec/crossover.md.
 
+#include <algorithm>
+#include <cmath>
+#include <numeric>
+
 #include "modde/operators.hpp"
 
 namespace modde
 {
+    namespace
+    {
+        //! Columns of X whose covariance gives the eigenbasis for BEST and NEAREST_BEST (spec/crossover.md §3).
+        Indices eigen_subset(const Parameters &p)
+        {
+            const Index n = p.lambda;
+            Indices idx;
+            const auto subset = p.modules.eigen_crossover_subset;
+            const Index k = std::clamp<Index>(
+                static_cast<Index>(std::llround(*p.settings.eigen_crossover_subset_size * static_cast<Float>(n))), 2, n);
+            if (subset == EigenSubset::BEST)
+                idx = p.pop.argsort();
+            else // NEAREST_BEST: by Euclidean distance to the best individual (which has distance 0)
+            {
+                const Vector best = p.pop.X.col(p.pop.best());
+                Vector dist(n);
+                for (Index i = 0; i < n; ++i)
+                    dist(i) = (p.pop.X.col(i) - best).squaredNorm();
+                idx.resize(static_cast<size_t>(n));
+                std::iota(idx.begin(), idx.end(), Index{0});
+                std::stable_sort(idx.begin(), idx.end(), [&](Index a, Index b) { return dist(a) < dist(b); });
+            }
+            idx.resize(static_cast<size_t>(k));
+            return idx;
+        }
+    } // namespace
+
     void apply_crossover(Parameters &p)
     {
+        const auto &m = p.modules;
+        const auto &s = p.settings;
         const Index n = p.lambda, d = p.d;
-        const bool eigen = p.modules.eigenvalue_crossover && n >= 2;
+
+        // Once per generation: eigenbasis or not, then exponential or binomial (spec/crossover.md).
+        // A probability of 1 draws nothing, so the default random stream is unchanged.
+        bool eigen = m.eigenvalue_crossover && n >= 2;
+        if (eigen && *s.eigen_crossover_prob < 1.0)
+            eigen = p.rng.uniform() < *s.eigen_crossover_prob;
+        bool use_exp = m.crossover == CrossoverType::EXP;
+        if (m.crossover == CrossoverType::BIN_EXP)
+            use_exp = p.rng.uniform() < *s.crossover_exp_prob;
+        p.crossover_was_eigen = eigen;
+        p.crossover_was_exp = use_exp;
+
+        // NL-SHADE-RSP: binomial CR 0 in the first half of the budget, then 2t - 1
+        const bool ramp = m.crossover == CrossoverType::BIN_EXP && m.crossover_bin_CR == CrossoverBinCR::RAMP;
+        const Float ramp_CR = std::max<Float>(0.0, 2.0 * p.progress() - 1.0);
 
         Matrix B;
         Matrix Xb, Vb;
         if (eigen)
         {
-            const Vector mean = p.pop.X.rowwise().mean();
-            const Matrix centred = p.pop.X.colwise() - mean;
-            const Matrix C = centred * centred.transpose() / static_cast<Float>(n - 1);
+            Matrix subset; // ALL: the population itself, without a copy
+            if (m.eigen_crossover_subset != EigenSubset::ALL)
+            {
+                const Indices sel = eigen_subset(p);
+                subset.resize(d, static_cast<Index>(sel.size()));
+                for (Index j = 0; j < subset.cols(); ++j)
+                    subset.col(j) = p.pop.X.col(sel[static_cast<size_t>(j)]);
+            }
+            const Matrix &S = m.eigen_crossover_subset == EigenSubset::ALL ? p.pop.X : subset;
+            const Index k = S.cols();
+            const Vector mean = S.rowwise().mean();
+            const Matrix centred = S.colwise() - mean;
+            const Matrix C = centred * centred.transpose() / static_cast<Float>(k - 1);
             Eigen::SelfAdjointEigenSolver<Matrix> solver(C);
             B = solver.eigenvectors();
             Xb = B.transpose() * p.pop.X; // KI-16: B^T x, not B x
@@ -30,13 +87,14 @@ namespace modde
         {
             const Float CR = p.CR_used(i);
             Index taken = 0; // coordinates from the donor (L-SRTDE's actual CR)
-            if (p.modules.crossover == CrossoverType::BIN)
+            if (!use_exp)
             {
+                const Float CR_bin = ramp ? ramp_CR : CR;
                 const Index j_rand = p.rng.randint(d);
                 for (Index j = 0; j < d; ++j)
                 {
                     const Float rho = p.rng.uniform();
-                    if (rho <= CR || j == j_rand)
+                    if (rho <= CR_bin || j == j_rand)
                     {
                         Us(j, i) = Vs(j, i);
                         ++taken;
@@ -46,8 +104,9 @@ namespace modde
             else
             {
                 const Index k = p.rng.randint(d);
+                const Index L_max = m.crossover_exp_wrap ? d : d - k; // without wrapping: stop at the last coordinate
                 Index L = 1;
-                while (L < d && p.rng.uniform() < CR)
+                while (L < L_max && p.rng.uniform() < CR)
                     ++L;
                 for (Index l = 0; l < L; ++l)
                 {

@@ -148,6 +148,10 @@ spec → registry → C++ → tests → interaction study → docs, plus:
   (regenerate / reflect / truncate; F cap 1 or 1.2).
 - Binomial/exponential mix per individual (NL-SHADE-RSP): a crossover option that draws the
   crossover type per individual, so it does not need the M6.5 refactor.
+- *Done (2026-12-01, D-F9):* `eigen_crossover_prob`, `eigen_crossover_subset` (+ size), `CR_sorting`,
+  `crossover="BIN_EXP"` (+ `crossover_exp_prob`, `crossover_bin_CR="RAMP"`, `crossover_exp_wrap`). The
+  authors' code decides the crossover type and the eigenbasis per generation, so modde does too (KI-54,
+  KI-55). Not done: F/CR repair options (no author code uses an alternative).
 
 **M6.5 Operator dispatch and ensembles** (conditional, D-F5)
 - **Go/no-go first:** prototype the per-individual dispatch and measure it with M6.0. Proceed

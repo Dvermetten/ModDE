@@ -21,6 +21,26 @@ A block of $L$ cyclically consecutive coordinates, starting at a random
 position, comes from the donor. $L$ starts at 1 and grows while
 $\rho < CR_i$, so $P(L \ge l) = CR_i^{\,l-1}$ (at most $d$).
 
+Exponential crossover wraps around from the last coordinate to the first. With
+`crossover_exp_wrap=False` (the NL-SHADE-RSP code) the block stops at the last
+coordinate, so blocks that start late are short.
+
+### Binomial or exponential per generation (`BIN_EXP`)
+
+Each generation, the whole population uses exponential crossover with
+probability `crossover_exp_prob` (default 0.5) and binomial crossover otherwise,
+as in NL-SHADE-RSP. With `crossover_bin_CR="RAMP"`, the binomial generations
+ignore $CR_i$ and use
+
+$$
+CR_b = \max(0,\ 2t - 1),
+$$
+
+with $t$ the fraction of the budget used: in the first half, binomial
+generations change only the single coordinate $j_{	ext{rand}}$; then $CR_b$
+rises linearly to 1. The exponential generations use $CR_i$, and the memory
+learns $CR_i$ in both cases (NL-SHADE-RSP's code does the same).
+
 ### Eigenvector crossover (`eigenvalue_crossover`)
 
 Crossover happens in the eigenbasis of the population covariance, which makes
@@ -33,6 +53,17 @@ it rotation-invariant. With $C = \operatorname{cov}(X) = B \Lambda B^\top$:
 With $\lambda \le d$ the covariance is singular; the decomposition still works.
 The eigenvectors are ordered by increasing eigenvalue, which decides which
 coordinates are "consecutive" for exponential crossover.
+
+CoBiDE and LSHADE-cnEpSin use the eigenbasis only part of the time, and learn it
+from part of the population:
+
+- `eigen_crossover_prob` (default 1): each generation uses the eigenbasis with
+  this probability, otherwise the normal coordinates (both algorithms: 0.4);
+- `eigen_crossover_subset`: the covariance comes from `ALL` individuals
+  (default), the `BEST` ones by $f$ (CoBiDE), or the ones `NEAREST_BEST` to the
+  best individual in Euclidean distance (LSHADE-cnEpSin). The subset has
+  $\max(2, \operatorname{round}(s\lambda))$ members, with
+  $s = $ `eigen_crossover_subset_size` (default 0.5, as in both algorithms).
 
 With $d = 1$, both binomial and exponential crossover always take the donor
 coordinate, so CR (and its adaptation) has no effect.
@@ -47,6 +78,14 @@ def ellipsoid(x):
     return float(np.sum(10 ** (6 * np.arange(len(x)) / (len(x) - 1)) * x ** 2))
 
 x, f, *_ = modde.fmin(ellipsoid, budget=5000, dim=10, lb=-5, ub=5, eigenvalue_crossover=True)
+```
+
+CoBiDE-style eigen crossover (the eigenbasis of the best half, in 40 % of the
+generations):
+
+```python
+x, f, *_ = modde.fmin(ellipsoid, budget=5000, dim=10, lb=-5, ub=5, eigenvalue_crossover=True,
+                      eigen_crossover_prob=0.4, eigen_crossover_subset="BEST")
 ```
 
 ## Options and parameters

@@ -109,6 +109,9 @@ REF = {
     "viktorin2019": "Viktorin, Senkerik, Pluhacek, Kadavy & Zamuda, Distance based parameter adaptation for success-history based differential evolution (DISH), Swarm and Evolutionary Computation 50, 2019.",
     "rahnamayan2008": "Rahnamayan, Tizhoosh & Salama, Opposition-based differential evolution (ODE), IEEE TEC 12(1), 2008.",
     "rahnamayan2007": "Rahnamayan, Tizhoosh & Salama, Quasi-oppositional differential evolution (QODE), IEEE CEC 2007.",
+    "wang2014": "Wang, Li, Huang & Li, Differential evolution based on covariance matrix learning and bimodal distribution parameter setting (CoBiDE), Applied Soft Computing 18, 2014.",
+    "awad2017": "Awad, Ali & Suganthan, Ensemble sinusoidal differential covariance matrix adaptation with Euclidean neighborhood for solving CEC2017 benchmark problems (LSHADE-cnEpSin), IEEE CEC 2017.",
+    "stanovov2023": "Stanovov, Kazakovtsev & Semenkin, Crossover rate sorting in adaptive differential evolution, Algorithms 16(3), 133, 2023.",
     "guo2015": "Guo & Yang, Enhancing differential evolution utilizing eigenvector-based crossover operator, IEEE TEC 19(1), 2015.",
     "vermetten2023": "Vermetten, Caraffini, Kononova & Baeck, Modular differential evolution, GECCO 2023.",
     # Bound correction (as cited / attributed in vermetten2023 and kononova2022)
@@ -287,11 +290,42 @@ PARAMS: tuple[Param, ...] = (
           references=("zhang2009", "tanabe2014")),
 
     # ---- crossover ----------------------------------------------------------
-    Param("crossover", "crossover", "categorical", "Crossover operator.",
-          options=("BIN", "EXP"), group="modules", references=("storn1997",)),
+    Param("crossover", "crossover", "categorical",
+          "Crossover operator. BIN_EXP: exponential with probability crossover_exp_prob, else binomial, drawn "
+          "once per generation for the whole population (NL-SHADE-RSP).",
+          options=("BIN", "EXP", "BIN_EXP"), group="modules", references=("storn1997",)),
+    Param("crossover_exp_prob", "crossover", "float",
+          "BIN_EXP: probability that a generation uses exponential crossover.",
+          default=0.5, valid=(0.0, 1.0), tune=(0.0, 1.0), group="module_params",
+          active_when=(Condition("crossover", ("BIN_EXP",)),), references=("stanovov2021",)),
+    Param("crossover_bin_CR", "crossover", "categorical",
+          "BIN_EXP: CR of the binomial generations: the individual's ADAPTED CR, or NL-SHADE-RSP's RAMP "
+          "(0 in the first half of the budget, then 2t − 1); the exponential generations use the individual's CR.",
+          options=("ADAPTED", "RAMP"), group="modules",
+          active_when=(Condition("crossover", ("BIN_EXP",)),), references=("stanovov2021",)),
+    Param("crossover_exp_wrap", "crossover", "bool",
+          "Exponential crossover wraps around from the last coordinate to the first (Storn & Price); without "
+          "wrapping the block stops at the last coordinate (NL-SHADE-RSP code).",
+          default=True, group="modules",
+          active_when=(Condition("crossover", ("EXP", "BIN_EXP")),), references=("storn1997", "stanovov2021")),
     Param("eigenvalue_crossover", "crossover", "bool",
           "Perform crossover in the eigenbasis of the population covariance.",
           default=False, group="modules", references=("guo2015",)),
+    Param("eigen_crossover_prob", "crossover", "float",
+          "Probability that a generation uses the eigenbasis (drawn once per generation; else the coordinate "
+          "basis). CoBiDE and LSHADE-cnEpSin: 0.4.",
+          default=1.0, valid=(0.0, 1.0), tune=(0.0, 1.0), group="module_params",
+          active_when=(Condition("eigenvalue_crossover", (True,)),), references=("wang2014", "awad2017")),
+    Param("eigen_crossover_subset", "crossover", "categorical",
+          "Individuals whose covariance gives the eigenbasis: ALL, the BEST fraction by f (CoBiDE), or the "
+          "fraction NEAREST_BEST to the best individual (LSHADE-cnEpSin).",
+          options=("ALL", "BEST", "NEAREST_BEST"), group="modules",
+          active_when=(Condition("eigenvalue_crossover", (True,)),), references=("wang2014", "awad2017")),
+    Param("eigen_crossover_subset_size", "crossover", "float",
+          "Size of the eigen_crossover_subset as a fraction of λ: max(2, round(size·λ)) individuals.",
+          default=0.5, valid=(0.0, 1.0), tune=(0.1, 1.0), group="module_params",
+          active_when=(Condition("eigen_crossover_subset", ("BEST", "NEAREST_BEST")),),
+          references=("wang2014", "awad2017")),
 
     # ---- bound correction ---------------------------------------------------
     Param("bound_correction", "bound_correction", "categorical",
@@ -370,6 +404,12 @@ PARAMS: tuple[Param, ...] = (
           options=("STICKY", "NUMERIC"), group="modules",
           active_when=(Condition("adaptation_method_CR", ("LSHADE",)),),
           references=("tanabe2014", "brest2016", "brest2017")),
+    Param("CR_sorting", "adaptation", "bool",
+          "Crossover-rate sorting: the CRs drawn in a generation are sorted and assigned by fitness rank, the "
+          "smallest to the best individual (NL-SHADE-RSP, NL-SHADE-LBC).",
+          default=False, group="modules",
+          active_when=(Condition("adaptation_method_CR", _ADAPT_SHADE_CR),),
+          references=("stanovov2021", "stanovov2023")),
     Param("jde_tau_F", "adaptation", "float", "jDE: probability of regenerating F (KI-34).",
           default=0.1, valid=(0.0, 1.0), tune=(0.01, 0.5), group="module_params",
           active_when=(Condition("adaptation_method_F", ("JDE",)),), references=("brest2006",)),
@@ -424,6 +464,10 @@ OPTION_REFERENCES: Mapping[tuple[str, str], tuple[str, ...]] = {
     ("donor_selection", "EXP_RANK"): ("stanovov2021", "stanovov2024"),
     ("adaptation_method_F", "SUCCESS_RATE"): ("stanovov2024",),
     ("memory_fixed_slot", "EXTRA"): ("stanovov2018",),
+    ("crossover", "BIN_EXP"): ("stanovov2021",),
+    ("crossover_bin_CR", "RAMP"): ("stanovov2021",),
+    ("eigen_crossover_subset", "BEST"): ("wang2014",),
+    ("eigen_crossover_subset", "NEAREST_BEST"): ("awad2017",),
     ("memory_fixed_slot", "LAST"): ("brest2016", "brest2017"),
     ("population_reduction", "NONLINEAR"): ("stanovov2021",),
     ("shade_F_redraw", "SAME_SLOT"): ("tanabe2014", "brest2016", "brest2017"),  # their code (KI-50)

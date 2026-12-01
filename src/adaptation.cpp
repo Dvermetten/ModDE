@@ -130,6 +130,17 @@ namespace modde
             else if (t < 0.75)
                 p.F_used = p.F_used.cwiseMin(0.9);
         }
+
+        // Crossover-rate sorting (spec/adaptation.md §4a): the sorted CRs go to the individuals by
+        // fitness rank, the smallest to the best (NL-SHADE-RSP, NL-SHADE-LBC code)
+        if (m.CR_sorting && m.shade_CR() && n > 1)
+        {
+            const Indices order = p.pop.argsort();
+            Vector sorted = p.CR_used;
+            std::sort(sorted.begin(), sorted.end());
+            for (Index k = 0; k < n; ++k)
+                p.CR_used(order[static_cast<size_t>(k)]) = sorted(k);
+        }
     }
 
     void commit_jde(Parameters &p)
