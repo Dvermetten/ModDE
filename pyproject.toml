@@ -57,11 +57,14 @@ test-command = "pytest {project}/tests/test_core.py"
 
 [tool.cibuildwheel.linux]
 archs = ["x86_64"]
+# numpy, scipy and ioh publish manylinux_2_28 wheels only; in the older manylinux2014
+# image pip would have to build them from source to test the wheels.
+manylinux-x86_64-image = "manylinux_2_28"
 
 [tool.cibuildwheel.windows]
 archs = ["AMD64"]
 
 [tool.cibuildwheel.macos]
-# native architecture of the runner: arm64 on macos-14, x86_64 on macos-15-intel
+# native architecture of the runner: arm64 on macos-15, x86_64 on macos-15-intel
 # (deployment target set per runner in .github/workflows/wheels.yml)
 archs = ["native"]
