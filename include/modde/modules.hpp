@@ -171,6 +171,23 @@ namespace modde
         NONLINEAR
     };
 
+    //! Ensemble: how the individuals get their arm each generation (spec/ensemble.md).
+    enum class EnsembleAssignment
+    {
+        ROULETTE, //!< one draw per individual (IMODE, mLSHADE-RL)
+        SUS,      //!< stochastic universal sampling, shuffled (SaDE)
+        SHARES    //!< group sizes from the shares, random members (MPEDE)
+    };
+
+    //! Ensemble: how the arms are credited after selection (spec/ensemble.md).
+    enum class EnsembleCredit
+    {
+        SUCCESS_RATE, //!< selected / evaluated trials over a window, + floor (SaDE)
+        IMPROVEMENT,  //!< mean relative improvement, clipped to [floor, 1 - floor] (IMODE)
+        REWARD,       //!< periodic: the best arm gets the reward share, every arm keeps floor (MPEDE)
+        NONE          //!< equal, fixed probabilities
+    };
+
     //! All module switches (D-A6). Defaults = classic DE/rand/1/bin (D-D2).
     struct Modules
     {
@@ -206,6 +223,10 @@ namespace modde
         bool restarts = false;
         bool restart_keep_best = false;
         bool oppositional_generation = false;
+        EnsembleAssignment ensemble_assignment = EnsembleAssignment::ROULETTE;
+        EnsembleCredit ensemble_credit = EnsembleCredit::SUCCESS_RATE;
+        //! Ensemble: the arms share the run's F/CR control and memory (else each arm has its own).
+        bool ensemble_shared_FCR = false;
 
         bool shade_F() const
         {

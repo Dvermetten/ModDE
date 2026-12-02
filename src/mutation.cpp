@@ -7,10 +7,10 @@
 
 namespace modde
 {
-    void Mutation::apply(Parameters &p)
+    void Mutation::apply(Parameters &p, const OperatorScope &scope)
     {
-        const auto &m = p.modules;
-        const auto &s = p.settings;
+        const auto &s = scope.s;
+        const auto &m = s.modules;
         const Matrix &X = p.pop.X;
         const Index n = p.lambda;
         const auto n_comps = static_cast<Index>(m.mutation_n_comps);
@@ -90,10 +90,15 @@ namespace modde
             return r;
         };
 
-        p.V.resize(p.d, n);
-        p.last_parents.assign(static_cast<size_t>(n), {});
+        if (scope.arm <= 0) // the first scope of the generation sizes the outputs
+        {
+            p.V.resize(p.d, n);
+            p.last_parents.assign(static_cast<size_t>(n), {});
+        }
         for (Index i = 0; i < n; ++i)
         {
+            if (!scope.includes(p, i))
+                continue;
             // Mutually distinct parents, all != i (KI-23)
             Indices parents;
             if (ranked)

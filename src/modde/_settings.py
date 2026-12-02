@@ -11,6 +11,7 @@ from ._registry import PARAMS
 
 _MODULE_FIELDS = frozenset(n for n in dir(_core.Modules) if not n.startswith("_"))
 _READ_ONLY = frozenset({"resolved", "provenance", "warnings", "modules", "problem_fields"})
+_ENSEMBLE = "ensemble"
 _VECTORS = frozenset({"lb", "ub"})
 
 # 0.0.4 names -> new names, from the registry's `replaces` notes (for error messages).
@@ -63,6 +64,67 @@ def _set(target: Any, name: str, value: Any) -> None:
     raise ValueError(f"{name}: expected {expected}, got {value!r}") from None
 
 
+def _copy_modules(modules: _core.Modules) -> _core.Modules:
+    out = _core.Modules()
+    for name in _MODULE_FIELDS:
+        setattr(out, name, getattr(modules, name))
+    return out
+
+
+def _apply(settings: _core.Settings, modules: _core.Modules, dim: int, name: str, value: Any,
+           where: str = "") -> None:
+    """Set one registry-named value on ``settings`` / ``modules``."""
+    if name in _MODULE_FIELDS:
+        current = getattr(modules, name)
+        if isinstance(current, bool):
+            value = _as_bool(where + name, value)
+        elif isinstance(value, str) and hasattr(type(current), "__members__"):
+            enum_type = type(current)
+            try:
+                value = enum_type[value.upper()]
+            except KeyError:
+                options = [e.name for e in enum_type]
+                raise ValueError(f"{where}{name}: unknown option {value!r}; options are {options}") from None
+        _set(modules, name, value)
+    elif name in _READ_ONLY or name == _ENSEMBLE and where:
+        raise ValueError(f"{where}{name} cannot be set here")
+    elif hasattr(settings, name):
+        if value is not None and name in _VECTORS:
+            value = np.broadcast_to(np.asarray(value, dtype=float), (int(dim),)).copy()
+        elif value is not None and name == "initial_fitness":
+            value = np.asarray(value, dtype=float).ravel()
+        elif value is not None and name == "initial_population":
+            value = np.atleast_2d(np.asarray(value, dtype=float))
+        elif value is not None and name == "track_evaluations":
+            value = _as_bool(name, value)
+        _set(settings, name, value)
+    else:
+        hint = f"; in 0.0.4 this was {name!r}, now use {_OLD_NAMES[name]!r}" if name in _OLD_NAMES else ""
+        raise ValueError(f"{where}unknown setting {name!r}{hint} (see the Parameters page for all settings)")
+
+
+def _arms(dim: int, value: Any, modules: _core.Modules) -> list:
+    """Core settings of the ensemble arms: each starts from the run's modules (spec/ensemble.md)."""
+    if value is None:
+        return []
+    if isinstance(value, (str, bytes)) or not hasattr(value, "__iter__"):
+        raise ValueError("ensemble: expected a list of dicts, one per arm")
+    arms = []
+    for k, arm in enumerate(value):
+        if isinstance(arm, _core.Settings):
+            arms.append(arm)
+            continue
+        if not hasattr(arm, "items"):
+            raise ValueError(f"ensemble arm {k}: expected a dict of settings, got {arm!r}")
+        settings = _core.Settings(int(dim))
+        arm_modules = _copy_modules(modules)
+        for name, v in arm.items():
+            _apply(settings, arm_modules, dim, name, _plain(v), where=f"ensemble arm {k}: ")
+        settings.modules = arm_modules
+        arms.append(settings)
+    return arms
+
+
 def settings_from_dict(dim: int, **kwargs: Any) -> _core.Settings:
     """Create (unresolved) ``Settings`` for a ``dim``-dimensional problem.
 
@@ -81,33 +143,10 @@ def settings_from_dict(dim: int, **kwargs: Any) -> _core.Settings:
             if value is not None and int(value) != int(dim):
                 raise ValueError(f"dim = {value} does not match dim = {dim}")
             continue
-        if name in _MODULE_FIELDS:
-            current = getattr(modules, name)
-            if isinstance(current, bool):
-                value = _as_bool(name, value)
-            elif isinstance(value, str) and hasattr(type(current), "__members__"):
-                enum_type = type(current)
-                try:
-                    value = enum_type[value.upper()]
-                except KeyError:
-                    options = [e.name for e in enum_type]
-                    raise ValueError(f"{name}: unknown option {value!r}; options are {options}") from None
-            _set(modules, name, value)
-        elif name in _READ_ONLY:
-            raise ValueError(f"{name} cannot be set here")
-        elif hasattr(settings, name):
-            if value is not None and name in _VECTORS:
-                value = np.broadcast_to(np.asarray(value, dtype=float), (int(dim),)).copy()
-            elif value is not None and name == "initial_fitness":
-                value = np.asarray(value, dtype=float).ravel()
-            elif value is not None and name == "initial_population":
-                value = np.atleast_2d(np.asarray(value, dtype=float))
-            elif value is not None and name == "track_evaluations":
-                value = _as_bool(name, value)
-            _set(settings, name, value)
-        else:
-            hint = f"; in 0.0.4 this was {name!r}, now use {_OLD_NAMES[name]!r}" if name in _OLD_NAMES else ""
-            raise ValueError(f"unknown setting {name!r}{hint} (see the Parameters page for all settings)")
+        if name == _ENSEMBLE:
+            continue  # after the run's modules, which the arms start from
+        _apply(settings, modules, dim, name, value)
+    settings.ensemble = _arms(dim, kwargs.get(_ENSEMBLE), modules)
     settings.modules = modules
     return settings
 
@@ -138,6 +177,10 @@ def settings_to_dict(settings: _core.Settings, user_only: bool = False) -> dict[
     for p in PARAMS:
         if p.name == "dim":
             continue
+        if p.name == _ENSEMBLE:
+            if settings.ensemble:
+                out[p.name] = [arm_overrides(arm, settings) for arm in settings.ensemble]
+            continue
         if p.name in _MODULE_FIELDS:
             value = getattr(settings.modules, p.name)
             if user_only and value == getattr(defaults, p.name):
@@ -151,4 +194,27 @@ def settings_to_dict(settings: _core.Settings, user_only: bool = False) -> dict[
                     provenance.get(p.name) not in (_core.Provenance.USER, None):
                 continue
             out[p.name] = value
+    return out
+
+
+def arm_overrides(arm: _core.Settings, run: _core.Settings) -> dict[str, Any]:
+    """The values in which an ensemble arm differs from the run (registry names, modules as option names)."""
+    out: dict[str, Any] = {}
+    for p in PARAMS:
+        if p.name in ("dim", _ENSEMBLE):
+            continue
+        if p.name in _MODULE_FIELDS:
+            value, own = getattr(arm.modules, p.name), getattr(run.modules, p.name)
+        elif hasattr(arm, p.name):
+            value, own = getattr(arm, p.name), getattr(run, p.name)
+        else:
+            continue
+        if value is None:
+            continue
+        if isinstance(value, np.ndarray) or isinstance(own, np.ndarray):
+            if own is not None and np.array_equal(value, own):
+                continue
+        elif value == own:
+            continue
+        out[p.name] = value.name if hasattr(value, "name") else value
     return out

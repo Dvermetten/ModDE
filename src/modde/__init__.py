@@ -15,7 +15,7 @@ from importlib import metadata as _metadata
 
 from . import _core
 from ._core import (AdaptationCR, AdaptationF, ArchiveContent, BaseSampler, BoundCorrectionType,
-                    CrossoverType, CrossoverBinCR, EigenSubset, DonorSelection, DonorSelectionRoles, MemoryCRRecord,
+                    CrossoverType, CrossoverBinCR, EigenSubset, EnsembleAssignment, EnsembleCredit, DonorSelection, DonorSelectionRoles, MemoryCRRecord,
                     MemoryFixedSlot, MemoryTerminalCR, MemoryWeights,
                     Modules, MutationBase, MutationReference, OppositionalInitialization,
                     PbestSampling, PopulationReduction, Provenance, Settings, ShadeFRedraw)
@@ -53,7 +53,7 @@ __all__ = (
     "BaseSampler", "OppositionalInitialization", "MutationBase", "MutationReference",
     "PbestSampling", "ArchiveContent", "CrossoverType", "BoundCorrectionType", "AdaptationF",
     "AdaptationCR", "ShadeFRedraw", "MemoryWeights", "MemoryTerminalCR", "PopulationReduction",
-    "CrossoverBinCR", "EigenSubset", "DonorSelection", "DonorSelectionRoles", "MemoryFixedSlot", "MemoryCRRecord",
+    "CrossoverBinCR", "EigenSubset", "EnsembleAssignment", "EnsembleCredit", "DonorSelection", "DonorSelectionRoles", "MemoryFixedSlot", "MemoryCRRecord",
 )
 
 del annotations  # from the __future__ import; not part of the API

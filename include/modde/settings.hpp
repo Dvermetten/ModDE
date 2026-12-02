@@ -83,6 +83,14 @@ namespace modde
         // oppositional generation
         std::optional<Float> oppositional_jump_rate;
 
+        // ensemble
+        std::optional<std::size_t> ensemble_window;
+        std::optional<Float> ensemble_floor;
+
+        //! Operator ensemble (spec/ensemble.md): one entry per arm, each the settings of its
+        //! operators (mutation, crossover, F/CR control). Empty: no ensemble.
+        std::vector<Settings> arms;
+
         //! Names whose value came from the problem (set by the front end).
         std::set<std::string> problem_fields;
 

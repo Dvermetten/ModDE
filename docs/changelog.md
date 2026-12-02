@@ -39,6 +39,13 @@
   population has converged (`restart_tol`, `restart_equal_fraction`) or stagnates
   (`restart_stagnation`); every schedule then runs again on the remaining budget.
   `restart_keep_best` carries the best point over.
+- Operator ensembles (`ensemble`): several operator configurations ("arms") in
+  one population, each individual assigned an arm per generation
+  (`ensemble_assignment`: `ROULETTE`, `SUS`, `SHARES`), with the arms' shares
+  credited from their results (`ensemble_credit`: SaDE's `SUCCESS_RATE`, IMODE's
+  `IMPROVEMENT`, MPEDE's `REWARD`, or `NONE`). Arms have their own F/CR control
+  and memory, or share the run's (`ensemble_shared_FCR`). See
+  [Operator ensemble](modules/ensemble.md).
 
 **New presets**
 

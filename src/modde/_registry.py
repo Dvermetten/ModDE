@@ -113,6 +113,9 @@ REF = {
     "awad2017": "Awad, Ali & Suganthan, Ensemble sinusoidal differential covariance matrix adaptation with Euclidean neighborhood for solving CEC2017 benchmark problems (LSHADE-cnEpSin), IEEE CEC 2017.",
     "stanovov2023": "Stanovov, Kazakovtsev & Semenkin, Crossover rate sorting in adaptive differential evolution, Algorithms 16(3), 133, 2023.",
     "guo2015": "Guo & Yang, Enhancing differential evolution utilizing eigenvector-based crossover operator, IEEE TEC 19(1), 2015.",
+    "qin2009": "Qin, Huang & Suganthan, Differential evolution algorithm with strategy adaptation for global numerical optimization (SaDE), IEEE TEC 13(2), 2009.",
+    "wu2016": "Wu, Mallipeddi, Suganthan, Wang & Chen, Differential evolution with multi-population based ensemble of mutation strategies (MPEDE), Information Sciences 329, 2016.",
+    "sallam2020": "Sallam, Elsayed, Chakrabortty & Ryan, Improved multi-operator differential evolution algorithm for solving unconstrained problems (IMODE), IEEE CEC 2020.",
     "vermetten2023": "Vermetten, Caraffini, Kononova & Baeck, Modular differential evolution, GECCO 2023.",
     # Bound correction (as cited / attributed in vermetten2023 and kononova2022)
     "biedrzycki2019": "Biedrzycki, Arabas & Jagodzinski, Bound constraints handling in differential evolution: an experimental study, Swarm and Evolutionary Computation 50, 2019.",
@@ -440,6 +443,35 @@ PARAMS: tuple[Param, ...] = (
           default=0.3, valid=(0.0, 1.0), tune=(0.05, 0.6), group="module_params",
           active_when=(Condition("oppositional_generation", (True,)),),
           replaces="oppositional_generation_probability", references=("rahnamayan2008",)),
+
+    # ---- operator ensemble (not in the ConfigSpace) ---------------------------
+    Param("ensemble", "ensemble", "list",
+          "Operator ensemble: a list of at least 2 arms, each a dict of mutation, crossover and (unless "
+          "ensemble_shared_FCR) F/CR settings that differ from the run's. Each generation every individual "
+          "gets an arm.",
+          default_doc="none (one operator configuration for everyone)", references=("qin2009", "wu2016", "sallam2020")),
+    Param("ensemble_assignment", "ensemble", "categorical",
+          "How the individuals get their arm each generation: one draw per individual (ROULETTE, IMODE), "
+          "stochastic universal sampling (SUS, SaDE), or groups whose sizes follow the shares (SHARES, MPEDE).",
+          options=("ROULETTE", "SUS", "SHARES"), references=("sallam2020", "qin2009", "wu2016")),
+    Param("ensemble_credit", "ensemble", "categorical",
+          "How the arms' shares follow their results: success rate over a window (SUCCESS_RATE, SaDE), mean "
+          "relative improvement (IMPROVEMENT, IMODE), a periodic reward share for the best arm (REWARD, MPEDE), "
+          "or fixed equal shares (NONE).",
+          options=("SUCCESS_RATE", "IMPROVEMENT", "REWARD", "NONE"), references=("qin2009", "sallam2020", "wu2016")),
+    Param("ensemble_shared_FCR", "ensemble", "bool",
+          "The arms share the run's F/CR control and memory (IMODE); otherwise each arm has its own (SaDE, MPEDE).",
+          default=False, references=("sallam2020", "qin2009", "wu2016")),
+    Param("ensemble_window", "ensemble", "int",
+          "Credit window in generations: SUCCESS_RATE's learning period, IMPROVEMENT's averaging window, "
+          "REWARD's period.",
+          default_doc="SUCCESS_RATE 50, IMPROVEMENT 1, REWARD 20 (the authors' code)", valid=(1, None),
+          references=("qin2009", "sallam2020", "wu2016")),
+    Param("ensemble_floor", "ensemble", "float",
+          "Minimum of the credit: added to every success rate (SUCCESS_RATE), lower clip of the probabilities, "
+          "upper clip 1 - floor (IMPROVEMENT), share every arm keeps (REWARD).",
+          default_doc="SUCCESS_RATE 0.01, IMPROVEMENT 0.1, REWARD 0.2 (the authors' code)", valid=(0.0, 1.0),
+          references=("qin2009", "sallam2020", "wu2016")),
 )
 
 BY_NAME: Mapping[str, Param] = {p.name: p for p in PARAMS}

@@ -164,6 +164,11 @@ spec → registry → C++ → tests → interaction study → docs, plus:
   + credit rule (success counts or relative improvement, floor). Covers SaDE, EPSDE,
   MPEDE- and IMODE-style operator pools. External controllers (e.g. RL policies) can
   plug into the credit rule.
+- *Done (2026-12-02, D-F10):* go (CPU check passed). Operators run per scope (run or arm);
+  `ensemble`, `ensemble_assignment` (ROULETTE / SUS / SHARES), `ensemble_credit` (SUCCESS_RATE /
+  IMPROVEMENT / REWARD / NONE), `ensemble_shared_FCR`, `ensemble_window`, `ensemble_floor`, with the
+  rules and constants of SaDE's, IMODE's and MPEDE's code (KI-56). Not done: EPSDE keep-on-success (not
+  in its code either), the published algorithms' own operators (no preset), ensemble in the ConfigSpace.
 
 **Preset roadmap (D-F4).** `jSO`, `JADE` after M6.1; `LSHADE-RSP` after M6.3; `L-SRTDE-like`
 after M6.3 (approximate); `NL-SHADE-RSP` after M6.6, since it combines non-linear reduction

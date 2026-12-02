@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <deque>
 #include <memory>
 
 #include "modde/common.hpp"
@@ -34,8 +35,39 @@ namespace modde
         Indices S;          //!< strict improvements
         Vector S_F, S_CR;   //!< F~, CR~ of S
         Vector delta_f;     //!< f_old - f_new > 0 of S
+        Vector f_parent;    //!< f_old of S
         Matrix replaced;    //!< d x |S| old parents of S
         std::vector<bool> W; //!< trial selected (ties included), per individual
+    };
+
+    //! Operator ensemble state (spec/ensemble.md): the arms' resolved settings and memories,
+    //! the arm of each individual in the current generation.
+    struct EnsembleState
+    {
+        //! Per arm, one generation: evaluated trials, selected trials (ties included), sums of
+        //! relative and absolute improvements.
+        struct Generation
+        {
+            Vector trials, selected, relative, absolute;
+        };
+        //! MPEDE code: the reward sums restart from these values.
+        static constexpr Float REWARD_IMPROVEMENT0 = 0.1, REWARD_TRIALS0 = 1.0;
+
+        std::vector<Settings> arms;
+        std::vector<Memory> memories;
+        std::vector<int> arm_of;  //!< arm of each individual in the current generation
+        Vector probability;       //!< assignment probabilities (credit rules SUCCESS_RATE, IMPROVEMENT, NONE)
+        std::deque<Generation> history; //!< the last ensemble_window generations
+        bool reward = false;      //!< credit rule REWARD: shares from the leading arm
+        Index reward_arm = 0;
+        Vector reward_improvement, reward_trials;
+        std::size_t reward_generations = 0;
+
+        [[nodiscard]] bool active() const { return !arms.empty(); }
+        //! Start values (also after a restart): equal probabilities, the first arm leads.
+        void reset(Index K);
+        //! Shares of the arms for the next assignment (not necessarily normalised).
+        [[nodiscard]] Vector shares(Float floor) const;
     };
 
     //! Statistics (spec/settings.md §4).
@@ -82,6 +114,7 @@ namespace modde
 
         Archive archive;
         Memory memory;
+        EnsembleState ensemble;
         SuccessRecord success;
         Stats stats;
         bool initialized = false;
@@ -94,6 +127,9 @@ namespace modde
         Float population_best = INF;      //!< min f of the population at that time
 
         explicit Parameters(const Settings &user_settings);
+
+        //! Memories (the run's and the arms') to their initial values.
+        void reset_memories();
 
         //! Progress t = min(1, (E - E0) / (budget - E0)), E0 = evaluations at the last restart.
         [[nodiscard]] Float progress() const
@@ -118,6 +154,16 @@ namespace modde
         [[nodiscard]] Index archive_capacity() const
         {
             return static_cast<Index>(std::llround(*settings.archive_rate * static_cast<Float>(lambda)));
+        }
+        //! The archive is kept if the run or any ensemble arm uses it.
+        [[nodiscard]] bool uses_archive() const
+        {
+            if (modules.use_archive)
+                return true;
+            for (const auto &a : ensemble.arms)
+                if (a.modules.use_archive)
+                    return true;
+            return false;
         }
         //! Remove random archive members until it fits its capacity.
         void trim_archive();

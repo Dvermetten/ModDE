@@ -148,3 +148,24 @@ CR sorting (all off in these configurations). The laptop was busier than for M6.
 The largest single measurements do not repeat (jSO-like d = 2: +14.0 % then −0.6 %; d = 100: +11.8 % then
 −4.5 %; d = 10: +1.7 % then +12.1 %), so they are noise. The default path adds a few branches per
 generation; with eigen crossover and the default subset `ALL` the population is used without a copy.
+
+**M6.5 vs 1.0 and vs M6.4 (2026-12-02).** Operator scopes (every operator runs once per scope; without an
+ensemble one scope with the run's settings, the 1.0 random stream). Go/no-go prototype first (D-F5), then
+the final build twice against 1.0 and once against the M6.4 build (commit 774702d in its own environment):
+
+| Configuration (all d) | go/no-go vs 1.0 | final vs 1.0 (1) | final vs 1.0 (2) | final vs M6.4 |
+|---|---|---|---|---|
+| DE | −0.7 % | +2.6 % | −2.5 % | +3.2 % |
+| jDE | −2.6 % | +3.8 % | −0.9 % | +4.8 % |
+| SHADE | +4.3 % | +1.6 % | +4.2 % | +5.0 % |
+| L-SHADE | +2.8 % | +8.8 % | +6.8 % | +3.8 % |
+| jSO-like | +7.6 % | +3.4 % | +8.3 % | +4.8 % |
+| jDE + eigen crossover | +3.5 % | +4.5 % | +5.8 % | +3.8 % |
+| **overall** | **+2.4 %** (passed) | **+4.1 %** (passed) | **+3.5 %** (passed) | **+4.3 %** (passed) |
+
+Between "final (1)" and "(2)" the parents' fitness of the success record (only needed by the ensemble
+credit) is no longer stored without an ensemble; L-SHADE at d = 2, 10 (tiny generations late in the run)
+went from +13.4 / +12.0 % to +10.4 / +5.8 %. Against M6.4 the cost is spread evenly over all configurations
+and dimensions (+3 to +5 %), slightly above the A/A noise of the overall value (3.0 %), so M6.5 probably
+costs a few percent; the quartiles of single measurements were wide (up to +23 %) on a busy laptop. All runs
+pass the D-F5 limits, but the remaining margin against 1.0 for M6.6 is small.

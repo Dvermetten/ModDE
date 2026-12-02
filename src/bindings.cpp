@@ -157,6 +157,8 @@ NB_MODULE(_core, m)
     bind_enum<MemoryFixedSlot>(m, "MemoryFixedSlot", {{"NONE", MemoryFixedSlot::NONE}, {"LAST", MemoryFixedSlot::LAST}, {"EXTRA", MemoryFixedSlot::EXTRA}});
     bind_enum<MemoryCRRecord>(m, "MemoryCRRecord", {{"SAMPLED", MemoryCRRecord::SAMPLED}, {"ACTUAL", MemoryCRRecord::ACTUAL}});
     bind_enum<PopulationReduction>(m, "PopulationReduction", {{"NONE", PopulationReduction::NONE}, {"LINEAR", PopulationReduction::LINEAR}, {"NONLINEAR", PopulationReduction::NONLINEAR}});
+    bind_enum<EnsembleAssignment>(m, "EnsembleAssignment", {{"ROULETTE", EnsembleAssignment::ROULETTE}, {"SUS", EnsembleAssignment::SUS}, {"SHARES", EnsembleAssignment::SHARES}});
+    bind_enum<EnsembleCredit>(m, "EnsembleCredit", {{"SUCCESS_RATE", EnsembleCredit::SUCCESS_RATE}, {"IMPROVEMENT", EnsembleCredit::IMPROVEMENT}, {"REWARD", EnsembleCredit::REWARD}, {"NONE", EnsembleCredit::NONE}});
     bind_enum<Provenance>(m, "Provenance", {{"USER", Provenance::USER}, {"PROBLEM", Provenance::PROBLEM}, {"DEFAULT", Provenance::DEFAULT}, {"DERIVED", Provenance::DERIVED}});
 
     // ---- Modules / Settings -------------------------------------------------------
@@ -193,7 +195,10 @@ NB_MODULE(_core, m)
         .def_rw("population_reduction", &Modules::population_reduction)
         .def_rw("restarts", &Modules::restarts)
         .def_rw("restart_keep_best", &Modules::restart_keep_best)
-        .def_rw("oppositional_generation", &Modules::oppositional_generation);
+        .def_rw("oppositional_generation", &Modules::oppositional_generation)
+        .def_rw("ensemble_assignment", &Modules::ensemble_assignment)
+        .def_rw("ensemble_credit", &Modules::ensemble_credit)
+        .def_rw("ensemble_shared_FCR", &Modules::ensemble_shared_FCR);
 
     nb::class_<Settings>(m, "Settings")
         .def(nb::init<std::size_t>(), "dim"_a)
@@ -237,6 +242,9 @@ NB_MODULE(_core, m)
         .def_rw("jde_F_width", &Settings::jde_F_width)
         .def_rw("jde_tau_CR", &Settings::jde_tau_CR)
         .def_rw("oppositional_jump_rate", &Settings::oppositional_jump_rate)
+        .def_rw("ensemble_window", &Settings::ensemble_window)
+        .def_rw("ensemble_floor", &Settings::ensemble_floor)
+        .def_rw("ensemble", &Settings::arms, "Operator ensemble: the settings of each arm (spec/ensemble.md).")
         .def_rw("problem_fields", &Settings::problem_fields)
         .def_ro("resolved", &Settings::resolved)
         .def_ro("provenance", &Settings::provenance)
@@ -379,6 +387,24 @@ NB_MODULE(_core, m)
                      [](DE &de, const Vector &v) { check_len(v, de.p.memory.M_CR.size(), "memory_CR"); de.p.memory.M_CR = v; },
                      "SHADE CR memory (memory_size slots; NaN marks an L-SHADE terminal slot).")
         .def_prop_ro("memory_index", [](const DE &de) { return de.p.memory.k; })
+        .def_prop_ro("arm_of", [](const DE &de) { return de.p.ensemble.arm_of; },
+                     "Ensemble: arm of each individual in the current generation.")
+        .def_prop_ro("arm_shares", [](const DE &de)
+                     { return de.p.ensemble.active() ? Vector(de.p.ensemble.shares(*de.p.settings.ensemble_floor)) : Vector(); },
+                     "Ensemble: shares (probabilities) of the arms for the next assignment.")
+        .def_prop_ro("arm_memories", [](const DE &de)
+                     {
+                         nb::list out;
+                         for (const auto &mem : de.p.ensemble.memories)
+                         {
+                             nb::dict d;
+                             d["F"] = mem.M_F;
+                             d["CR"] = mem.M_CR;
+                             d["index"] = mem.k;
+                             out.append(d);
+                         }
+                         return out; },
+                     "Ensemble: the memory of each arm (when the arms have their own F/CR control).")
         .def_prop_ro("success", [](const DE &de)
                      {
                          const auto &r = de.p.success;

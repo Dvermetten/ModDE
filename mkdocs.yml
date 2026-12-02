@@ -75,6 +75,7 @@ nav:
       - F and CR control: modules/adaptation.md
       - Population size: modules/population_size.md
       - Oppositional generation: modules/oppositional_generation.md
+      - Operator ensemble: modules/ensemble.md
       - Module interactions: interactions.md
   - Presets: presets.md
   - Parameters: parameters.md

@@ -42,6 +42,17 @@ def _single_options():
     out["eigenvalue_crossover=True,eigen_crossover_subset=NEAREST_BEST"] = {
         "eigenvalue_crossover": True, "eigen_crossover_subset": "NEAREST_BEST"}
     out["adaptation_method_CR=SHADE,CR_sorting=True"] = {"adaptation_method_CR": "SHADE", "CR_sorting": True}
+    # M6.5: operator ensembles (short windows for the small budget)
+    arms = [{"mutation_base": "TARGET", "mutation_reference": "PBEST", "use_archive": True},
+            {"mutation_n_comps": 2, "crossover": "EXP"}, {"mutation_base": "BEST"}]
+    shade = [dict(a, adaptation_method_F="SHADE", adaptation_method_CR="SHADE") for a in arms]
+    out["ensemble,credit=SUCCESS_RATE,window=2"] = {"ensemble": arms, "ensemble_window": 2}
+    out["ensemble,credit=IMPROVEMENT,assignment=SUS,shared_FCR"] = {
+        "ensemble": arms, "ensemble_credit": "IMPROVEMENT", "ensemble_assignment": "SUS",
+        "ensemble_shared_FCR": True, "adaptation_method_F": "SHADE", "adaptation_method_CR": "SHADE"}
+    out["ensemble,credit=REWARD,assignment=SHARES,window=2,own_SHADE"] = {
+        "ensemble": shade, "ensemble_credit": "REWARD", "ensemble_assignment": "SHARES", "ensemble_window": 2}
+    out["ensemble,credit=NONE"] = {"ensemble": arms, "ensemble_credit": "NONE"}
     return out
 
 

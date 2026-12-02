@@ -21,6 +21,7 @@ operator-level tests (WS3 §5.1) are derived from it.
 | [adaptation.md](adaptation.md) | F/CR per generation: constant, SHADE, SHADE_MODIFIED, LSHADE, jDE, jSO caps |
 | [population_size.md](population_size.md) | Progress, population size schedules (NONE, LINEAR, NONLINEAR), restarts |
 | [oppositional_generation.md](oppositional_generation.md) | Generation jumping |
+| [ensemble.md](ensemble.md) | Operator ensemble: arms, assignment, credit |
 | [presets.md](presets.md) | Named configurations (D-D2) |
 
 ## Notation

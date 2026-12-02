@@ -76,6 +76,7 @@ opt = modde.ModularDE(problem, budget=100_000, mutation_base="TARGET", mutation_
 | [F and CR control](https://dvermetten.github.io/ModDE/modules/adaptation/) | constant, SHADE, L-SHADE, jDE, success rate; jSO limits |
 | [Population size](https://dvermetten.github.io/ModDE/modules/population_size/) | constant, linear and non-linear reduction; restarts |
 | [Oppositional generation](https://dvermetten.github.io/ModDE/modules/oppositional_generation/) | generation jumping |
+| [Operator ensemble](https://dvermetten.github.io/ModDE/modules/ensemble/) | several operator configurations in one population, shares credited by success rate, improvement or periodic reward (SaDE, IMODE, MPEDE) |
 
 Presets: `DE`, `DE/best/1/bin`, `DE/rand/2/bin`, `DE/current-to-best/1/bin`,
 `jDE`, `ODE`, `SHADE`, `L-SHADE`, `JADE`, `iL-SHADE`, `jSO`, `DISH`, `LSHADE-RSP`, `L-SRTDE-like`, `JADE-like`, `jSO-like`

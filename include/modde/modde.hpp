@@ -72,6 +72,21 @@ namespace modde
         void update_stats();
 
     private:
+        //! Run `fn` once per operator scope: the run's settings for every individual, or one
+        //! scope per ensemble arm. `operators` = mutation / crossover; otherwise F/CR control,
+        //! which uses the run's settings and memory when the arms share them.
+        template <typename Fn>
+        void for_each_scope(bool operators, Fn &&fn)
+        {
+            if (!p.ensemble.active() || (!operators && p.modules.ensemble_shared_FCR))
+            {
+                fn(OperatorScope{p.settings, p.memory, -1});
+                return;
+            }
+            for (size_t a = 0; a < p.ensemble.arms.size(); ++a)
+                fn(OperatorScope{p.ensemble.arms[a], p.ensemble.memories[a], static_cast<int>(a)});
+        }
+
         //! Evaluate the columns of X in order, at most the remaining budget;
         //! unevaluated entries are +inf. `before(i)` runs before evaluating column i
         //! in per-evaluation mode (tracking statistics).

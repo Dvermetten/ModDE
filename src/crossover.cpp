@@ -11,13 +11,13 @@ namespace modde
     namespace
     {
         //! Columns of X whose covariance gives the eigenbasis for BEST and NEAREST_BEST (spec/crossover.md §3).
-        Indices eigen_subset(const Parameters &p)
+        Indices eigen_subset(const Parameters &p, const Settings &s)
         {
             const Index n = p.lambda;
             Indices idx;
-            const auto subset = p.modules.eigen_crossover_subset;
+            const auto subset = s.modules.eigen_crossover_subset;
             const Index k = std::clamp<Index>(
-                static_cast<Index>(std::llround(*p.settings.eigen_crossover_subset_size * static_cast<Float>(n))), 2, n);
+                static_cast<Index>(std::llround(*s.eigen_crossover_subset_size * static_cast<Float>(n))), 2, n);
             if (subset == EigenSubset::BEST)
                 idx = p.pop.argsort();
             else // NEAREST_BEST: by Euclidean distance to the best individual (which has distance 0)
@@ -35,10 +35,10 @@ namespace modde
         }
     } // namespace
 
-    void apply_crossover(Parameters &p)
+    void apply_crossover(Parameters &p, const OperatorScope &scope)
     {
-        const auto &m = p.modules;
-        const auto &s = p.settings;
+        const auto &s = scope.s;
+        const auto &m = s.modules;
         const Index n = p.lambda, d = p.d;
 
         // Once per generation: eigenbasis or not, then exponential or binomial (spec/crossover.md).
@@ -63,7 +63,7 @@ namespace modde
             Matrix subset; // ALL: the population itself, without a copy
             if (m.eigen_crossover_subset != EigenSubset::ALL)
             {
-                const Indices sel = eigen_subset(p);
+                const Indices sel = eigen_subset(p, s);
                 subset.resize(d, static_cast<Index>(sel.size()));
                 for (Index j = 0; j < subset.cols(); ++j)
                     subset.col(j) = p.pop.X.col(sel[static_cast<size_t>(j)]);
@@ -82,9 +82,12 @@ namespace modde
         const Matrix &Vs = eigen ? Vb : p.V;
 
         Matrix Us = Xs;
-        p.CR_actual.resize(n);
+        if (scope.arm <= 0)
+            p.CR_actual.resize(n);
         for (Index i = 0; i < n; ++i)
         {
+            if (!scope.includes(p, i))
+                continue;
             const Float CR = p.CR_used(i);
             Index taken = 0; // coordinates from the donor (L-SRTDE's actual CR)
             if (!use_exp)
@@ -117,6 +120,15 @@ namespace modde
             }
             p.CR_actual(i) = static_cast<Float>(taken) / static_cast<Float>(d);
         }
-        p.U = eigen ? Matrix(B * Us) : Us;
+        if (scope.arm < 0)
+        {
+            p.U = eigen ? Matrix(B * Us) : Us;
+            return;
+        }
+        if (scope.arm == 0)
+            p.U.resize(d, n);
+        for (Index i = 0; i < n; ++i)
+            if (scope.includes(p, i))
+                p.U.col(i) = eigen ? Vector(B * Us.col(i)) : Vector(Us.col(i));
     }
 } // namespace modde

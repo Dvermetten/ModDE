@@ -10,7 +10,7 @@ import numpy as np
 
 from . import _core
 from . import _registry as R
-from ._settings import settings_from_dict, settings_to_dict
+from ._settings import arm_overrides, settings_from_dict, settings_to_dict
 
 #: Attributes of the optimizer state that an ioh logger can watch (D-B8).
 TRACKED = ("curr_F", "curr_CR", "corrected", "corr_so_far", "CS", "ED", "popmean", "popstd",
@@ -71,11 +71,24 @@ def emit_warnings(core: _core.ModularDE, preset_only: set[str], user_modules: se
     """
     messages = [m for m in core.settings.warnings
                 if not any(m == f"{name} has no effect with the current modules" for name in preset_only)]
-    full = settings_to_dict(core.settings)
+    settings = core.settings
+    full = settings_to_dict(settings)
+    # With an ensemble, a run option is active if the run or any arm uses it; an arm reports
+    # the module options it sets itself (spec/ensemble.md).
+    arms = [(arm_overrides(arm, settings), settings_to_dict(arm)) for arm in settings.ensemble]
     for name in sorted(user_modules):
         p = R.BY_NAME.get(name)
-        if p is not None and p.is_module and p.active_when and not R.is_active(p, full):
+        if p is None or not p.is_module:
+            continue
+        if p.category == "ensemble" and not arms:
+            messages.append(f"{name} has no effect without an ensemble")
+        elif p.active_when and not R.is_active(p, full) and not any(R.is_active(p, a) for _, a in arms):
             messages.append(f"{name} has no effect with the current modules")
+    for k, (own, arm_full) in enumerate(arms):
+        for name in sorted(own):
+            p = R.BY_NAME.get(name)
+            if p is not None and p.is_module and p.active_when and not R.is_active(p, arm_full):
+                messages.append(f"ensemble arm {k}: {name} has no effect with the current modules")
     for message in messages:
         warnings.warn(message, UserWarning, stacklevel=stacklevel)
     return messages

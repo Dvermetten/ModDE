@@ -20,10 +20,27 @@ namespace modde
           rng(*settings.seed),
           sampler(make_sampler(settings.modules.base_sampler))
     {
-        const auto H = static_cast<Index>(*settings.memory_size);
-        memory.M_F = Vector::Constant(H, *settings.F0);
-        memory.M_CR = Vector::Constant(H, *settings.CR0);
+        ensemble.arms = settings.arms; // resolved with the settings
+        ensemble.memories.resize(ensemble.arms.size());
+        ensemble.reward = settings.modules.ensemble_credit == EnsembleCredit::REWARD;
+        if (ensemble.active())
+            ensemble.reset(static_cast<Index>(ensemble.arms.size()));
+        reset_memories();
         stats.best_x = Vector::Constant(d, NaN);
+    }
+
+    void Parameters::reset_memories()
+    {
+        auto reset = [](Memory &mem, const Settings &s)
+        {
+            const auto H = static_cast<Index>(*s.memory_size);
+            mem.M_F = Vector::Constant(H, *s.F0);
+            mem.M_CR = Vector::Constant(H, *s.CR0);
+            mem.k = 0;
+        };
+        reset(memory, settings);
+        for (size_t a = 0; a < ensemble.memories.size(); ++a)
+            reset(ensemble.memories[a], ensemble.arms[a]);
     }
 
     void Parameters::trim_archive()
@@ -183,9 +200,9 @@ namespace modde
         p.archive.members.clear();
         if (p.restart_pending) // spec/population_size.md, restarts
         {
-            p.memory.M_F.setConstant(*s.F0);
-            p.memory.M_CR.setConstant(*s.CR0);
-            p.memory.k = 0;
+            p.reset_memories();
+            if (p.ensemble.active())
+                p.ensemble.reset(static_cast<Index>(p.ensemble.arms.size()));
             if (p.modules.restart_keep_best && std::isfinite(p.stats.best_f))
             {
                 Index worst = 0;
@@ -226,11 +243,22 @@ namespace modde
 
     // ------------------------------------------------------------------ generation
 
-    void ModularDE::sample_parameters() { modde::sample_parameters(p); }
+    void ModularDE::sample_parameters()
+    {
+        if (p.ensemble.active())
+            assign_arms(p);
+        for_each_scope(false, [&](const OperatorScope &scope) { modde::sample_parameters(p, scope); });
+    }
 
-    void ModularDE::mutate() { mutation->apply(p); }
+    void ModularDE::mutate()
+    {
+        for_each_scope(true, [&](const OperatorScope &scope) { mutation->apply(p, scope); });
+    }
 
-    void ModularDE::crossover() { apply_crossover(p); }
+    void ModularDE::crossover()
+    {
+        for_each_scope(true, [&](const OperatorScope &scope) { apply_crossover(p, scope); });
+    }
 
     void ModularDE::correct_bounds() { apply_bound_correction(p, *bound_correction); }
 
@@ -266,9 +294,20 @@ namespace modde
         auto &rec = p.success;
         rec.S.clear();
         rec.W.assign(static_cast<size_t>(n), false);
-        std::vector<Float> sF, sCR, df;
+        std::vector<Float> sF, sCR, df, fp;
         std::vector<Vector> replaced;
-        const bool actual_CR = p.modules.memory_CR_record == MemoryCRRecord::ACTUAL;
+        // CR recorded for the memory: per arm when the arms have their own F/CR control; the
+        // parents' fitness only for the ensemble credit
+        const bool ensemble = p.ensemble.active();
+        const bool per_arm = ensemble && !p.modules.ensemble_shared_FCR;
+        const bool run_actual = p.modules.memory_CR_record == MemoryCRRecord::ACTUAL;
+        auto actual_CR = [&](Index i)
+        {
+            if (!per_arm)
+                return run_actual;
+            const auto a = static_cast<size_t>(p.ensemble.arm_of[static_cast<size_t>(i)]);
+            return p.ensemble.arms[a].modules.memory_CR_record == MemoryCRRecord::ACTUAL;
+        };
 
         for (Index i = 0; i < n; ++i)
         {
@@ -280,8 +319,10 @@ namespace modde
             {
                 rec.S.push_back(i);
                 sF.push_back(p.F_used(i));
-                sCR.push_back(actual_CR ? p.CR_actual(i) : p.CR_used(i));
+                sCR.push_back(actual_CR(i) ? p.CR_actual(i) : p.CR_used(i));
                 df.push_back(p.pop.f(i) - ft);
+                if (ensemble)
+                    fp.push_back(p.pop.f(i));
                 replaced.push_back(p.pop.X.col(i));
             }
             p.pop.X.col(i) = p.U_corrected.col(i);
@@ -291,6 +332,8 @@ namespace modde
         rec.S_F = Eigen::Map<Vector>(sF.data(), k);
         rec.S_CR = Eigen::Map<Vector>(sCR.data(), k);
         rec.delta_f = Eigen::Map<Vector>(df.data(), k);
+        if (ensemble)
+            rec.f_parent = Eigen::Map<Vector>(fp.data(), k);
         rec.replaced.resize(p.d, k);
         for (Index j = 0; j < k; ++j)
             rec.replaced.col(j) = replaced[static_cast<size_t>(j)];
@@ -298,7 +341,9 @@ namespace modde
         // L-SRTDE: share of trials that were selected (ties included), relative to this generation's λ
         p.stats.success_rate = static_cast<Float>(std::count(rec.W.begin(), rec.W.end(), true)) /
                                static_cast<Float>(n);
-        commit_jde(p); // before any reordering
+        for_each_scope(false, [&](const OperatorScope &scope) { commit_jde(p, scope); }); // before any reordering
+        if (p.ensemble.active())
+            credit_arms(p);
         ++p.stats.generation;
     }
 
@@ -359,7 +404,8 @@ namespace modde
         const auto &m = p.modules;
         const auto &s = p.settings;
 
-        if (m.use_archive)
+        const bool archive = p.uses_archive();
+        if (archive)
         {
             // PARENTS: the replaced parents (papers); TRIALS: the successful trial vectors
             // (Tanabe's L-SHADE code, KI-48, D-D15). U_corrected is unchanged since select().
@@ -370,7 +416,7 @@ namespace modde
             p.trim_archive();
         }
 
-        update_memory(p);
+        for_each_scope(false, [&](const OperatorScope &scope) { update_memory(p, scope); });
 
         if (m.population_reduction != PopulationReduction::NONE)
         {
@@ -385,7 +431,7 @@ namespace modde
                 std::sort(keep.begin(), keep.end()); // preserve the original order
                 p.pop.keep(keep);
                 p.lambda = next;
-                if (m.use_archive)
+                if (archive)
                     p.trim_archive();
             }
         }

@@ -15,6 +15,7 @@ summarises how its options combine with the rest, based on the
 | 3. repair coordinates outside the bounds | [Bound correction](bound_correction.md) | `bound_correction` |
 | 4–5. evaluate, one-to-one selection | [Selection and archive](selection_archive.md) | `use_archive`, `archive_content` |
 | 6. optional opposition-based jump | [Oppositional generation](oppositional_generation.md) | `oppositional_generation` |
+| (any step) several operator configurations side by side | [Operator ensemble](ensemble.md) | `ensemble`, `ensemble_assignment`, `ensemble_credit` |
 | 7. update archive, memories and population size | [Population size](population_size.md), [F and CR control](adaptation.md) | `population_reduction` |
 
 ## Notation

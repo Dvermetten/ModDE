@@ -29,6 +29,7 @@ CATEGORIES = {
     "bound_correction": "Bound correction",
     "adaptation": "F and CR control",
     "oppositional_generation": "Oppositional generation",
+    "ensemble": "Operator ensemble",
 }
 
 

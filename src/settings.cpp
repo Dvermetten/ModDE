@@ -1,6 +1,7 @@
 // Settings resolution: dev/spec/settings.md §1.
 
 #include <algorithm>
+#include <set>
 #include <random>
 #include <sstream>
 #include <stdexcept>
@@ -26,6 +27,112 @@ namespace modde
                     << (hi ? std::to_string(*hi) : std::string("inf")) << "]";
                 fail(oss.str());
             }
+        }
+
+        // ---- ensemble arms (spec/ensemble.md) ---------------------------------------
+        // Settings an arm may change: its operators. With ensemble_shared_FCR the F/CR
+        // control is the run's, so only mutation and crossover.
+#define MODDE_ARM_MUTATION_VALUES(X) X(pbest_rate) X(pbest_rate_max) X(pbest_rate_end) X(pbest_rate_sr) \
+    X(pbest_rate_decay) X(rank_pressure) X(crossover_exp_prob) X(eigen_crossover_prob) X(eigen_crossover_subset_size)
+#define MODDE_ARM_FCR_VALUES(X) X(F0) X(CR0) X(memory_size) X(shade_scale_F) X(shade_scale_CR) \
+    X(memory_learning_rate) X(jde_tau_F) X(jde_F_lower) X(jde_F_width) X(jde_tau_CR)
+#define MODDE_ARM_MUTATION_MODULES(X) X(mutation_base) X(mutation_reference) X(mutation_n_comps) X(pbest_sampling) \
+    X(pbest_exclude_target) X(donor_selection) X(donor_selection_roles) X(mutation_use_weighted_F) X(use_archive) \
+    X(crossover) X(crossover_bin_CR) X(crossover_exp_wrap) X(eigenvalue_crossover) X(eigen_crossover_subset)
+#define MODDE_ARM_FCR_MODULES(X) X(adaptation_method_F) X(adaptation_method_CR) X(shade_F_redraw) X(memory_weights) \
+    X(memory_fixed_slot) X(memory_CR_record) X(memory_terminal_CR) X(CR_sorting) X(use_jso_caps) X(use_ilshade_caps)
+#define MODDE_RUN_MODULES(X) X(base_sampler) X(oppositional_initialization) X(archive_content) X(bound_correction) \
+    X(population_reduction) X(restarts) X(restart_keep_best) X(oppositional_generation) X(ensemble_shared_FCR) \
+    X(ensemble_assignment) X(ensemble_credit)
+#define MODDE_RUN_VALUES(X) X(budget) X(lb) X(ub) X(target) X(max_generations) X(seed) X(initial_population) \
+    X(initial_fitness) X(oppositional_initialization_factor) X(oversampling_factor) X(lambda0) X(lambda_min) \
+    X(restart_tol) X(restart_equal_fraction) X(restart_stagnation) X(archive_rate) X(hvb_alpha) X(oppositional_jump_rate) \
+    X(ensemble_window) X(ensemble_floor)
+
+        //! Names of the operator values and modules an arm sets itself (its optionals that are set,
+        //! its modules that differ from the run's). Errors for settings of the whole run.
+        std::set<std::string> arm_own_names(const Settings &arm, const Settings &run, std::size_t k)
+        {
+            const std::string where = "ensemble arm " + std::to_string(k) + ": ";
+            std::set<std::string> own;
+#define MODDE_RUN_ONLY(name)                                                                                       \
+    if (arm.name)                                                                                                  \
+        fail(where + #name " is a setting of the whole run, not of an arm");
+            MODDE_RUN_VALUES(MODDE_RUN_ONLY)
+#undef MODDE_RUN_ONLY
+            if (arm.dim != run.dim)
+                fail(where + "dim differs from the run's");
+            if (!arm.arms.empty())
+                fail(where + "an arm cannot have arms");
+#define MODDE_OWN_VALUE(name)                                                                                      \
+    if (arm.name)                                                                                                  \
+        own.insert(#name);
+            MODDE_ARM_MUTATION_VALUES(MODDE_OWN_VALUE)
+            MODDE_ARM_FCR_VALUES(MODDE_OWN_VALUE)
+#undef MODDE_OWN_VALUE
+#define MODDE_OWN_MODULE(name)                                                                                     \
+    if (arm.modules.name != run.modules.name)                                                                      \
+        own.insert(#name);
+            MODDE_ARM_MUTATION_MODULES(MODDE_OWN_MODULE)
+            MODDE_ARM_FCR_MODULES(MODDE_OWN_MODULE)
+#undef MODDE_OWN_MODULE
+#define MODDE_RUN_MODULE(name)                                                                                     \
+    if (arm.modules.name != run.modules.name)                                                                      \
+        fail(where + #name " is a setting of the whole run, not of an arm");
+            MODDE_RUN_MODULES(MODDE_RUN_MODULE)
+#undef MODDE_RUN_MODULE
+            if (run.modules.ensemble_shared_FCR)
+            {
+#define MODDE_NOT_SHARED(name)                                                                                     \
+    if (own.count(#name))                                                                                          \
+        fail(where + #name " is shared by the arms (ensemble_shared_FCR = True); set it for the whole run");
+                MODDE_ARM_FCR_VALUES(MODDE_NOT_SHARED)
+                MODDE_ARM_FCR_MODULES(MODDE_NOT_SHARED)
+#undef MODDE_NOT_SHARED
+            }
+            return own;
+        }
+
+        //! The unresolved settings of an arm: the run's user settings with the arm's operators.
+        Settings arm_settings(const Settings &arm, const Settings &user, const Settings &resolved)
+        {
+            Settings a = user;
+            a.arms.clear();
+            a.seed = resolved.seed;             // one random stream
+            a.lambda_min = resolved.lambda_min; // derived from every arm's needs
+            a.ensemble_window = resolved.ensemble_window; // defaults of the run's credit rule
+            a.ensemble_floor = resolved.ensemble_floor;
+#define MODDE_TAKE_VALUE(name)                                                                                     \
+    if (arm.name)                                                                                                  \
+        a.name = arm.name;
+            MODDE_ARM_MUTATION_VALUES(MODDE_TAKE_VALUE)
+            if (!user.modules.ensemble_shared_FCR)
+            {
+                MODDE_ARM_FCR_VALUES(MODDE_TAKE_VALUE)
+            }
+#undef MODDE_TAKE_VALUE
+#define MODDE_TAKE_MODULE(name) a.modules.name = arm.modules.name;
+            MODDE_ARM_MUTATION_MODULES(MODDE_TAKE_MODULE)
+            if (!user.modules.ensemble_shared_FCR)
+            {
+                MODDE_ARM_FCR_MODULES(MODDE_TAKE_MODULE)
+            }
+#undef MODDE_TAKE_MODULE
+            return a;
+        }
+
+        //! "X has no effect with the current modules" -> X (empty for other warnings).
+        std::string inactive_name(const std::string &w)
+        {
+            const std::string tail = " has no effect with the current modules";
+            if (w.size() > tail.size() && w.compare(w.size() - tail.size(), tail.size(), tail) == 0)
+                return w.substr(0, w.size() - tail.size());
+            return {};
+        }
+
+        bool contains(const std::vector<std::string> &v, const std::string &w)
+        {
+            return std::find(v.begin(), v.end(), w) != v.end();
         }
     } // namespace
 
@@ -100,6 +207,21 @@ namespace modde
         def(s.jde_F_width, "jde_F_width", Float{0.9});
         def(s.jde_tau_CR, "jde_tau_CR", Float{0.1});
         def(s.oppositional_jump_rate, "oppositional_jump_rate", Float{0.3});
+        if (!arms.empty())
+        {
+            // per credit rule: SaDE learning period 50 and ε 0.01; IMODE one generation and
+            // [0.1, 0.9]; MPEDE period 20 and indicator share 0.2 (their code)
+            const auto credit = s.modules.ensemble_credit;
+            def(s.ensemble_window, "ensemble_window",
+                std::size_t{credit == EnsembleCredit::SUCCESS_RATE ? 50u : credit == EnsembleCredit::REWARD ? 20u : 1u});
+            def(s.ensemble_floor, "ensemble_floor",
+                Float{credit == EnsembleCredit::SUCCESS_RATE ? 0.01 : credit == EnsembleCredit::REWARD ? 0.2 : 0.1});
+        }
+        else
+        {
+            def(s.ensemble_window, "ensemble_window", std::size_t{1});
+            def(s.ensemble_floor, "ensemble_floor", Float{0.1});
+        }
         def(s.restart_tol, "restart_tol", Float{1e-12});
         def(s.restart_equal_fraction, "restart_equal_fraction", Float{0.25});
         def(s.restart_stagnation, "restart_stagnation", Float{0.1});
@@ -115,7 +237,13 @@ namespace modde
         }
 
         // ---- derived -------------------------------------------------------------
-        const std::size_t needed = s.n_parents_needed();
+        std::size_t needed = s.n_parents_needed();
+        if (!arms.empty()) // the arms' operators replace the run's
+        {
+            needed = 0;
+            for (const auto &a : arms)
+                needed = std::max(needed, a.n_parents_needed());
+        }
         {
             const bool was_set = s.lambda_min.has_value();
             if (!was_set)
@@ -161,6 +289,8 @@ namespace modde
         check_range<Float>(s.jde_tau_CR, "jde_tau_CR", 0, 1.0);
         check_range<Float>(s.oppositional_jump_rate, "oppositional_jump_rate", 0, 1.0);
         check_range<Float>(s.restart_tol, "restart_tol", 0);
+        check_range<std::size_t>(s.ensemble_window, "ensemble_window", 1);
+        check_range<Float>(s.ensemble_floor, "ensemble_floor", 0, 1.0);
         check_range<Float>(s.restart_equal_fraction, "restart_equal_fraction", 0, 1.0);
         check_range<Float>(s.restart_stagnation, "restart_stagnation", 0);
 
@@ -247,6 +377,10 @@ namespace modde
         inactive("restart_tol", restart_tol.has_value(), m.restarts);
         inactive("restart_equal_fraction", restart_equal_fraction.has_value(), m.restarts);
         inactive("restart_stagnation", restart_stagnation.has_value(), m.restarts);
+        inactive("ensemble_window", ensemble_window.has_value(),
+                 !arms.empty() && m.ensemble_credit != EnsembleCredit::NONE);
+        inactive("ensemble_floor", ensemble_floor.has_value(),
+                 !arms.empty() && m.ensemble_credit != EnsembleCredit::NONE);
         if (m.use_archive && m.mutation_n_comps == 0)
             s.warnings.push_back("use_archive has no effect when mutation_n_comps = 0");
         if (m.mutation_n_comps == 0 && m.mutation_reference == MutationReference::NONE)
@@ -273,6 +407,50 @@ namespace modde
             (m.base_sampler != BaseSampler::UNIFORM ||
              m.oppositional_initialization != OppositionalInitialization::NONE || oversampling_factor.has_value()))
             s.warnings.push_back("sampling modules have no effect when initial_population is given");
+
+        if (!arms.empty())
+        {
+            if (arms.size() < 2)
+                fail("an ensemble needs at least 2 arms");
+            if (m.ensemble_credit == EnsembleCredit::IMPROVEMENT && *s.ensemble_floor > 0.5)
+                fail("ensemble_floor must be at most 0.5 with ensemble_credit = IMPROVEMENT "
+                     "(probabilities are clipped to [floor, 1 - floor])");
+            if (m.ensemble_credit == EnsembleCredit::REWARD &&
+                *s.ensemble_floor * static_cast<Float>(arms.size()) > 1.0)
+                fail("ensemble_floor * number of arms must be at most 1 with ensemble_credit = REWARD "
+                     "(every arm keeps a share ensemble_floor)");
+            // A warning of the run is kept only if every arm has it too (an arm's own settings can
+            // make a run value active). An arm reports the warnings about values it sets itself,
+            // and other warnings that the run does not have.
+            std::vector<std::vector<std::string>> arm_warnings;
+            std::vector<std::set<std::string>> own;
+            for (std::size_t k = 0; k < arms.size(); ++k)
+            {
+                own.push_back(arm_own_names(arms[k], *this, k));
+                Settings r = arm_settings(arms[k], *this, s).resolve();
+                arm_warnings.push_back(std::move(r.warnings));
+                r.warnings.clear();
+                s.arms[k] = std::move(r);
+            }
+            std::vector<std::string> kept;
+            for (const auto &w : s.warnings)
+            {
+                bool everywhere = true;
+                for (const auto &aw : arm_warnings)
+                    everywhere = everywhere && contains(aw, w);
+                if (everywhere)
+                    kept.push_back(w);
+            }
+            const std::vector<std::string> run_kept = kept;
+            for (std::size_t k = 0; k < arms.size(); ++k)
+                for (const auto &w : arm_warnings[k])
+                {
+                    const std::string name = inactive_name(w);
+                    if (name.empty() ? !contains(run_kept, w) : own[k].count(name) > 0)
+                        kept.push_back("ensemble arm " + std::to_string(k) + ": " + w);
+                }
+            s.warnings = std::move(kept);
+        }
 
         s.resolved = true;
         return s;
