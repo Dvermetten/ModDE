@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-02)
 
 A rewrite of modde with a C++ core. See [Migrating from 0.0.4](migration.md).
 

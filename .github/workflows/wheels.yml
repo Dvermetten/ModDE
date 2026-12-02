@@ -1,9 +1,21 @@
-name: Wheels (dry run)
+name: Wheels
 
-# Builds wheels + sdist and uploads them as workflow artifacts only.
-# Nothing is published to PyPI from this workflow (Phase 0 dry run).
+# Builds wheels + sdist on every run. Publishing uses PyPI's trusted publishing
+# (OpenID Connect, no API tokens):
+# - started by hand (Actions -> Wheels -> Run workflow) with "publish" = testpypi:
+#   upload to TestPyPI (GitHub environment "testpypi");
+# - a published GitHub release: upload to PyPI (GitHub environment "pypi").
+# Started by hand with "publish" = none, it is a dry run (artifacts only).
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Where to upload the built distributions"
+        type: choice
+        options: [none, testpypi]
+        default: none
+  release:
+    types: [published]
 
 jobs:
   build_wheels:
@@ -58,3 +70,61 @@ jobs:
         with:
           name: sdist
           path: dist/*.tar.gz
+
+  check:
+    name: Check distributions
+    needs: [build_wheels, build_sdist]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Metadata and file list
+        run: |
+          ls -l dist
+          pipx run twine check --strict dist/*
+
+      - name: Release tag matches the package version
+        if: github.event_name == 'release'
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          ls dist | grep -q "^modde-${version}\.tar\.gz$" || {
+            echo "tag ${GITHUB_REF_NAME} does not match the sdist version:"; ls dist; exit 1; }
+
+  publish_testpypi:
+    name: Upload to TestPyPI
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && inputs.publish == 'testpypi'
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/modde
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  publish_pypi:
+    name: Upload to PyPI
+    needs: check
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/modde
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
