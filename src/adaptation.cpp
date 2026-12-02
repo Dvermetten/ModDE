@@ -11,6 +11,8 @@ namespace modde
     {
         constexpr Float FIXED_SLOT_LOCATION = 0.9; // iL-SHADE / jSO code
         constexpr Float NUMERIC_TERMINAL = -1.0;   // terminal CR value of the L-SHADE / jSO code
+        constexpr Float NO_SUCCESS_LOCATION = 0.5; // NL-SHADE-RSP code: slot value without successes
+        constexpr Float LEHMER_GUARD = 1e-6;       // NL-SHADE-RSP code: |sum w x| <= 1e-6 gives 0.5
 
         //! Location of slot r for F or CR. With a fixed slot, r == fixed gives 0.9: fixed is the
         //! last of the H slots (LAST) or the extra slot H (EXTRA), or -1 without a fixed slot.
@@ -30,7 +32,7 @@ namespace modde
     {
         const auto &s = scope.s;
         const auto &m = s.modules;
-        const Memory &mem = scope.memory;
+        Memory &mem = scope.memory;
         const Index n = p.lambda;
         const Index H = mem.M_F.size();
         const bool shade = m.shade_F() || m.shade_CR();
@@ -84,6 +86,7 @@ namespace modde
                         loc = location(mem.M_F, p.rng.randint(n_slots), fixed);
                     x = p.rng.cauchy(loc, *s.shade_scale_F);
                 }
+                mem.last_F = x; // NL-SHADE-RSP's recorded F (memory_F_record = LAST)
                 p.F_used(i) = std::min<Float>(x, 1.0);
                 break;
             }
@@ -233,8 +236,20 @@ namespace modde
     void update_memory(Parameters &p, const OperatorScope &scope)
     {
         const auto &m = scope.s.modules;
-        if (!(m.shade_F() || m.shade_CR()) || p.success.S.empty())
+        if (!(m.shade_F() || m.shade_CR()))
             return;
+        auto &mem = scope.memory;
+        // No successes: keep the slot, or set it to 0.5 without advancing (NL-SHADE-RSP code)
+        auto no_success = [&]
+        {
+            if (m.memory_no_success == MemoryNoSuccess::RESET)
+            {
+                mem.M_F(mem.k) = NO_SUCCESS_LOCATION;
+                mem.M_CR(mem.k) = NO_SUCCESS_LOCATION;
+            }
+        };
+        if (p.success.S.empty())
+            return no_success();
         const auto &rec = p.success;
         // An arm learns from the successes of its individuals (in the order of the record);
         // without an ensemble from all of them, without copies.
@@ -246,7 +261,7 @@ namespace modde
                 if (scope.includes(p, rec.S[j]))
                     js.push_back(static_cast<Index>(j));
             if (js.empty())
-                return;
+                return no_success();
             const auto k = static_cast<Index>(js.size());
             sub_F.resize(k);
             sub_CR.resize(k);
@@ -265,10 +280,13 @@ namespace modde
         const Vector &delta_f = all ? rec.delta_f : sub_df;
         const Vector w = memory_weights(p, m.memory_weights, all ? nullptr : &js, delta_f);
         const Float c = *scope.s.memory_learning_rate;
-        auto &mem = scope.memory;
         auto smooth = [c](Float old, Float fresh) { return c == 1.0 ? fresh : (1 - c) * old + c * fresh; };
 
-        if (m.shade_F()) // weighted Lehmer mean (KI-20)
+        if (m.shade_F() && m.memory_F_record == MemoryFRecord::LAST)
+            // NL-SHADE-RSP code (KI-54 (5)): every success records the same F, whose Lehmer mean is
+            // that F; the code's guard gives 0.5 for a mean of at most 1e-6
+            mem.M_F(mem.k) = smooth(mem.M_F(mem.k), mem.last_F > LEHMER_GUARD ? mem.last_F : NO_SUCCESS_LOCATION);
+        else if (m.shade_F()) // weighted Lehmer mean (KI-20)
             mem.M_F(mem.k) = smooth(mem.M_F(mem.k), (w.array() * S_F.array().square()).sum() /
                                                         (w.array() * S_F.array()).sum());
 
@@ -281,7 +299,13 @@ namespace modde
                                       : (w.array() * S_CR.array().square()).sum() /
                                             (w.array() * S_CR.array()).sum();
             Float &slot = mem.M_CR(mem.k);
-            if (m.memory_terminal_CR == MemoryTerminalCR::STICKY)
+            if (m.memory_terminal_CR == MemoryTerminalCR::RESET) // NL-SHADE-RSP code: no terminal value
+            {
+                const Float sum = (w.array() * S_CR.array()).sum();
+                slot = smooth(slot, sum > LEHMER_GUARD ? (w.array() * S_CR.array().square()).sum() / sum
+                                                       : NO_SUCCESS_LOCATION);
+            }
+            else if (m.memory_terminal_CR == MemoryTerminalCR::STICKY)
                 slot = std::isnan(slot) || none ? NaN : smooth(slot, lehmer); // terminal stays terminal
             else
                 slot = smooth(slot, none ? NUMERIC_TERMINAL : lehmer); // the codes' -1, smoothed like any value

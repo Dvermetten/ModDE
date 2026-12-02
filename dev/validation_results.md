@@ -203,3 +203,24 @@ checkpoints) was not traced further.
 modde's single-population version converges much later and ends worse on most functions at d = 30:
 L-SRTDE's replacement scheme (newest-trial population, front replaced in turn) carries much of its
 performance. This answers one of the B5 questions in part; the adaptive components alone are not L-SRTDE.
+
+## 7. Phase 6, M6.6: NL-SHADE-RSP (2026-12-02)
+
+The authors' CEC 2021 code (`external/c21/nlshadersp`) was run on CEC2017 with its algorithm unchanged:
+the driver in `nlrsp_ref/` calls the CEC2017 functions instead of the CEC2021 variants, records the
+error at the 14 checkpoints and seeds the global generators per run (the code's `main()` seeds
+shadowing locals, KI-57 (6)). 51 runs, budget 10000·d, d = 10 and 30; modde's errors are rounded to
+6 digits and zeroed at 1e-7 like the code's. Script: `m66_analysis.py` (→ `reports/m66_check.txt`).
+
+| d | final + / = / − | Holm | anytime cells different | log10 median ratio 5–50 % |
+|---|---|---|---|---|
+| 10 | 0 / 29 / 0 | – | **3 of 406** (F3) | +0.00 |
+| 30 | 2 / 27 / 0 | – | **0 of 406** | −0.00 |
+
+**The preset reproduces the NL-SHADE-RSP code**, closer than LSHADE-RSP (§6). The remaining
+differences listed in the preset (x_r1 may equal the target in the code, rounding of the p-best pool,
+archive shrinking, the CR ramp per generation instead of per trial) do not show. The code quirks that
+modde reproduces as options (`memory_F_record = LAST`, `memory_no_success = RESET`,
+`memory_terminal_CR = RESET`, adaptive `p_A` with the code's averaging, KI-54, KI-57) are part of the
+preset.
+

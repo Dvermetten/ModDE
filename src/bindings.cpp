@@ -144,8 +144,10 @@ NB_MODULE(_core, m)
     bind_enum<PbestSampling>(m, "PbestSampling", {{"RANDOM", PbestSampling::RANDOM}, {"FIXED", PbestSampling::FIXED}, {"LINEAR", PbestSampling::LINEAR}, {"SUCCESS_RATE", PbestSampling::SUCCESS_RATE}});
     bind_enum<DonorSelection>(m, "DonorSelection", {{"UNIFORM", DonorSelection::UNIFORM}, {"LINEAR_RANK", DonorSelection::LINEAR_RANK}, {"EXP_RANK", DonorSelection::EXP_RANK}});
     bind_enum<DonorSelectionRoles>(m, "DonorSelectionRoles", {{"R1", DonorSelectionRoles::R1}, {"R2", DonorSelectionRoles::R2}, {"BOTH", DonorSelectionRoles::BOTH}});
+    bind_enum<ReferenceScale>(m, "ReferenceScale", {{"F", ReferenceScale::F}, {"UNIFORM", ReferenceScale::UNIFORM}, {"UNIFORM_PER_COORDINATE", ReferenceScale::UNIFORM_PER_COORDINATE}});
+    bind_enum<ArchiveSelection>(m, "ArchiveSelection", {{"UNION", ArchiveSelection::UNION}, {"ADAPTIVE", ArchiveSelection::ADAPTIVE}});
     bind_enum<ArchiveContent>(m, "ArchiveContent", {{"PARENTS", ArchiveContent::PARENTS}, {"TRIALS", ArchiveContent::TRIALS}});
-    bind_enum<CrossoverType>(m, "CrossoverType", {{"BIN", CrossoverType::BIN}, {"EXP", CrossoverType::EXP}, {"BIN_EXP", CrossoverType::BIN_EXP}});
+    bind_enum<CrossoverType>(m, "CrossoverType", {{"BIN", CrossoverType::BIN}, {"EXP", CrossoverType::EXP}, {"BIN_EXP", CrossoverType::BIN_EXP}, {"NONE", CrossoverType::NONE}});
     bind_enum<CrossoverBinCR>(m, "CrossoverBinCR", {{"ADAPTED", CrossoverBinCR::ADAPTED}, {"RAMP", CrossoverBinCR::RAMP}});
     bind_enum<EigenSubset>(m, "EigenSubset", {{"ALL", EigenSubset::ALL}, {"BEST", EigenSubset::BEST}, {"NEAREST_BEST", EigenSubset::NEAREST_BEST}});
     bind_enum<BoundCorrectionType>(m, "BoundCorrectionType", {{"SATURATE", BoundCorrectionType::SATURATE}, {"NONE", BoundCorrectionType::NONE}, {"UNIF_RESAMPLE", BoundCorrectionType::UNIF_RESAMPLE}, {"COTN", BoundCorrectionType::COTN}, {"TOROIDAL", BoundCorrectionType::TOROIDAL}, {"MIRROR", BoundCorrectionType::MIRROR}, {"HVB", BoundCorrectionType::HVB}, {"EXPC_TARGET", BoundCorrectionType::EXPC_TARGET}, {"EXPC_CENTER", BoundCorrectionType::EXPC_CENTER}, {"EXPS", BoundCorrectionType::EXPS}});
@@ -153,7 +155,9 @@ NB_MODULE(_core, m)
     bind_enum<AdaptationCR>(m, "AdaptationCR", {{"NONE", AdaptationCR::NONE}, {"SHADE", AdaptationCR::SHADE}, {"LSHADE", AdaptationCR::LSHADE}, {"JDE", AdaptationCR::JDE}});
     bind_enum<ShadeFRedraw>(m, "ShadeFRedraw", {{"NEW_SLOT", ShadeFRedraw::NEW_SLOT}, {"SAME_SLOT", ShadeFRedraw::SAME_SLOT}});
     bind_enum<MemoryWeights>(m, "MemoryWeights", {{"IMPROVEMENT", MemoryWeights::IMPROVEMENT}, {"DISTANCE", MemoryWeights::DISTANCE}, {"EQUAL", MemoryWeights::EQUAL}});
-    bind_enum<MemoryTerminalCR>(m, "MemoryTerminalCR", {{"STICKY", MemoryTerminalCR::STICKY}, {"NUMERIC", MemoryTerminalCR::NUMERIC}});
+    bind_enum<MemoryTerminalCR>(m, "MemoryTerminalCR", {{"STICKY", MemoryTerminalCR::STICKY}, {"NUMERIC", MemoryTerminalCR::NUMERIC}, {"RESET", MemoryTerminalCR::RESET}});
+    bind_enum<MemoryNoSuccess>(m, "MemoryNoSuccess", {{"KEEP", MemoryNoSuccess::KEEP}, {"RESET", MemoryNoSuccess::RESET}});
+    bind_enum<MemoryFRecord>(m, "MemoryFRecord", {{"SAMPLED", MemoryFRecord::SAMPLED}, {"LAST", MemoryFRecord::LAST}});
     bind_enum<MemoryFixedSlot>(m, "MemoryFixedSlot", {{"NONE", MemoryFixedSlot::NONE}, {"LAST", MemoryFixedSlot::LAST}, {"EXTRA", MemoryFixedSlot::EXTRA}});
     bind_enum<MemoryCRRecord>(m, "MemoryCRRecord", {{"SAMPLED", MemoryCRRecord::SAMPLED}, {"ACTUAL", MemoryCRRecord::ACTUAL}});
     bind_enum<PopulationReduction>(m, "PopulationReduction", {{"NONE", PopulationReduction::NONE}, {"LINEAR", PopulationReduction::LINEAR}, {"NONLINEAR", PopulationReduction::NONLINEAR}});
@@ -174,7 +178,10 @@ NB_MODULE(_core, m)
         .def_rw("donor_selection", &Modules::donor_selection)
         .def_rw("donor_selection_roles", &Modules::donor_selection_roles)
         .def_rw("mutation_use_weighted_F", &Modules::mutation_use_weighted_F)
+        .def_rw("mutation_reference_scale", &Modules::mutation_reference_scale)
+        .def_rw("mutation_ordered_donors", &Modules::mutation_ordered_donors)
         .def_rw("use_archive", &Modules::use_archive)
+        .def_rw("archive_selection", &Modules::archive_selection)
         .def_rw("archive_content", &Modules::archive_content)
         .def_rw("crossover", &Modules::crossover)
         .def_rw("crossover_bin_CR", &Modules::crossover_bin_CR)
@@ -189,6 +196,8 @@ NB_MODULE(_core, m)
         .def_rw("memory_fixed_slot", &Modules::memory_fixed_slot)
         .def_rw("memory_CR_record", &Modules::memory_CR_record)
         .def_rw("memory_terminal_CR", &Modules::memory_terminal_CR)
+        .def_rw("memory_no_success", &Modules::memory_no_success)
+        .def_rw("memory_F_record", &Modules::memory_F_record)
         .def_rw("CR_sorting", &Modules::CR_sorting)
         .def_rw("use_jso_caps", &Modules::use_jso_caps)
         .def_rw("use_ilshade_caps", &Modules::use_ilshade_caps)
@@ -223,6 +232,7 @@ NB_MODULE(_core, m)
         .def_rw("pbest_rate", &Settings::pbest_rate)
         .def_rw("pbest_rate_max", &Settings::pbest_rate_max)
         .def_rw("pbest_rate_end", &Settings::pbest_rate_end)
+        .def_rw("pbest_exclude_until", &Settings::pbest_exclude_until)
         .def_rw("pbest_rate_sr", &Settings::pbest_rate_sr)
         .def_rw("pbest_rate_decay", &Settings::pbest_rate_decay)
         .def_rw("rank_pressure", &Settings::rank_pressure)
@@ -346,6 +356,10 @@ NB_MODULE(_core, m)
                      "CR used by each individual in the current generation (after sample_parameters).")
         .def_prop_ro("CR_actual", [](const DE &de) { return de.p.CR_actual; },
                      "Fraction of coordinates each trial of this generation took from its donor.")
+        .def_prop_ro("archive_prob", [](const DE &de) { return de.p.archive_prob; },
+                     "NL-SHADE-RSP's probability of drawing x~_r2 from the archive (archive_selection = ADAPTIVE).")
+        .def_prop_ro("archive_used", [](const DE &de) { return std::vector<int>(de.p.archive_used.begin(), de.p.archive_used.end()); },
+                     "Per trial of the last generation: x~_r2 from the archive (1), the population (0), or not by the adaptive rule (-1).")
         .def_prop_ro("crossover_was_exp", [](const DE &de) { return de.p.crossover_was_exp; },
                      "Whether this generation's crossover was exponential (crossover = BIN_EXP draws it).")
         .def_prop_ro("crossover_was_eigen", [](const DE &de) { return de.p.crossover_was_eigen; },

@@ -79,11 +79,46 @@ the population is large enough, as in the original codes. With an archive and a
 ranked $r_2$, $\tilde{x}_{r_2}$ comes from the archive with probability
 $|A| / (|A| + \lambda)$ and otherwise from the population by rank (LSHADE-RSP).
 
+### Adaptive archive probability (`archive_selection="ADAPTIVE"`, NL-SHADE-RSP)
+
+By default the archive member $\tilde{x}_{r_2}$ is drawn from $P \cup A$, so the
+archive's share follows its size. With `archive_selection="ADAPTIVE"` it is taken
+from the archive with probability $p_A$ and otherwise from the population (as
+$x_{r_2}$, uniformly or by rank). $p_A$ starts at 0.5. After every generation it
+compares the mean relative improvement $(f_i - f(u_i))/|f_i|$ of the selected
+trials that used an archive member with that of the others:
+$p_A = \bar g_A / (\bar g_A + \bar g_P)$, kept within $[0.1, 0.9]$ (0.5 when no
+archive trial improved), with the averaging of the authors' code (see the
+specification). The current value is `archive_prob`.
+
+### Ordered donors (`mutation_ordered_donors`)
+
+The '-to-X' member and the first difference pair are drawn as usual and then
+sorted by fitness: the best of the three becomes the '-to-X' member, the median
+$x_{r_1}$ and the worst $x_{r_2}$. The difference vector then always points from a
+worse to a better point. With `mutation_reference="PBEST"` this is
+DE/current-to-ord_pbest/1 (EBSHADE, mLSHADE-RL), with `"RAND"` current-to-ord_best
+(three random members). All three come from the population, so the first
+difference does not use the archive.
+
 ### Weighted F (`mutation_use_weighted_F`, jSO)
 
 Only the reference term uses $F^{\text{ref}}_i = w(t) F_i$, with $w = 0.7$ while
 $t < 0.2$, $0.8$ while $t < 0.4$, and $1.2$ afterwards. Without it,
 $F^{\text{ref}}_i = F_i$.
+
+### Scale of the reference term (`mutation_reference_scale`)
+
+Instead of $F$, the '-to-X' term can be scaled by a uniform random $K \sim U(0, 1)$:
+one per individual (`UNIFORM`, CoDE and MPEDE) or one per coordinate
+(`UNIFORM_PER_COORDINATE`, EPSDE). DE/current-to-rand/1 is
+
+```python
+modde.ModularDE(problem, mutation_base="TARGET", mutation_reference="RAND",
+                mutation_reference_scale="UNIFORM", crossover="NONE")
+```
+
+that is, $u_i = x_i + K_i (x_r - x_i) + F_i (x_{r_1} - x_{r_2})$ without crossover.
 
 ## Example
 

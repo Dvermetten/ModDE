@@ -46,6 +46,21 @@
   `IMPROVEMENT`, MPEDE's `REWARD`, or `NONE`). Arms have their own F/CR control
   and memory, or share the run's (`ensemble_shared_FCR`). See
   [Operator ensemble](modules/ensemble.md).
+- DE/current-to-rand/1: `crossover="NONE"` uses the donor as the trial, and
+  `mutation_reference_scale` scales the '-to-X' term by a uniform random K per
+  individual (`UNIFORM`, as in CoDE and MPEDE) or per coordinate
+  (`UNIFORM_PER_COORDINATE`, as in EPSDE) instead of F.
+- `mutation_ordered_donors`: the '-to-X' member and the first difference pair
+  are sorted by fitness, so the difference points from worse to better
+  (current-to-ord_pbest, as in EBSHADE and mLSHADE-RL).
+- `archive_selection="ADAPTIVE"`: NL-SHADE-RSP's adaptive probability of taking
+  x_r2 from the archive (`archive_prob`), which follows the improvements of
+  trials with and without an archive member.
+- `pbest_exclude_until`: how long `pbest_exclude_target` applies (jSO: half the
+  budget; NL-SHADE-RSP: the whole run).
+- NL-SHADE-RSP's memory rules: `memory_terminal_CR="RESET"`,
+  `memory_no_success="RESET"` and `memory_F_record="LAST"` (the latter
+  reproduces a quirk of the authors' code).
 
 **New presets**
 
@@ -57,6 +72,8 @@
 - `LSHADE-RSP` (from the authors' CEC 2018 code, which it reproduces) and `L-SRTDE-like` (L-SRTDE's
   adaptive components on a single population with one-to-one selection; an
   approximation).
+- `NL-SHADE-RSP` (CEC 2021 winner), from the authors' code, which it reproduces
+  (see [Validation](validation.md)).
 - `JADE-like` and `jSO-like` are superseded by `JADE` and `jSO` and kept for
   compatibility.
 

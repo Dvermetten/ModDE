@@ -68,6 +68,10 @@ Then:
    - `L_F = Σ w·S_F² / Σ w·S_F` (**weighted Lehmer mean**, KI-20; for both SHADE and SHADE_MODIFIED);
    - `L_CR`: `SHADE`: `Σ w·S_CR` (weighted arithmetic mean); `LSHADE`: terminal if `max(S_CR) = 0`
      (see 5.), otherwise `Σ w·S_CR² / Σ w·S_CR` (Lehmer mean). This is L-SHADE's rule (D-D10).
+   - **Recorded F** (`memory_F_record`, Phase 6, M6.6): `SAMPLED` (default) uses each success's
+     own `F̃_j`. `LAST` reproduces the NL-SHADE-RSP code (KI-54 (5)): every success records the
+     same value, the *untruncated* F drawn last in the generation (the last individual's draw
+     before `min(·, 1)`), so `L_F` is that value (0.5 if it is at most `1e-6`, the code's guard).
 4. **Smoothing** with `c = memory_learning_rate ∈ (0, 1]` (default 1, i.e. replace):
    `M_F[k] ← (1−c)·M_F[k] + c·L_F`, and likewise for `M_CR[k]`. JADE: `c = 0.1` with `H = 1`;
    jSO and iL-SHADE: `c = 0.5` (`(L + old)/2` in their code).
@@ -78,11 +82,16 @@ Then:
    - `NUMERIC` (the codes of L-SHADE, iL-SHADE and jSO, KI-48, KI-50): the terminal value is the
      number `L_CR = −1`, which is smoothed like any other value (with `c = 0.5` the slot becomes
      `(old − 1)/2`). A negative slot samples `CR̃ = 0`; the next update can make it positive again.
+   - `RESET` (NL-SHADE-RSP code, M6.6): no terminal value. `L_CR = Σ w·S_CR² / Σ w·S_CR` if
+     `Σ w·S_CR > 1e-6`, else 0.5 (the code's `MeanWL_general`).
 6. `k ← (k + 1) mod H`. With `memory_fixed_slot = LAST` the index still cycles over all `H` slots, so
    the last slot is written but never read (as in the iL-SHADE and jSO code); with `EXTRA` it
    cycles over the `H` real slots (LSHADE-RSP code).
 
-If `S = ∅`, the memories and `k` are unchanged. A memory exists only if its parameter uses a SHADE-family method, but `k` advances whenever either memory is updated.
+If `S = ∅`, the memories and `k` are unchanged (`memory_no_success = KEEP`, default). With
+`memory_no_success = RESET` (NL-SHADE-RSP code, M6.6) the slot `k` is set to `M_F[k] = M_CR[k] =
+0.5` without advancing `k`. With an ensemble whose arms have their own memories, an arm without
+successes applies the rule to its own memory. A memory exists only if its parameter uses a SHADE-family method, but `k` advances whenever either memory is updated.
 
 ## 3. jDE (KI-2, KI-22)
 **Step 0:** independently per individual:

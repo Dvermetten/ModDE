@@ -281,7 +281,7 @@ def test_every_module_is_an_arm_or_a_run_setting(p):
     """Guards the C++ lists of arm and run settings (settings.cpp) against new modules."""
     value = p.options[1] if p.kind == "categorical" else not p.default
     kw = dict(dim=3, lb=-5, ub=5, budget=1000, ensemble=[{p.name: value}, {}])
-    arm_level = p.category in ARM_CATEGORIES or p.name == "use_archive"
+    arm_level = p.category in ARM_CATEGORIES or p.name in ("use_archive", "archive_selection")
     if arm_level:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")

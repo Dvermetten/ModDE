@@ -1,6 +1,7 @@
 // Mutation: dev/spec/mutation.md.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "modde/operators.hpp"
@@ -14,7 +15,11 @@ namespace modde
         const Matrix &X = p.pop.X;
         const Index n = p.lambda;
         const auto n_comps = static_cast<Index>(m.mutation_n_comps);
-        const bool archive_term = m.use_archive && n_comps >= 1;
+        // Ordered donors (mLSHADE-RL code): the reference and the first pair are sorted by fitness;
+        // all three come from the population, so the archive is not used
+        const bool ordered = m.mutation_ordered_donors && m.mutation_reference != MutationReference::NONE && n_comps >= 1;
+        const bool archive_term = m.use_archive && n_comps >= 1 && !ordered;
+        const bool adaptive_archive = archive_term && m.archive_selection == ArchiveSelection::ADAPTIVE;
         const Index n_draw = static_cast<Index>(s.n_parents_needed()) - (archive_term ? 1 : 0);
 
         const Index best = p.pop.best();
@@ -46,7 +51,8 @@ namespace modde
                 k_pool = std::min<Index>(n, std::max<Index>(2, static_cast<Index>(p_sr * static_cast<Float>(n))));
             }
         }
-        const bool exclude_target = m.pbest_exclude_target && t < 0.5; // iL-SHADE / jSO
+        // iL-SHADE / jSO: the first half of the budget; NL-SHADE-RSP: the whole run
+        const bool exclude_target = m.pbest_exclude_target && t < *s.pbest_exclude_until;
 
         // Rank-based donor selection (spec/mutation.md §4): its own drawing path, so that the
         // uniform path below keeps its random stream. Rank 0 = best; weights n - k (LINEAR_RANK,
@@ -94,7 +100,18 @@ namespace modde
         {
             p.V.resize(p.d, n);
             p.last_parents.assign(static_cast<size_t>(n), {});
+            p.archive_used.assign(static_cast<size_t>(n), -1);
         }
+        if (adaptive_archive)
+            p.adaptive_archive = true;
+        // The archive member of NL-SHADE-RSP (ADAPTIVE): from A with probability p_A (if A is not
+        // empty), else from the population (uniformly or by rank, as x_r2). Records the choice.
+        auto adaptive_member = [&](Index i) -> bool
+        {
+            const bool from_archive = p.rng.uniform() < p.archive_prob && p.archive.size() > 0;
+            p.archive_used[static_cast<size_t>(i)] = from_archive ? 1 : 0;
+            return from_archive;
+        };
         for (Index i = 0; i < n; ++i)
         {
             if (!scope.includes(p, i))
@@ -114,6 +131,44 @@ namespace modde
                 parents = p.rng.sample_distinct(n, n_draw, {i});
             size_t pos = 0;
             const Float Fi = p.F_used(i);
+            // The '-to-X' term: F (weighted, jSO) or a uniform K (CoDE / MPEDE: one per individual,
+            // EPSDE: one per coordinate)
+            auto add_reference = [&](Index ref)
+            {
+                switch (m.mutation_reference_scale)
+                {
+                case ReferenceScale::F:
+                {
+                    auto v = p.V.col(i);
+                    v += (w * Fi) * (X.col(ref) - X.col(i));
+                    break;
+                }
+                case ReferenceScale::UNIFORM:
+                {
+                    auto v = p.V.col(i);
+                    v += p.rng.uniform() * (X.col(ref) - X.col(i));
+                    break;
+                }
+                case ReferenceScale::UNIFORM_PER_COORDINATE:
+                {
+                    auto v = p.V.col(i);
+                    for (Index j = 0; j < p.d; ++j)
+                        v(j) += p.rng.uniform() * (X(j, ref) - X(j, i));
+                    break;
+                }
+                }
+            };
+            // Ordered donors: best of (r1, r2, reference) -> reference, median -> r1, worst -> r2
+            // (stable on ties, in the order r1, r2, reference)
+            auto order3 = [&](Index &ref, Index &r1, Index &r2)
+            {
+                std::array<Index, 3> t3{r1, r2, ref};
+                std::stable_sort(t3.begin(), t3.end(), [&](Index a, Index b) { return p.pop.f(a) < p.pop.f(b); });
+                ref = t3[0];
+                r1 = t3[1];
+                r2 = t3[2];
+            };
+            Index ref = -1;
 
             auto v = p.V.col(i); // written in place, no temporaries
             switch (m.mutation_base)
@@ -131,7 +186,7 @@ namespace modde
 
             if (m.mutation_reference != MutationReference::NONE)
             {
-                Index ref = best;
+                ref = best;
                 switch (m.mutation_reference)
                 {
                 case MutationReference::RAND:
@@ -158,7 +213,8 @@ namespace modde
                 case MutationReference::NONE:
                     break;
                 }
-                v += (w * Fi) * (X.col(ref) - X.col(i));
+                if (!ordered)
+                    add_reference(ref);
                 // ranked path: the difference vectors also avoid the reference if there is room
                 // (LSHADE-RSP, L-SRTDE code: r1, r2 != pbest)
                 if (ranked && !is_excluded(ref) && n - static_cast<Index>(excluded.size()) - 1 >= 2 * n_comps)
@@ -171,7 +227,14 @@ namespace modde
                 if (c == 0 && archive_term)
                 {
                     const Index a = p.archive.size();
-                    if (rank_r2)
+                    if (adaptive_archive)
+                    {
+                        if (adaptive_member(i))
+                            v += Fi * (X.col(r1) - p.archive.members[static_cast<size_t>(p.rng.randint(a))]);
+                        else
+                            v += Fi * (X.col(r1) - X.col(draw(rank_r2)));
+                    }
+                    else if (rank_r2)
                     {
                         // LSHADE-RSP code: the archive with probability |A| / (|A| + λ), else by rank
                         if (p.rng.uniform() * static_cast<Float>(a + n) < static_cast<Float>(a))
@@ -196,7 +259,15 @@ namespace modde
                     }
                 }
                 else
-                    v += Fi * (X.col(r1) - X.col(draw(rank_r2)));
+                {
+                    Index r1o = r1, r2 = draw(rank_r2);
+                    if (c == 0 && ordered)
+                    {
+                        order3(ref, r1o, r2);
+                        add_reference(ref);
+                    }
+                    v += Fi * (X.col(r1o) - X.col(r2));
+                }
             }
             if (ranked)
             {
@@ -206,8 +277,22 @@ namespace modde
 
             for (Index c = 0; c < n_comps; ++c) // KI-1: every term has its own pair
             {
-                const Index r1 = parents[pos++];
-                if (c == 0 && archive_term)
+                Index r1 = parents[pos++];
+                if (c == 0 && adaptive_archive)
+                {
+                    if (adaptive_member(i))
+                        v += Fi * (X.col(r1) - p.archive.members[static_cast<size_t>(p.rng.randint(p.archive.size()))]);
+                    else
+                    {
+                        Index r; // uniformly from the population, != i and the parents
+                        do
+                            r = p.rng.randint(n);
+                        while (r == i || std::find(parents.begin(), parents.end(), r) != parents.end());
+                        v += Fi * (X.col(r1) - X.col(r));
+                        parents.push_back(r); // recorded (after the members still to be used)
+                    }
+                }
+                else if (c == 0 && archive_term)
                 {
                     // x~_r2 uniformly from P u A; population draws must differ from i and the parents (KI-27)
                     const Index total = n + p.archive.size();
@@ -227,7 +312,12 @@ namespace modde
                 }
                 else
                 {
-                    const Index r2 = parents[pos++];
+                    Index r2 = parents[pos++];
+                    if (c == 0 && ordered)
+                    {
+                        order3(ref, r1, r2);
+                        add_reference(ref);
+                    }
                     v += Fi * (X.col(r1) - X.col(r2));
                 }
             }

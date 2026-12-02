@@ -15,6 +15,11 @@ Before the individuals are crossed, in this order:
 Both decisions are per generation, not per individual, as in the authors' codes (LSHADE-cnEpSin:
 `if rand < pb` once per generation; NL-SHADE-RSP: `CrossExponential` once per generation, KI-54).
 
+**`crossover = NONE`** (Phase 6, M6.6; the current-to-rand/1 strategy in the CoDE, MPEDE and EPSDE
+code): the trial is the donor, `u_i = v_i`; nothing is drawn (also not the eigenbasis decision;
+`eigenvalue_crossover` has no effect, resolution warns) and the actual CR is 1. `CR̃_i` is still
+sampled and recorded if a CR control is set (resolution warns that it does not affect the trials).
+
 ## 1. Binomial (`BIN`)
 For each `i`: draw `j_rand ~ U{1…d}`. For each coordinate `j`, draw `ρ_ij ~ U(0,1)`, and set
 

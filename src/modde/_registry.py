@@ -116,6 +116,10 @@ REF = {
     "qin2009": "Qin, Huang & Suganthan, Differential evolution algorithm with strategy adaptation for global numerical optimization (SaDE), IEEE TEC 13(2), 2009.",
     "wu2016": "Wu, Mallipeddi, Suganthan, Wang & Chen, Differential evolution with multi-population based ensemble of mutation strategies (MPEDE), Information Sciences 329, 2016.",
     "sallam2020": "Sallam, Elsayed, Chakrabortty & Ryan, Improved multi-operator differential evolution algorithm for solving unconstrained problems (IMODE), IEEE CEC 2020.",
+    "wang2011": "Wang, Cai & Zhang, Differential evolution with composite trial vector generation strategies and control parameters (CoDE), IEEE TEC 15(1), 2011.",
+    "mallipeddi2011": "Mallipeddi, Suganthan, Pan & Tasgetiren, Differential evolution algorithm with ensemble of parameters and mutation strategies (EPSDE), Applied Soft Computing 11(2), 2011.",
+    "mohamed2019": "Mohamed, Hadi & Jambi, Novel mutation strategy for enhancing SHADE and LSHADE algorithms for global numerical optimization (EBSHADE), Swarm and Evolutionary Computation, 2019.",
+    "chauhan2024": "Chauhan, Shivani & Suganthan, Multi-operator ensemble LSHADE with restart and local search mechanisms for single-objective optimization (mLSHADE-RL), arXiv:2409.15994, 2024.",
     "vermetten2023": "Vermetten, Caraffini, Kononova & Baeck, Modular differential evolution, GECCO 2023.",
     # Bound correction (as cited / attributed in vermetten2023 and kononova2022)
     "biedrzycki2019": "Biedrzycki, Arabas & Jagodzinski, Bound constraints handling in differential evolution: an experimental study, Swarm and Evolutionary Computation 50, 2019.",
@@ -257,6 +261,11 @@ PARAMS: tuple[Param, ...] = (
           "During the first half of the budget, the p-best individual differs from the target (iL-SHADE, jSO).",
           default=False, group="modules", active_when=(Condition("mutation_reference", ("PBEST",)),),
           references=("brest2016", "brest2017")),
+    Param("pbest_exclude_until", "mutation", "float",
+          "pbest_exclude_target: the fraction of the budget during which the p-best individual differs from "
+          "the target (iL-SHADE, jSO: 0.5; NL-SHADE-RSP: 1, the whole run).",
+          default=0.5, valid=(0.0, 1.0), tune=(0.0, 1.0), group="module_params",
+          active_when=(Condition("pbest_exclude_target", (True,)),), references=("brest2017", "stanovov2021")),
     Param("pbest_rate_max", "mutation", "float", "Upper bound of the per-individual random p.",
           default=0.2, valid=(0.0, 1.0), tune=(0.05, 0.5), group="module_params",
           active_when=(Condition("pbest_sampling", ("RANDOM",)),), references=("tanabe2013",)),
@@ -279,6 +288,20 @@ PARAMS: tuple[Param, ...] = (
     Param("mutation_use_weighted_F", "mutation", "bool",
           "jSO weighted F on the '-to-X' term only: 0.7F / 0.8F / 1.2F by budget progress (KI-24).",
           default=False, group="modules", references=("brest2017",)),
+    Param("mutation_reference_scale", "mutation", "categorical",
+          "Scale of the '-to-X' term: F, or K ~ U(0, 1) drawn per individual (UNIFORM: CoDE, MPEDE) or per "
+          "coordinate (UNIFORM_PER_COORDINATE: EPSDE). With mutation_base = TARGET, mutation_reference = RAND "
+          "and crossover = NONE this is DE/current-to-rand/1.",
+          options=("F", "UNIFORM", "UNIFORM_PER_COORDINATE"), group="modules",
+          active_when=(Condition("mutation_reference", ("RAND", "BEST", "PBEST")),),
+          references=("wang2011", "wu2016", "mallipeddi2011")),
+    Param("mutation_ordered_donors", "mutation", "bool",
+          "Sort the '-to-X' member and the first difference pair by fitness: the best becomes the '-to-X' member, "
+          "then x_r1 (median) and x_r2 (worst), so the difference points to better regions "
+          "(current-to-ord_pbest: EBSHADE, mLSHADE-RL code). All three come from the population.",
+          default=False, group="modules",
+          active_when=(Condition("mutation_reference", ("RAND", "BEST", "PBEST")),),
+          references=("mohamed2019", "chauhan2024")),
     Param("use_archive", "archive", "bool",
           "External archive (of replaced parents by default, see archive_content); the second vector of the first difference term is drawn from P ∪ A (KI-27).",
           default=False, group="modules", references=("zhang2009",)),
@@ -287,6 +310,12 @@ PARAMS: tuple[Param, ...] = (
           "TRIALS (Tanabe's L-SHADE code, which produced the published CEC2014 results; KI-48, D-D15).",
           options=("PARENTS", "TRIALS"), group="modules",
           active_when=(Condition("use_archive", (True,)),), references=("zhang2009", "tanabe2014")),
+    Param("archive_selection", "archive", "categorical",
+          "How x~_r2 of the first difference vector is drawn: uniformly from P ∪ A (UNION), or from A with "
+          "NL-SHADE-RSP's ADAPTIVE probability p_A (else from the population, as x_r2), where p_A follows the "
+          "relative improvements of trials with and without an archive member, within [0.1, 0.9].",
+          options=("UNION", "ADAPTIVE"), group="modules",
+          active_when=(Condition("use_archive", (True,)),), references=("stanovov2021",)),
     Param("archive_rate", "archive", "float", "Archive capacity = round(rate · current λ) (D-D4).",
           default=1.0, valid=(0.0, None), tune=(0.5, 3.0), group="module_params",
           active_when=(Condition("use_archive", (True,)),), replaces="archive_size (was overwritten, KI-30)",
@@ -295,8 +324,9 @@ PARAMS: tuple[Param, ...] = (
     # ---- crossover ----------------------------------------------------------
     Param("crossover", "crossover", "categorical",
           "Crossover operator. BIN_EXP: exponential with probability crossover_exp_prob, else binomial, drawn "
-          "once per generation for the whole population (NL-SHADE-RSP).",
-          options=("BIN", "EXP", "BIN_EXP"), group="modules", references=("storn1997",)),
+          "once per generation for the whole population (NL-SHADE-RSP). NONE: the trial is the donor "
+          "(current-to-rand/1 in CoDE, MPEDE and EPSDE).",
+          options=("BIN", "EXP", "BIN_EXP", "NONE"), group="modules", references=("storn1997", "wang2011")),
     Param("crossover_exp_prob", "crossover", "float",
           "BIN_EXP: probability that a generation uses exponential crossover.",
           default=0.5, valid=(0.0, 1.0), tune=(0.0, 1.0), group="module_params",
@@ -360,7 +390,8 @@ PARAMS: tuple[Param, ...] = (
           options=("NONE", "SHADE", "LSHADE", "JDE"), group="modules",
           references=("tanabe2013", "tanabe2014", "brest2006")),
     Param("memory_size", "adaptation", "int", "Number of SHADE memory slots H (D-D4).",
-          default=6, valid=(1, None), tune=(1, 100), log=True, group="module_params",
+          default=6, valid=(1, None), tune=lambda d: (1, max(100, 20 * d)), log=True,
+          tune_doc="[1, max(100, 20d)] (NL-SHADE-RSP: 20d)", group="module_params",
           active_when=(Condition("adaptation_method_F", _ADAPT_SHADE_F),
                        Condition("adaptation_method_CR", _ADAPT_SHADE_CR)),
           replaces="memory_size (default was 100)", references=("tanabe2013", "tanabe2014")),
@@ -403,10 +434,23 @@ PARAMS: tuple[Param, ...] = (
           active_when=(Condition("adaptation_method_CR", _ADAPT_SHADE_CR),), references=("stanovov2024",)),
     Param("memory_terminal_CR", "adaptation", "categorical",
           "L-SHADE's terminal CR value: STICKY (the paper; a terminal slot stays terminal) or NUMERIC "
-          "(the codes of L-SHADE, iL-SHADE and jSO: the value −1, smoothed and overwritten like any other).",
-          options=("STICKY", "NUMERIC"), group="modules",
+          "(the codes of L-SHADE, iL-SHADE and jSO: the value −1, smoothed and overwritten like any other), "
+          "or RESET (NL-SHADE-RSP code: no terminal value; a record whose weighted CR sum is at most 1e-6 gives 0.5).",
+          options=("STICKY", "NUMERIC", "RESET"), group="modules",
           active_when=(Condition("adaptation_method_CR", ("LSHADE",)),),
-          references=("tanabe2014", "brest2016", "brest2017")),
+          references=("tanabe2014", "brest2016", "brest2017", "stanovov2021")),
+    Param("memory_no_success", "adaptation", "categorical",
+          "Memory update in a generation without successful trials: KEEP the slot, or RESET it to F = CR = 0.5 "
+          "without advancing (NL-SHADE-RSP code).",
+          options=("KEEP", "RESET"), group="modules",
+          active_when=(Condition("adaptation_method_F", _ADAPT_SHADE_F),
+                       Condition("adaptation_method_CR", _ADAPT_SHADE_CR)),
+          references=("stanovov2021",)),
+    Param("memory_F_record", "adaptation", "categorical",
+          "F value a successful trial contributes to the memory: its SAMPLED F, or for every success the "
+          "untruncated F drawn LAST in the generation (the NL-SHADE-RSP code, KI-54).",
+          options=("SAMPLED", "LAST"), group="modules",
+          active_when=(Condition("adaptation_method_F", ("SHADE",)),), references=("stanovov2021",)),
     Param("CR_sorting", "adaptation", "bool",
           "Crossover-rate sorting: the CRs drawn in a generation are sorted and assigned by fitness rank, the "
           "smallest to the best individual (NL-SHADE-RSP, NL-SHADE-LBC).",
@@ -678,6 +722,32 @@ PRESETS: Mapping[str, Preset] = {
                      "|A|/(|A| + λ)), 5 memory slots plus an extra slot fixed at 0.9, a terminal CR slot that "
                      "stays terminal, otherwise as jSO. Differences: in the code x_r1 and x_r2 may equal the "
                      "target, and the archive capacity shrinks as A·(λ0 − λmin)·(1 − t) instead of A·λ."),
+        Preset("NL-SHADE-RSP", "Non-linear population reduction, rank-based x_r2, adaptive archive probability "
+               "and a binomial/exponential crossover mix (CEC 2021 winner).",
+               lambda d: {"lambda0": 30 * d, "population_reduction": "NONLINEAR", "lambda_min": 4,
+                          "mutation_base": "TARGET", "mutation_reference": "PBEST",
+                          "pbest_sampling": "LINEAR", "pbest_rate": 0.2, "pbest_rate_end": 0.4,
+                          "pbest_exclude_target": True, "pbest_exclude_until": 1.0,
+                          "donor_selection": "EXP_RANK", "donor_selection_roles": "R2", "rank_pressure": 1.0,
+                          "use_archive": True, "archive_rate": 2.1, "archive_selection": "ADAPTIVE",
+                          "crossover": "BIN_EXP", "crossover_exp_prob": 0.5, "crossover_bin_CR": "RAMP",
+                          "crossover_exp_wrap": False,
+                          "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
+                          "memory_size": 20 * d, "F0": 0.2, "CR0": 0.2, "shade_F_redraw": "SAME_SLOT",
+                          "memory_terminal_CR": "RESET", "memory_no_success": "RESET", "memory_F_record": "LAST",
+                          "CR_sorting": True, "bound_correction": "UNIF_RESAMPLE"},
+               references=("stanovov2021",),
+               notes="From the authors' CEC 2021 code: λ0 = 30d shrinking non-linearly to 4, p from 0.2 to 0.4, "
+                     "p-best != target throughout, x_r2 by exponential rank (pressure 1) or from the archive "
+                     "(capacity 2.1·λ) with the adaptive probability p_A, binomial or exponential crossover once "
+                     "per generation (binomial CR 0 until half the budget, then 2t − 1; exponential without "
+                     "wrapping), sorted CRs, 20d memory slots starting at 0.2, weighted Lehmer means for F and "
+                     "CR, a slot set to 0.5 in a generation without successes, the code's recorded F (the last F "
+                     "drawn, for every success, KI-54), uniform resampling of violated coordinates. Differences: "
+                     "in the code x_r1 may equal the target; the p-best pool is ⌊p·λ⌋ (modde: round), the "
+                     "archive shrinks by dropping its last members (modde: random members), p_A divides by "
+                     "f_parent (modde: |f_parent|, equal for f > 0), and the binomial CR ramp is recomputed "
+                     "before each trial (modde: once per generation)."),
         Preset("L-SRTDE-like", "Success-rate based F and p with exponential rank selection (single population).",
                lambda d: {"lambda0": 20 * d, "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",

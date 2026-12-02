@@ -94,7 +94,9 @@ The `LSHADE-RSP` preset was checked against the authors' CEC 2018 code, run
 here (the published files of that paper were made with a different version of
 the code, which the package's own code does not reproduce). It agrees on the
 final results, and 13 (d = 10) and 22 (d = 30) of 392 checkpoints differ, the
-same level as `L-SHADE`. The approximate `L-SRTDE-like` preset is much slower
+same level as `L-SHADE`. The `NL-SHADE-RSP` preset was checked the same way
+against the authors' CEC 2021 code, run on CEC2017: all final results agree, and
+3 (d = 10) and 0 (d = 30) of 406 checkpoints differ. The approximate `L-SRTDE-like` preset is much slower
 than the published L-SRTDE runs: L-SRTDE's own population scheme, which modde
 does not have, carries much of its performance.
 

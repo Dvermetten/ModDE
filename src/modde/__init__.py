@@ -16,7 +16,8 @@ from importlib import metadata as _metadata
 from . import _core
 from ._core import (AdaptationCR, AdaptationF, ArchiveContent, BaseSampler, BoundCorrectionType,
                     CrossoverType, CrossoverBinCR, EigenSubset, EnsembleAssignment, EnsembleCredit, DonorSelection, DonorSelectionRoles, MemoryCRRecord,
-                    MemoryFixedSlot, MemoryTerminalCR, MemoryWeights,
+                    MemoryFixedSlot, MemoryTerminalCR, MemoryWeights, MemoryNoSuccess, MemoryFRecord,
+                    ReferenceScale, ArchiveSelection,
                     Modules, MutationBase, MutationReference, OppositionalInitialization,
                     PbestSampling, PopulationReduction, Provenance, Settings, ShadeFRedraw)
 from ._settings import settings_from_dict, settings_to_dict
@@ -52,7 +53,8 @@ __all__ = (
     "Settings", "Modules", "Provenance",
     "BaseSampler", "OppositionalInitialization", "MutationBase", "MutationReference",
     "PbestSampling", "ArchiveContent", "CrossoverType", "BoundCorrectionType", "AdaptationF",
-    "AdaptationCR", "ShadeFRedraw", "MemoryWeights", "MemoryTerminalCR", "PopulationReduction",
+    "AdaptationCR", "ShadeFRedraw", "MemoryWeights", "MemoryTerminalCR", "MemoryNoSuccess", "MemoryFRecord",
+    "ReferenceScale", "ArchiveSelection", "PopulationReduction",
     "CrossoverBinCR", "EigenSubset", "EnsembleAssignment", "EnsembleCredit", "DonorSelection", "DonorSelectionRoles", "MemoryFixedSlot", "MemoryCRRecord",
 )
 

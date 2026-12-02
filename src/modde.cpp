@@ -201,6 +201,7 @@ namespace modde
         if (p.restart_pending) // spec/population_size.md, restarts
         {
             p.reset_memories();
+            p.archive_prob = 0.5;
             if (p.ensemble.active())
                 p.ensemble.reset(static_cast<Index>(p.ensemble.arms.size()));
             if (p.modules.restart_keep_best && std::isfinite(p.stats.best_f))
@@ -309,12 +310,34 @@ namespace modde
             return p.ensemble.arms[a].modules.memory_CR_record == MemoryCRRecord::ACTUAL;
         };
 
+        // NL-SHADE-RSP (archive_selection = ADAPTIVE): relative improvements of the selected
+        // trials with and without an archive member (spec/selection_archive.md §4)
+        const bool adaptive = p.adaptive_archive;
+        Float gain_archive = 0, gain_population = 0, n_archive = 0, n_adaptive = 0;
+        if (adaptive)
+            for (Index i = 0; i < n; ++i)
+                n_adaptive += p.archive_used[static_cast<size_t>(i)] >= 0;
+
         for (Index i = 0; i < n; ++i)
         {
             const Float ft = p.f_trial(i);
             if (i >= p.n_trials_evaluated || !(ft <= p.pop.f(i))) // unevaluated trials never win
                 continue;
             rec.W[static_cast<size_t>(i)] = true;
+            if (adaptive && p.archive_used[static_cast<size_t>(i)] >= 0)
+            {
+                const Float fp = p.pop.f(i);
+                Float gain = (fp - ft) / std::abs(fp); // code: (f_p - f_t) / f_p, for f > 0
+                if (!std::isfinite(gain))
+                    gain = 0;
+                if (p.archive_used[static_cast<size_t>(i)] == 1)
+                {
+                    gain_archive += gain;
+                    n_archive += 1;
+                }
+                else
+                    gain_population += gain;
+            }
             if (ft < p.pop.f(i))
             {
                 rec.S.push_back(i);
@@ -337,6 +360,22 @@ namespace modde
         rec.replaced.resize(p.d, k);
         for (Index j = 0; j < k; ++j)
             rec.replaced.col(j) = replaced[static_cast<size_t>(j)];
+
+        if (adaptive)
+        {
+            // As in the code: the means divide by the number of *selected* archive trials and by
+            // the number of the other trials; p_A in [0.1, 0.9], 0.5 without archive gains.
+            if (n_archive > 0)
+            {
+                gain_archive /= n_archive;
+                gain_population = n_adaptive > n_archive ? gain_population / (n_adaptive - n_archive) : 0.0;
+                p.archive_prob = gain_archive == 0 ? 0.5
+                                                   : std::clamp(gain_archive / (gain_archive + gain_population), 0.1, 0.9);
+            }
+            else
+                p.archive_prob = 0.5;
+            p.adaptive_archive = false;
+        }
 
         // L-SRTDE: share of trials that were selected (ties included), relative to this generation's λ
         p.stats.success_rate = static_cast<Float>(std::count(rec.W.begin(), rec.W.end(), true)) /

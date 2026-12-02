@@ -53,6 +53,23 @@ def _single_options():
     out["ensemble,credit=REWARD,assignment=SHARES,window=2,own_SHADE"] = {
         "ensemble": shade, "ensemble_credit": "REWARD", "ensemble_assignment": "SHARES", "ensemble_window": 2}
     out["ensemble,credit=NONE"] = {"ensemble": arms, "ensemble_credit": "NONE"}
+    # M6.6: small operators and NL-SHADE-RSP's rules that are inactive on their own
+    to_rand = {"mutation_base": "TARGET", "mutation_reference": "RAND", "crossover": "NONE"}
+    out["current-to-rand,mutation_reference_scale=UNIFORM"] = {**to_rand, "mutation_reference_scale": "UNIFORM"}
+    out["current-to-rand,mutation_reference_scale=UNIFORM_PER_COORDINATE"] = {
+        **to_rand, "mutation_reference_scale": "UNIFORM_PER_COORDINATE"}
+    out["mutation_reference=PBEST,mutation_ordered_donors=True"] = {
+        "mutation_base": "TARGET", "mutation_reference": "PBEST", "mutation_ordered_donors": True}
+    out["use_archive=True,archive_selection=ADAPTIVE"] = {"use_archive": True, "archive_selection": "ADAPTIVE"}
+    out["donor_selection=EXP_RANK,donor_selection_roles=R2,use_archive=True,archive_selection=ADAPTIVE"] = {
+        "donor_selection": "EXP_RANK", "donor_selection_roles": "R2", "use_archive": True,
+        "archive_selection": "ADAPTIVE"}
+    out["mutation_reference=PBEST,pbest_exclude_target=True,pbest_exclude_until=1.0"] = {
+        "mutation_reference": "PBEST", "pbest_exclude_target": True, "pbest_exclude_until": 1.0}
+    nl_memory = {"adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE"}
+    out["LSHADE,memory_terminal_CR=RESET"] = {**nl_memory, "memory_terminal_CR": "RESET"}
+    out["LSHADE,memory_no_success=RESET"] = {**nl_memory, "memory_no_success": "RESET"}
+    out["LSHADE,memory_F_record=LAST"] = {**nl_memory, "memory_F_record": "LAST"}
     return out
 
 

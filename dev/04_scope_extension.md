@@ -59,6 +59,10 @@ Timing: removal in a later release, to be decided; at least one release with the
   "Unreleased" section for Phase 6.
 - Pending since Phase 0/3: enable GitHub Pages; run the wheel dry run once
   (now with macOS).
+- *Done (2026-12-02):* 1.0.0 released from `release/1.0.0` (tag `v1.0.0`): 12 wheels (Windows,
+  Linux manylinux_2_28, macOS arm64 and x86_64; CPython 3.10–3.12) and the sdist, published by
+  `.github/workflows/wheels.yml` with trusted publishing after a TestPyPI run; GitHub Pages live.
+  Phase 6 continues as 1.1.0.dev0.
 
 ---
 
@@ -179,6 +183,10 @@ the authors' code first. None of the presets depends on M6.5.
 **M6.6 Stagnation-aware selection and small operators**
 - Best-discarded-trial acceptance after k failures (BDVS / NSO); no extra evaluations.
 - Ordered donors (current-to-ord_pbest), adaptive archive probability, DE/current-to-rand/1 without crossover.
+- *Done (2026-12-02, D-F11):* `mutation_reference_scale` + `crossover = NONE` (current-to-rand/1, CoDE /
+  MPEDE / EPSDE code), `mutation_ordered_donors`, `archive_selection = ADAPTIVE`, `pbest_exclude_until`,
+  NL-SHADE-RSP's memory rules; preset `NL-SHADE-RSP` reproduces the authors' code (validation_results.md
+  §7). Deferred: BDVS/NSO (no code, papers not open), SPS.
 
 Medium priority after these: evaluating the population midpoint, diversity-driven
 population size, LSHADE-cnEpSin's sinusoidal F ensemble, EPSDE pools, a local-search

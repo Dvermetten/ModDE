@@ -33,14 +33,16 @@ namespace modde
         // Settings an arm may change: its operators. With ensemble_shared_FCR the F/CR
         // control is the run's, so only mutation and crossover.
 #define MODDE_ARM_MUTATION_VALUES(X) X(pbest_rate) X(pbest_rate_max) X(pbest_rate_end) X(pbest_rate_sr) \
-    X(pbest_rate_decay) X(rank_pressure) X(crossover_exp_prob) X(eigen_crossover_prob) X(eigen_crossover_subset_size)
+    X(pbest_rate_decay) X(pbest_exclude_until) X(rank_pressure) X(crossover_exp_prob) X(eigen_crossover_prob) X(eigen_crossover_subset_size)
 #define MODDE_ARM_FCR_VALUES(X) X(F0) X(CR0) X(memory_size) X(shade_scale_F) X(shade_scale_CR) \
     X(memory_learning_rate) X(jde_tau_F) X(jde_F_lower) X(jde_F_width) X(jde_tau_CR)
 #define MODDE_ARM_MUTATION_MODULES(X) X(mutation_base) X(mutation_reference) X(mutation_n_comps) X(pbest_sampling) \
-    X(pbest_exclude_target) X(donor_selection) X(donor_selection_roles) X(mutation_use_weighted_F) X(use_archive) \
+    X(pbest_exclude_target) X(donor_selection) X(donor_selection_roles) X(mutation_use_weighted_F) \
+    X(mutation_reference_scale) X(mutation_ordered_donors) X(use_archive) X(archive_selection) \
     X(crossover) X(crossover_bin_CR) X(crossover_exp_wrap) X(eigenvalue_crossover) X(eigen_crossover_subset)
 #define MODDE_ARM_FCR_MODULES(X) X(adaptation_method_F) X(adaptation_method_CR) X(shade_F_redraw) X(memory_weights) \
-    X(memory_fixed_slot) X(memory_CR_record) X(memory_terminal_CR) X(CR_sorting) X(use_jso_caps) X(use_ilshade_caps)
+    X(memory_fixed_slot) X(memory_CR_record) X(memory_terminal_CR) X(memory_no_success) X(memory_F_record) \
+    X(CR_sorting) X(use_jso_caps) X(use_ilshade_caps)
 #define MODDE_RUN_MODULES(X) X(base_sampler) X(oppositional_initialization) X(archive_content) X(bound_correction) \
     X(population_reduction) X(restarts) X(restart_keep_best) X(oppositional_generation) X(ensemble_shared_FCR) \
     X(ensemble_assignment) X(ensemble_credit)
@@ -190,6 +192,7 @@ namespace modde
         def(s.pbest_rate_max, "pbest_rate_max", Float{0.2});
         def(s.pbest_rate_sr, "pbest_rate_sr", Float{0.7});
         def(s.pbest_rate_decay, "pbest_rate_decay", Float{7.0});
+        def(s.pbest_exclude_until, "pbest_exclude_until", Float{0.5});
         def(s.rank_pressure, "rank_pressure", Float{3.0});
         def(s.archive_rate, "archive_rate", Float{1.0});
         def(s.crossover_exp_prob, "crossover_exp_prob", Float{0.5});
@@ -272,6 +275,7 @@ namespace modde
         check_range<Float>(s.pbest_rate_end, "pbest_rate_end", 0, 1.0);
         check_range<Float>(s.pbest_rate_sr, "pbest_rate_sr", 0, 1.0);
         check_range<Float>(s.pbest_rate_decay, "pbest_rate_decay", 0);
+        check_range<Float>(s.pbest_exclude_until, "pbest_exclude_until", 0, 1.0);
         check_range<Float>(s.rank_pressure, "rank_pressure", 0);
         check_range<Float>(s.memory_learning_rate, "memory_learning_rate", 0, 1.0);
         check_range<Float>(s.archive_rate, "archive_rate", 0);
@@ -356,9 +360,11 @@ namespace modde
         inactive("rank_pressure", rank_pressure.has_value(),
                  ranked_terms && m.donor_selection == DonorSelection::EXP_RANK);
         inactive("pbest_rate_max", pbest_rate_max.has_value(), pbest && m.pbest_sampling == PbestSampling::RANDOM);
+        inactive("pbest_exclude_until", pbest_exclude_until.has_value(), pbest && m.pbest_exclude_target);
         inactive("archive_rate", archive_rate.has_value(), m.use_archive);
         inactive("crossover_exp_prob", crossover_exp_prob.has_value(), m.crossover == CrossoverType::BIN_EXP);
-        inactive("eigen_crossover_prob", eigen_crossover_prob.has_value(), m.eigenvalue_crossover);
+        inactive("eigen_crossover_prob", eigen_crossover_prob.has_value(),
+                 m.eigenvalue_crossover && m.crossover != CrossoverType::NONE);
         inactive("eigen_crossover_subset_size", eigen_crossover_subset_size.has_value(),
                  m.eigenvalue_crossover && m.eigen_crossover_subset != EigenSubset::ALL);
         inactive("hvb_alpha", hvb_alpha.has_value(), m.bound_correction == BoundCorrectionType::HVB);
@@ -403,6 +409,21 @@ namespace modde
             s.warnings.push_back("archive_rate = 0: the archive has capacity 0 and stays empty");
         if (m.mutation_use_weighted_F && m.mutation_reference == MutationReference::NONE)
             s.warnings.push_back("mutation_use_weighted_F has no effect when mutation_reference = NONE");
+        if (m.mutation_use_weighted_F && m.mutation_reference != MutationReference::NONE &&
+            m.mutation_reference_scale != ReferenceScale::F)
+            s.warnings.push_back("mutation_use_weighted_F has no effect when mutation_reference_scale is not F");
+        // (options outside their active_when conditions are reported by the Python layer)
+        const bool ordered = m.mutation_ordered_donors && m.mutation_reference != MutationReference::NONE &&
+                             m.mutation_n_comps > 0;
+        if (m.mutation_ordered_donors && m.mutation_reference != MutationReference::NONE && m.mutation_n_comps == 0)
+            s.warnings.push_back("mutation_ordered_donors has no effect when mutation_n_comps = 0");
+        if (ordered && m.use_archive)
+            s.warnings.push_back("mutation_ordered_donors draws its three members from the population: the "
+                                 "mutation does not use the archive");
+        if (m.crossover == CrossoverType::NONE && m.eigenvalue_crossover)
+            s.warnings.push_back("eigenvalue_crossover has no effect with crossover = NONE");
+        if (m.crossover == CrossoverType::NONE && m.adaptation_method_CR != AdaptationCR::NONE)
+            s.warnings.push_back("crossover = NONE does not use CR: the CR control has no effect on the trials");
         if (s.initial_population &&
             (m.base_sampler != BaseSampler::UNIFORM ||
              m.oppositional_initialization != OppositionalInitialization::NONE || oversampling_factor.has_value()))

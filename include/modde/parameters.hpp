@@ -27,6 +27,7 @@ namespace modde
         Vector M_F;
         Vector M_CR;
         Index k = 0;
+        Float last_F = NaN; //!< untruncated F drawn last in the generation (memory_F_record = LAST)
     };
 
     //! Success record of the last selection (spec/selection_archive.md §2).
@@ -113,6 +114,12 @@ namespace modde
         Matrix opposites;                  //!< points of a pending oppositional jump, d x lambda
 
         Archive archive;
+        //! NL-SHADE-RSP's archive probability p_A (archive_selection = ADAPTIVE) and, per trial of
+        //! this generation, whether its x~_r2 came from the archive (1), the population (0) or
+        //! another rule (-1). adaptive_archive: some individual used the adaptive rule this generation.
+        Float archive_prob = 0.5;
+        std::vector<signed char> archive_used;
+        bool adaptive_archive = false;
         Memory memory;
         EnsembleState ensemble;
         SuccessRecord success;

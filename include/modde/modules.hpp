@@ -62,6 +62,23 @@ namespace modde
         BOTH
     };
 
+    //! Scale of the '-to-X' reference term: F (with the jSO weight), or K ~ U(0, 1) per
+    //! individual (CoDE, MPEDE code) or per coordinate (EPSDE code).
+    enum class ReferenceScale
+    {
+        F,
+        UNIFORM,
+        UNIFORM_PER_COORDINATE
+    };
+
+    //! Where the archive member x~_r2 comes from: uniformly from P u A (UNION), or from A with
+    //! NL-SHADE-RSP's adaptive probability p_A (ADAPTIVE, spec/selection_archive.md §4).
+    enum class ArchiveSelection
+    {
+        UNION,
+        ADAPTIVE
+    };
+
     enum class ArchiveContent
     {
         PARENTS,
@@ -74,7 +91,8 @@ namespace modde
     {
         BIN,
         EXP,
-        BIN_EXP
+        BIN_EXP,
+        NONE //!< the trial is the donor (CoDE, MPEDE, EPSDE current-to-rand code)
     };
 
     //! CR of the binomial crossover under BIN_EXP: the individual's CR, or NL-SHADE-RSP's ramp
@@ -144,7 +162,24 @@ namespace modde
     enum class MemoryTerminalCR
     {
         STICKY,
-        NUMERIC
+        NUMERIC,
+        RESET //!< no terminal value: a record with (weighted) CR sum <= 1e-6 gives 0.5 (NL-SHADE-RSP code)
+    };
+
+    //! Memory update in a generation without successes: keep the slot, or set it to F = CR = 0.5
+    //! without advancing (NL-SHADE-RSP code).
+    enum class MemoryNoSuccess
+    {
+        KEEP,
+        RESET
+    };
+
+    //! F value recorded for a successful trial: its own F, or the untruncated F drawn last in the
+    //! generation for every success (NL-SHADE-RSP code, KI-54 (5)).
+    enum class MemoryFRecord
+    {
+        SAMPLED,
+        LAST
     };
 
     //! A memory slot that always gives F = CR = 0.9: none, the last of the H slots (jSO,
@@ -201,7 +236,10 @@ namespace modde
         DonorSelection donor_selection = DonorSelection::UNIFORM;
         DonorSelectionRoles donor_selection_roles = DonorSelectionRoles::BOTH;
         bool mutation_use_weighted_F = false;
+        ReferenceScale mutation_reference_scale = ReferenceScale::F;
+        bool mutation_ordered_donors = false;
         bool use_archive = false;
+        ArchiveSelection archive_selection = ArchiveSelection::UNION;
         ArchiveContent archive_content = ArchiveContent::PARENTS;
         CrossoverType crossover = CrossoverType::BIN;
         CrossoverBinCR crossover_bin_CR = CrossoverBinCR::ADAPTED;
@@ -216,6 +254,8 @@ namespace modde
         MemoryFixedSlot memory_fixed_slot = MemoryFixedSlot::NONE;
         MemoryCRRecord memory_CR_record = MemoryCRRecord::SAMPLED;
         MemoryTerminalCR memory_terminal_CR = MemoryTerminalCR::STICKY;
+        MemoryNoSuccess memory_no_success = MemoryNoSuccess::KEEP;
+        MemoryFRecord memory_F_record = MemoryFRecord::SAMPLED;
         bool CR_sorting = false;
         bool use_jso_caps = false;
         bool use_ilshade_caps = false;

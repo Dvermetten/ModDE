@@ -41,6 +41,29 @@ namespace modde
         const auto &m = s.modules;
         const Index n = p.lambda, d = p.d;
 
+        if (m.crossover == CrossoverType::NONE) // the trial is the donor; nothing is drawn
+        {
+            p.crossover_was_eigen = p.crossover_was_exp = false;
+            if (scope.arm < 0)
+            {
+                p.U = p.V;
+                p.CR_actual.setOnes(n);
+                return;
+            }
+            if (scope.arm == 0)
+            {
+                p.U.resize(d, n);
+                p.CR_actual.resize(n);
+            }
+            for (Index i = 0; i < n; ++i)
+                if (scope.includes(p, i))
+                {
+                    p.U.col(i) = p.V.col(i);
+                    p.CR_actual(i) = 1.0;
+                }
+            return;
+        }
+
         // Once per generation: eigenbasis or not, then exponential or binomial (spec/crossover.md).
         // A probability of 1 draws nothing, so the default random stream is unchanged.
         bool eigen = m.eigenvalue_crossover && n >= 2;

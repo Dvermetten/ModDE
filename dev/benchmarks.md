@@ -169,3 +169,21 @@ went from +13.4 / +12.0 % to +10.4 / +5.8 %. Against M6.4 the cost is spread eve
 and dimensions (+3 to +5 %), slightly above the A/A noise of the overall value (3.0 %), so M6.5 probably
 costs a few percent; the quartiles of single measurements were wide (up to +23 %) on a busy laptop. All runs
 pass the D-F5 limits, but the remaining margin against 1.0 for M6.6 is small.
+
+**M6.6 vs 1.0 and vs M6.5 (2026-12-02).** Reference scale, ordered donors, adaptive archive
+probability, crossover `NONE` and NL-SHADE-RSP's memory rules (all off by default; the defaults keep
+the M6.5 results bit for bit). The final build against 1.0 and against the M6.5 build (commit 35f1bcd in
+its own environment):
+
+| Configuration (all d) | vs 1.0 | vs M6.5 |
+|---|---|---|
+| DE | −1.6 % | −2.0 % |
+| jDE | −3.5 % | +0.8 % |
+| SHADE | +1.9 % | +3.7 % |
+| L-SHADE | +4.4 % | +2.0 % |
+| jSO-like | +9.3 % | +2.7 % |
+| jDE + eigen crossover | +4.7 % | +2.7 % |
+| **overall** | **+2.4 %** (passed) | **+1.6 %** (passed) |
+
+Against M6.5 the change is within the A/A noise of the overall value (3.0 %). jSO-like's +9.3 % against
+1.0 is within the range M6.5 itself measured (+3.4 … +8.3 %); against M6.5 it is +2.7 %.

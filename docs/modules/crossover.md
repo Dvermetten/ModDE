@@ -37,9 +37,18 @@ CR_b = \max(0,\ 2t - 1),
 $$
 
 with $t$ the fraction of the budget used: in the first half, binomial
-generations change only the single coordinate $j_{	ext{rand}}$; then $CR_b$
+generations change only the single coordinate $j_{\text{rand}}$; then $CR_b$
 rises linearly to 1. The exponential generations use $CR_i$, and the memory
 learns $CR_i$ in both cases (NL-SHADE-RSP's code does the same).
+
+### No crossover (`NONE`)
+
+`crossover="NONE"` uses the donor itself as the trial, $u_i = v_i$. Together
+with a uniform scale on the '-to-X' term (`mutation_reference_scale`, see
+[Mutation](mutation.md)) this gives DE/current-to-rand/1 as in CoDE, MPEDE and
+EPSDE, which is rotation invariant. CR is not used; a CR control can still be
+set (for example shared with other arms of an [ensemble](ensemble.md)), but it
+does not change the trials.
 
 ### Eigenvector crossover (`eigenvalue_crossover`)
 
