@@ -205,6 +205,8 @@ general constraints.
   under `crossover="NONE"` or a non-F reference scale are inactive in the space, and the analysis
   treats the archive options as inactive with ordered donors. 580 896 runs, ≈ 385 CPU hours;
   run instructions in `dev/studies/priors/README.md`, the build is recorded in `meta.json`.
+  For reuse, every configuration is also logged as an IOHprofiler data set (ioh `Analyzer`, every
+  improvement at full precision; all settings, sampled and resolved, as experiment attributes).
 - The pairwise interaction data serves as a cross-check only (it misses higher-order synergies).
 
 ### B4. Out of scope (with reasons in the survey report)
