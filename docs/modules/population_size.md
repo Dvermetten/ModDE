@@ -57,7 +57,7 @@ and iL-SHADE limits, the p-best schedule, weighted F) starts again on the
 **remaining** budget: the progress $t$ counts from the restart. With
 `restart_keep_best=True`, the best point found so far replaces the worst new
 individual. The best point found is always kept (`best_x`, `best_f`), and
-`opt.core.stats.restarts` counts the restarts. No restart happens when the
+`opt.restarts` counts the restarts. No restart happens when the
 remaining budget cannot pay for a new population.
 
 Set `restart_equal_fraction=1` or `restart_stagnation=1` to use only the other trigger.
@@ -81,7 +81,7 @@ L-SHADE with non-linear reduction and restarts:
 ```python
 x, f, evaluations, opt = modde.fmin(sphere, budget=20000, dim=10, lb=-5, ub=5, preset="L-SHADE",
                                     population_reduction="NONLINEAR", restarts=True)
-print(opt.core.stats.restarts)
+print(opt.restarts)
 ```
 
 ## Options and parameters

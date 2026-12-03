@@ -4,7 +4,7 @@ Parameters: `F0`, `CR0`, `adaptation_method_F`, `adaptation_method_CR`,
 `memory_size`, `shade_scale_F`, `shade_scale_CR`, `shade_F_redraw`,
 `memory_weights`, `memory_learning_rate`, `memory_fixed_slot`, `memory_CR_record`,
 `memory_terminal_CR`, `jde_tau_F`, `jde_F_lower`, `jde_F_width`, `jde_tau_CR`,
-`use_jso_caps`, `use_ilshade_caps`.
+`parameter_caps` (1.0: `use_jso_caps`, a deprecated alias of `parameter_caps="JSO"`).
 
 F and CR are controlled **independently**: any F method can be combined with
 any CR method (e.g. SHADE F + jDE CR). Each individual stores `F_i, CR_i`
@@ -103,15 +103,14 @@ for `i ∈ W` (trial selected), `F_i ← F̃_i` and `CR_i ← CR̃_i`. The other
 their stored values. *(Phase 2: moved from `adapt()` to selection, because an
 oppositional jump between selection and `adapt()` reorders individuals.)*
 
-## 4. Caps by budget progress (`use_jso_caps`, `use_ilshade_caps`)
+## 4. Caps by budget progress (`parameter_caps`)
 Applied **after** step-0 sampling, using the progress `t` at the start of the generation:
-- **jSO** (`use_jso_caps`, KI-21):
+- **`JSO`** (KI-21):
   `CR̃_i ← max(CR̃_i, 0.7)` if `t < 0.25`, else `CR̃_i ← max(CR̃_i, 0.6)` if `t < 0.5`;
   `F̃_i ← min(F̃_i, 0.7)` if `t < 0.6`.
-- **iL-SHADE** (`use_ilshade_caps`, Phase 6; iL-SHADE's CEC 2016 code):
+- **`ILSHADE`** (Phase 6; iL-SHADE's CEC 2016 code):
   `CR̃_i ← max(CR̃_i, 0.5)` if `t < 0.25`, else `CR̃_i ← max(CR̃_i, 0.25)` if `t < 0.5`;
   `F̃_i ← min(F̃_i, 0.7)` if `t < 0.25`, else `min(F̃_i, 0.8)` if `t < 0.5`, else `min(F̃_i, 0.9)` if `t < 0.75`.
-  Active only when `use_jso_caps` is off; setting both is an error.
 
 The caps change only the values *used*. What enters `S_F`/`S_CR` (and jDE's
 commit) is the used, capped value. The thresholds are fixed constants (README open point 2).

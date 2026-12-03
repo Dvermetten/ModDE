@@ -41,7 +41,17 @@ $i$. The best and p-best individuals need not be.
 ### p-best (`mutation_reference="PBEST"`)
 
 The population is sorted by $f$, and $x^{\text{ref}}_i$ is drawn uniformly from
-the $\max(1, \operatorname{round}(p_i\lambda))$ best. `pbest_sampling` sets $p_i$:
+the best members (the pool). `pbest_sampling` sets the fraction $p$ and which
+parameters are used:
+
+| `pbest_sampling` | $p$ | Parameters used | Pool size |
+|---|---|---|---|
+| `RANDOM` (default; SHADE) | $p_i \sim U(2/\lambda,\ \text{pbest\_rate\_max})$ per individual | `pbest_rate_max` | $\max(1, \operatorname{round}(p_i\lambda))$ |
+| `FIXED` (JADE, L-SHADE) | `pbest_rate` | `pbest_rate` | $\max(1, \operatorname{round}(p\lambda))$ |
+| `LINEAR` (iL-SHADE, jSO, LSHADE-RSP, NL-SHADE-RSP) | from `pbest_rate` to `pbest_rate_end`, linear in $t$ | `pbest_rate`, `pbest_rate_end` | $\max(2, \operatorname{round}(p\lambda))$ |
+| `SUCCESS_RATE` (L-SRTDE) | `pbest_rate_sr` $\cdot \exp(-$`pbest_rate_decay`$\cdot SR)$ | `pbest_rate_sr`, `pbest_rate_decay` | $\max(2, \lfloor p\lambda \rfloor)$ |
+
+The pool sizes are rounded as in each algorithm's code. In detail:
 
 - `RANDOM` (SHADE): $p_i \sim U(2/\lambda,\ \text{pbest\_rate\_max})$, drawn per individual
   (if `pbest_rate_max` $< 2/\lambda$, $p_i = 2/\lambda$);
@@ -57,8 +67,9 @@ the $\max(1, \operatorname{round}(p_i\lambda))$ best. `pbest_sampling` sets $p_i
   successes give a small, greedy pool; few successes a large one. The pool has
   at least 2 individuals. L-SRTDE uses 0.7 and 7.
 
-With `pbest_exclude_target=True` (iL-SHADE, jSO), the p-best individual differs
-from the target $x_i$ during the first half of the budget.
+With `pbest_exclude_target=True`, the p-best individual differs from the target
+$x_i$ while $t <$ `pbest_exclude_until`: by default during the first half of the
+budget (0.5, iL-SHADE and jSO); NL-SHADE-RSP uses 1.0, the whole run.
 
 ### Rank-based selection (`donor_selection`)
 
@@ -88,8 +99,10 @@ $x_{r_2}$, uniformly or by rank). $p_A$ starts at 0.5. After every generation it
 compares the mean relative improvement $(f_i - f(u_i))/|f_i|$ of the selected
 trials that used an archive member with that of the others:
 $p_A = \bar g_A / (\bar g_A + \bar g_P)$, kept within $[0.1, 0.9]$ (0.5 when no
-archive trial improved), with the averaging of the authors' code (see the
-specification). The current value is `archive_prob`.
+archive trial improved). As in the authors' code, $\bar g_A$ divides the summed
+gains of the archive trials by the number of *selected* archive trials, and
+$\bar g_P$ divides the others' sum by the number of the remaining trials. The
+current value is `archive_prob`.
 
 ### Ordered donors (`mutation_ordered_donors`)
 

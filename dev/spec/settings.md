@@ -34,19 +34,22 @@ an error that names the value and the module(s) involved.
    - `lb < ub` element-wise, both finite and of length `dim`;
    - `initial_population`: shape `(n, dim)` with `n ≥ lambda0`, inside the bounds; `initial_fitness` of length `n`;
    - `memory_learning_rate > 0` (Phase 6);
-   - `use_jso_caps` and `use_ilshade_caps` cannot both be on (Phase 6).
 7. **Problem state.** If the problem already has evaluations, emit a **warning**, not an error (D-B3). Counting continues from the problem's total.
 8. **Result.** An immutable resolved-settings object. Its `explain()` method lists every value with its provenance.
 
-**Warnings for modules that have no effect** (the list grows with the interaction study, WS3 §5.3):
+**Warnings for settings that have no effect.** A setting the user gave (module option or
+value) that is inactive under the registry's `active_when` rules is reported by the Python
+layer, with the rule and the current value ("pbest_rate has no effect: it is used only when
+pbest_sampling = FIXED or LINEAR (here: RANDOM)"; a parent that is itself inactive is explained
+too). Values only a preset set are not reported. With an ensemble, a run value is active if the
+run or any arm uses it, and an arm reports the settings it sets itself. The core reports the
+real conflicts (the list grows with the interaction study, WS3 §5.3):
 - `use_archive` with `mutation_n_comps = 0`;
-- `pbest_*` without `mutation_reference = PBEST` (covered by step 5);
-- `mutation_use_weighted_F` with `mutation_reference = NONE`.
 - `mutation_n_comps = 0` with `mutation_reference = NONE` (Phase 4 interaction study, D-A6): the donors contain no difference vector. With `mutation_base = BEST` the population collapses onto the best point (the one *conflict* in the study); with `TARGET` every donor equals its target and nothing ever changes; with `RAND` the search only recombines existing points and is clearly worse than classic DE. With a reference term (current-to-X/0) it works well.
 - `use_archive` with `archive_rate = 0` (capacity 0).
 - `memory_fixed_slot = LAST` with `memory_size = 1` (the only slot is fixed at 0.9; Phase 6).
 - `donor_selection` other than `UNIFORM` with `mutation_n_comps = 0` (no difference vectors; M6.3).
-- Module options whose conditions do not hold (`archive_content` without `use_archive`, `pbest_sampling` without `PBEST`).
+- `mutation_ordered_donors` with `use_archive` (the mutation then does not use the archive).
 
 Not warned about, but documented: with `d = 1`, binomial and exponential crossover always take the donor coordinate, so CR (and CR adaptation) has no effect; with `mutation_n_comps = 0` and a `BEST` reference, the best individual's donor is itself.
 

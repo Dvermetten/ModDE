@@ -1,4 +1,4 @@
-"""ConfigSpace interface for algorithm configuration (D-C*) and named presets (D-D2)."""
+"""ConfigSpace interface for algorithm configuration and named presets."""
 from __future__ import annotations
 
 from typing import Any, Mapping
@@ -33,10 +33,14 @@ def get_configspace(
     The default configuration is classic DE/rand/1/bin. Every configuration in
     the space is valid (no forbidden clauses are needed).
 
-    ``priors`` sets how often the options of each module are sampled (D-F7):
+    ``priors`` sets how often the options of each module are sampled:
 
     - ``False`` (default): uniformly;
-    - ``True``: with modde's data-derived weights (``modde._priors.OPTION_PRIORS``);
+    - ``True``: with modde's weights (``modde._priors.OPTION_PRIORS``), which are to come from
+      a study of how often each option appears among the best configurations on BBOB. That
+      table is still empty, so ``priors=True`` currently samples uniformly too. Where the
+      weights come from is recorded in the space (``cs.meta["modde_priors"]``), so a tuning
+      run can say which weights it used;
     - a mapping ``{(setting, option): weight}``: your own relative weights; options that are
       not listed have weight 1, e.g. ``{("restarts", True): 1/9}`` samples restarts 10 % of
       the time.
@@ -53,14 +57,17 @@ def get_configspace(
         groups.append("initial_FCR")
     if add_module_params:
         groups.append("module_params")
+    meta = None
     if priors is True:
-        from ._priors import OPTION_PRIORS
+        from ._priors import OPTION_PRIORS, SOURCE
         weights: Mapping | None = OPTION_PRIORS
+        meta = {"modde_priors": SOURCE}
     elif priors is False or priors is None:
         weights = None
     else:
         weights = dict(priors)
-    return R._build_configspace(int(dim), tuple(groups), weights)
+        meta = {"modde_priors": "user mapping"}
+    return R._build_configspace(int(dim), tuple(groups), weights, meta)
 
 
 def preset_names() -> list[str]:
@@ -82,7 +89,7 @@ def preset_settings(name: str, dim: int) -> dict[str, Any]:
 
 
 def get_presets(dim: int, cs: ConfigurationSpace | None = None) -> dict[str, Configuration]:
-    """All presets as configurations of ``get_configspace(dim)`` (D-D2).
+    """All presets as configurations of ``get_configspace(dim)`` (deprecated presets are left out).
 
     A preset configuration can be edited and passed to ``settings_from_config``,
     ``ModularDE(config=...)`` or ``fmin(config=...)``, or used to warm-start a tuner.

@@ -51,6 +51,7 @@ class Param:
     group: ConfigSpace group (see ``GROUPS``); ignored if ``tune`` is None and
         the parameter is not categorical/bool
     active_when: parameter is active if ANY condition holds (empty = always)
+    fidelity: whose code the setting reproduces, if that is its only purpose
     derived: default is DERIVED from other settings (see ``derive_defaults``)
     replaces: the 0.0.4 name(s), for the migration guide
     references: literature
@@ -72,6 +73,10 @@ class Param:
     derived: bool = False
     replaces: str = ""
     references: tuple[str, ...] = ()
+    #: Non-empty: the setting exists to reproduce a detail of an authors' code (named here), not
+    #: as a design choice of its own. Such settings are documented apart ("Reproducing the
+    #: original code"); they stay in the configuration space, which the presets need.
+    fidelity: str = ""
 
     # helpers -----------------------------------------------------------------
     def default_for(self, dim: int) -> Any:
@@ -328,7 +333,8 @@ PARAMS: tuple[Param, ...] = (
           "What enters the archive: the replaced PARENTS (JADE/SHADE/L-SHADE papers) or the successful "
           "TRIALS (Tanabe's L-SHADE code, which produced the published CEC2014 results; KI-48, D-D15).",
           options=("PARENTS", "TRIALS"), group="modules",
-          active_when=(Condition("use_archive", (True,)),), references=("zhang2009", "tanabe2014")),
+          active_when=(Condition("use_archive", (True,)),), references=("zhang2009", "tanabe2014"),
+          fidelity="the L-SHADE code (TRIALS)"),
     Param("archive_selection", "archive", "categorical",
           "How x~_r2 of the first difference vector is drawn: uniformly from P ∪ A (UNION), or from A with "
           "NL-SHADE-RSP's ADAPTIVE probability p_A (else from the population, as x_r2), where p_A follows the "
@@ -359,7 +365,8 @@ PARAMS: tuple[Param, ...] = (
           "Exponential crossover wraps around from the last coordinate to the first (Storn & Price); without "
           "wrapping the block stops at the last coordinate (NL-SHADE-RSP code).",
           default=True, group="modules",
-          active_when=(Condition("crossover", ("EXP", "BIN_EXP")),), references=("storn1997", "stanovov2021")),
+          active_when=(Condition("crossover", ("EXP", "BIN_EXP")),), references=("storn1997", "stanovov2021"),
+          fidelity="the NL-SHADE-RSP code"),
     Param("eigen_crossover", "crossover", "bool",
           "Perform crossover in the eigenbasis (eigenvectors) of the population covariance.",
           default=False, group="modules", active_when=(_USES_CR,),
@@ -430,7 +437,8 @@ PARAMS: tuple[Param, ...] = (
           "SHADE F ≤ 0 is redrawn with a NEW_SLOT (the SHADE paper's text) or from the SAME_SLOT "
           "(the original codes of L-SHADE, iL-SHADE and jSO; KI-50).",
           options=("NEW_SLOT", "SAME_SLOT"), group="modules",
-          active_when=(Condition("adaptation_method_F", ("SHADE",)),), references=("tanabe2013", "tanabe2014")),
+          active_when=(Condition("adaptation_method_F", ("SHADE",)),), references=("tanabe2013", "tanabe2014"),
+          fidelity="the L-SHADE, iL-SHADE and jSO codes"),
     Param("memory_weights", "adaptation", "categorical",
           "Weights of the successful values in the memory update: the fitness IMPROVEMENT (SHADE), the "
           "DISTANCE between trial and parent (DISH), or EQUAL weights (JADE's unweighted means).",
@@ -463,19 +471,22 @@ PARAMS: tuple[Param, ...] = (
           "or RESET (NL-SHADE-RSP code: no terminal value; a record whose weighted CR sum is at most 1e-6 gives 0.5).",
           options=("STICKY", "NUMERIC", "RESET"), group="modules",
           active_when=(Condition("adaptation_method_CR", ("LSHADE",)),),
-          references=("tanabe2014", "brest2016", "brest2017", "stanovov2021")),
+          references=("tanabe2014", "brest2016", "brest2017", "stanovov2021"),
+          fidelity="the L-SHADE, iL-SHADE and jSO codes (NUMERIC) and the NL-SHADE-RSP code (RESET)"),
     Param("memory_no_success", "adaptation", "categorical",
           "Memory update in a generation without successful trials: KEEP the slot, or RESET it to F = CR = 0.5 "
           "without advancing (NL-SHADE-RSP code).",
           options=("KEEP", "RESET"), group="modules",
           active_when=(Condition("adaptation_method_F", _ADAPT_SHADE_F),
                        Condition("adaptation_method_CR", _ADAPT_SHADE_CR)),
-          references=("stanovov2021",)),
+          references=("stanovov2021",),
+          fidelity="the NL-SHADE-RSP code"),
     Param("memory_F_record", "adaptation", "categorical",
           "F value a successful trial contributes to the memory: its SAMPLED F, or for every success the "
           "untruncated F drawn LAST in the generation (the NL-SHADE-RSP code, KI-54).",
           options=("SAMPLED", "LAST"), group="modules",
-          active_when=(Condition("adaptation_method_F", ("SHADE",)),), references=("stanovov2021",)),
+          active_when=(Condition("adaptation_method_F", ("SHADE",)),), references=("stanovov2021",),
+          fidelity="the NL-SHADE-RSP code"),
     Param("CR_sorting", "adaptation", "bool",
           "Crossover-rate sorting: the CRs drawn in a generation are sorted and assigned by fitness rank, the "
           "smallest to the best individual (NL-SHADE-RSP, NL-SHADE-LBC).",
@@ -873,7 +884,8 @@ def _option_weights(name: str, options: tuple, priors: Mapping | None) -> list[f
     return None if all(w == 1.0 for w in weights) else weights
 
 
-def _build_configspace(dim: int, groups: tuple[str, ...] = GROUPS, priors: Mapping | None = None):
+def _build_configspace(dim: int, groups: tuple[str, ...] = GROUPS, priors: Mapping | None = None,
+                       meta: Mapping | None = None):
     """Build the ConfigSpace from the registry (prototype of ``get_configspace``).
 
     ``priors`` maps ``(setting, option)`` to a relative sampling weight of that option
@@ -888,7 +900,7 @@ def _build_configspace(dim: int, groups: tuple[str, ...] = GROUPS, priors: Mappi
         unknown = sorted(str(k) for k in priors if k not in known)
         if unknown:
             raise ValueError(f"priors for unknown module options: {', '.join(unknown)}")
-    cs = ConfigurationSpace()
+    cs = ConfigurationSpace(meta=dict(meta) if meta else None)
     included = []
     hp: Any
     for p in PARAMS:

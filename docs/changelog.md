@@ -22,7 +22,8 @@
   and NL-SHADE-RSP; `donor_selection_roles` picks r1, r2 or both).
 - `adaptation_method_F="SUCCESS_RATE"`: L-SRTDE's F, which follows the share of
   successful trials in the last generation (`stats.success_rate`).
-- `use_ilshade_caps`: iL-SHADE's limits on F and CR by budget progress.
+- `parameter_caps="ILSHADE"`: iL-SHADE's limits on F and CR by budget progress
+  (`parameter_caps` replaces `use_jso_caps`, see below).
 - Crossover: `crossover="BIN_EXP"` chooses binomial or exponential crossover
   per generation (`crossover_exp_prob`), optionally with NL-SHADE-RSP's binomial
   CR ramp (`crossover_bin_CR="RAMP"`); `crossover_exp_wrap=False` stops the
@@ -74,8 +75,9 @@
   approximation).
 - `NL-SHADE-RSP` (CEC 2021 winner), from the authors' code, which it reproduces
   (see [Validation](validation.md)).
-- `JADE-like` and `jSO-like` are superseded by `JADE` and `jSO` and kept for
-  compatibility.
+- Presets say what they follow: the paper, the authors' code, or an approximation
+  ([Presets](presets.md), with a short guide to choosing a configuration). The
+  `L-SHADE` notes give the three settings that reproduce the authors' code.
 
 **Configuration space**
 
@@ -84,13 +86,50 @@
   still empty, so `priors=True` samples uniformly for now.
 - `memory_size` is tuned in [1, max(100, 20d)] (NL-SHADE-RSP uses 20d slots).
 - Options without effect are no longer sampled: with `crossover="NONE"` the CR
-  control, `CR0` and `eigenvalue_crossover` are inactive, and
+  control, `CR0` and `eigen_crossover` are inactive, and
   `mutation_use_weighted_F` is active only when the '-to-X' term is scaled by F.
-  Setting such an option gives the usual "has no effect with the current
-  modules" warning.
+- The source of the priors is recorded in the space (`cs.meta["modde_priors"]`).
+- `config_from_settings` warns about settings the configuration cannot reproduce
+  (for example an ensemble).
 
-**Deprecated**
+**Easier to use**
 
+- `opt.describe()` lists the settings a run uses, grouped by module, each with
+  where its value came from (set by you, the preset, a default, or derived), and
+  what each ensemble arm changes.
+- `settings_dict(active_only=True)` leaves out settings without effect;
+  `settings_dict(user_only=True)` no longer lists `track_evaluations` when it was
+  not set.
+- The "has no effect" warnings name the rule and the current value, for module
+  options and numeric values alike ("pbest_rate has no effect: it is used only
+  when pbest_sampling = FIXED or LINEAR (here: RANDOM)"). They come from the same
+  rules as the configuration space; `CR0` with `crossover="NONE"` now warns too.
+- `Settings` and `Modules` have readable reprs, module options can be read from
+  the settings directly (`opt.settings.mutation_base`), and `dir(opt)` lists the
+  optimizer state.
+- `restarts`, `success_rate` and `archive_prob` can be watched by an ioh logger.
+- `adaptation_method_F="LSHADE"` is accepted (L-SHADE adapts F as SHADE does).
+- `fmin`'s budget defaults to `10000 * dim`, as for `ModularDE` and `AskTellDE`.
+- Settings that only reproduce a detail of an authors' code (`shade_F_redraw`,
+  `memory_terminal_CR`, `memory_no_success`, `memory_F_record`,
+  `crossover_exp_wrap`, `archive_content`) are marked as *code details* in the
+  docs and collected under "Reproducing the original code" on the module pages.
+- The docs have a state reference (every attribute of a run), a p-best overview
+  (which parameters each mode uses), and say which options the interaction study
+  covers (those of 1.0).
+
+**Changed**
+
+- `AskTellDE` no longer forwards the core's methods (`run()` evaluated outside
+  ask and tell); its state can be read but not assigned.
+
+**Deprecated** (still working, with a `FutureWarning`; to be removed in 2.0)
+
+- `eigenvalue_crossover` is now `eigen_crossover` (it is eigenvector crossover).
+- `use_jso_caps=True` is now `parameter_caps="JSO"`; `parameter_caps` also
+  offers iL-SHADE's limits, which could not be combined with jSO's anyway.
+- The presets `JADE-like` and `jSO-like` (use `JADE` and `jSO`). They are no
+  longer listed by `preset_names()` and `get_presets()`.
 - `modde.legacy`, the 0.0.4 implementation, will be removed in a future
   release (no date yet). Importing it now raises a `FutureWarning`, which is
   shown by default, instead of a `DeprecationWarning`. Move to the new API (see

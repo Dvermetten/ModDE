@@ -100,5 +100,5 @@ against the authors' CEC 2021 code, run on CEC2017: all final results agree, and
 than the published L-SRTDE runs: L-SRTDE's own population scheme, which modde
 does not have, carries much of its performance.
 
-The older `jSO-like` preset is an approximation and does clearly worse than the
+The older `jSO-like` preset (deprecated) is an approximation and does clearly worse than the
 published jSO runs (119–241 of 406 checkpoints differ); use `jSO` instead.

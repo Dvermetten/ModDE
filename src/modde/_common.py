@@ -204,7 +204,7 @@ class SettingsMixin:
 
 
 class TrackedMixin:
-    """The tracked attributes, read from the core statistics (D-B8).
+    """The tracked attributes, read from the core statistics.
 
     They describe the **last evaluated point** (``curr_F``, ``curr_CR``, ``corrected``,
     ``CS``, ``ED``; per point only with ``track_evaluations=True``, NaN otherwise) or the

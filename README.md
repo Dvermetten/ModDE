@@ -73,14 +73,15 @@ opt = modde.ModularDE(problem, budget=100_000, mutation_base="TARGET", mutation_
 | [Crossover](https://dvermetten.github.io/ModDE/modules/crossover/) | binomial, exponential, both mixed per generation, none; eigenvector crossover (optionally in part of the generations, from a subset) |
 | [Bound correction](https://dvermetten.github.io/ModDE/modules/bound_correction/) | saturation, resampling, COTN, toroidal, mirror, midpoint (HVB), exponential variants |
 | [Selection and archive](https://dvermetten.github.io/ModDE/modules/selection_archive/) | external archive of parents or successful trials; adaptive archive probability |
-| [F and CR control](https://dvermetten.github.io/ModDE/modules/adaptation/) | constant, SHADE, L-SHADE, jDE, success rate; jSO limits |
+| [F and CR control](https://dvermetten.github.io/ModDE/modules/adaptation/) | constant, SHADE, L-SHADE, jDE, success rate; jSO and iL-SHADE limits |
 | [Population size](https://dvermetten.github.io/ModDE/modules/population_size/) | constant, linear and non-linear reduction; restarts |
 | [Oppositional generation](https://dvermetten.github.io/ModDE/modules/oppositional_generation/) | generation jumping |
 | [Operator ensemble](https://dvermetten.github.io/ModDE/modules/ensemble/) | several operator configurations in one population, shares credited by success rate, improvement or periodic reward (SaDE, IMODE, MPEDE) |
 
 Presets: `DE`, `DE/best/1/bin`, `DE/rand/2/bin`, `DE/current-to-best/1/bin`,
-`jDE`, `ODE`, `SHADE`, `L-SHADE`, `JADE`, `iL-SHADE`, `jSO`, `DISH`, `LSHADE-RSP`, `NL-SHADE-RSP`, `L-SRTDE-like`, `JADE-like`, `jSO-like`
-([details](https://dvermetten.github.io/ModDE/presets/)).
+`jDE`, `ODE`, `SHADE`, `L-SHADE`, `JADE`, `iL-SHADE`, `jSO`, `DISH`, `LSHADE-RSP`, `NL-SHADE-RSP`, `L-SRTDE-like`
+([details, and which to start with](https://dvermetten.github.io/ModDE/presets/)).
+`print(opt.describe())` shows the settings a run uses, grouped by module.
 
 ## Upgrading from 0.0.4
 

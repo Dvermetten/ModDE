@@ -33,7 +33,9 @@ it combines with any CR method, e.g. a SHADE-family CR memory.
 ### SHADE family
 
 Success-history memories $M_F$ and $M_{CR}$ with $H = $ `memory_size` slots,
-initialised with `F0` and `CR0`. Per individual a slot $r_i$ is drawn
+initialised with `F0` and `CR0`. For F the method is called `SHADE` (L-SHADE adapts
+F the same way, so `adaptation_method_F="LSHADE"` is accepted as well); for CR,
+`SHADE` and `LSHADE` differ in the update (below). Per individual a slot $r_i$ is drawn
 uniformly, and
 
 - $CR_i = \operatorname{clip}_{[0,1]}\big(N(M_{CR}[r_i],\ \text{shade\_scale\_CR})\big)$;
@@ -114,18 +116,19 @@ tried (otherwise the stored value is used), and likewise, with probability
 `jde_tau_CR`, a new $CR_i \sim U(0, 1)$. A new value is **kept only if the trial
 vector is selected**.
 
-### Limits by budget progress (`use_jso_caps`, `use_ilshade_caps`)
+### Limits by budget progress (`parameter_caps`)
 
 Applied to the values drawn by any method, with $t$ the fraction of the budget
 used. The limited values are the ones used and learned from.
 
-- **jSO** (`use_jso_caps`): $CR_i \ge 0.7$ while $t < 0.25$, $CR_i \ge 0.6$
+- **`JSO`**: $CR_i \ge 0.7$ while $t < 0.25$, $CR_i \ge 0.6$
   while $t < 0.5$, and $F_i \le 0.7$ while $t < 0.6$.
-- **iL-SHADE** (`use_ilshade_caps`): $CR_i \ge 0.5$ while $t < 0.25$,
+- **`ILSHADE`**: $CR_i \ge 0.5$ while $t < 0.25$,
   $CR_i \ge 0.25$ while $t < 0.5$; $F_i \le 0.7$ while $t < 0.25$,
   $F_i \le 0.8$ while $t < 0.5$, and $F_i \le 0.9$ while $t < 0.75$.
 
-Only one of the two can be on.
+(modde 1.0 called the jSO limits `use_jso_caps=True`; that name still works, with a
+deprecation warning.)
 
 ## Example
 

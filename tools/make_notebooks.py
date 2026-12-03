@@ -46,8 +46,9 @@ print("modde", modde.__version__)
     md("""
 ## 1. Minimise a function
 
-`fmin` needs the function, a budget (number of evaluations), the dimension and
-the bounds. Without further settings it runs **classic DE** (DE/rand/1/bin).
+`fmin` needs the function, the dimension and the bounds; the budget (number of
+evaluations) defaults to `10000 * dim`. Without further settings it runs
+**classic DE** (DE/rand/1/bin).
 """),
     code("""
 def sphere(x):
@@ -65,6 +66,14 @@ A well-known variant is one argument away (see the next notebook for all presets
     code("""
 result = modde.fmin(sphere, budget=20_000, dim=10, lb=-5, ub=5, seed=42, preset="L-SHADE")
 print("L-SHADE best value:", result.f)
+"""),
+    md("""
+Settings on top of a preset change it, and `describe()` shows what a run uses:
+each setting that has an effect, grouped by module, with where its value came from.
+"""),
+    code("""
+result = modde.fmin(sphere, budget=20_000, dim=10, lb=-5, ub=5, seed=42, preset="L-SHADE", archive_rate=1.5)
+print(result.optimizer.describe())
 """),
     md("""
 ## 2. Your function is wrapped as an ioh problem
@@ -206,16 +215,15 @@ print(len(list(cs.values())), "hyperparameters,", len(cs.conditions), "condition
 print(cs.get_default_configuration())
 """),
     md("""
-Presets are configurations of this space, so they can be edited and used as
-starting points for a tuner:
+Presets are configurations of this space, for example to warm-start a tuner. To
+run a changed preset, no configuration is needed: pass the preset by name and the
+changes as keywords.
 """),
     code("""
 config = modde.get_presets(dim=5)["L-SHADE"]
-values = dict(config)
-values["archive_rate"] = 1.5
-config = type(config)(cs, values=values)
-res = modde.fmin(sphere, budget=3000, dim=5, lb=-5, ub=5, config=config, seed=1)
-print("edited L-SHADE:", res.f)
+print(config["archive_rate"], config["memory_size"])
+res = modde.fmin(sphere, budget=3000, dim=5, lb=-5, ub=5, preset="L-SHADE", archive_rate=1.5, seed=1)
+print("changed L-SHADE:", res.f)
 """),
     md("""
 ## A tiny tuning loop

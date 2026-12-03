@@ -1,12 +1,12 @@
 # Crossover
 
 Parameters: `crossover`, `crossover_exp_prob`, `crossover_bin_CR`, `crossover_exp_wrap`,
-`eigenvalue_crossover`, `eigen_crossover_prob`, `eigen_crossover_subset`,
+`eigen_crossover`, `eigen_crossover_prob`, `eigen_crossover_subset`,
 `eigen_crossover_subset_size`. Uses `CR̃_i` (adaptation.md).
 
 ## 0. Per generation (Phase 6, M6.4)
 Before the individuals are crossed, in this order:
-1. **Eigenbasis or not** (`eigenvalue_crossover`): with `eigen_crossover_prob < 1`, one `ρ ~ U(0,1)`;
+1. **Eigenbasis or not** (`eigen_crossover`): with `eigen_crossover_prob < 1`, one `ρ ~ U(0,1)`;
    the whole generation uses the eigenbasis (§3) if `ρ < eigen_crossover_prob`, else the
    coordinate basis. With probability 1 nothing is drawn (the random stream of 1.0 is unchanged).
 2. **Crossover type** (`crossover = BIN_EXP`): one `ρ ~ U(0,1)`; the whole generation uses EXP if
@@ -17,7 +17,7 @@ Both decisions are per generation, not per individual, as in the authors' codes 
 
 **`crossover = NONE`** (Phase 6, M6.6; the current-to-rand/1 strategy in the CoDE, MPEDE and EPSDE
 code): the trial is the donor, `u_i = v_i`; nothing is drawn (also not the eigenbasis decision;
-`eigenvalue_crossover` has no effect, resolution warns) and the actual CR is 1. `CR̃_i` is still
+`eigen_crossover` has no effect, resolution warns) and the actual CR is 1. `CR̃_i` is still
 sampled and recorded if a CR control is set (resolution warns that it does not affect the trials).
 
 ## 1. Binomial (`BIN`)
@@ -46,7 +46,7 @@ For each `i`:
 `L < d − k` (0-based `k`), so the block `k … k+L−1` never passes the last coordinate. Blocks that
 start late are short: coordinate `d` is taken more often than coordinate 1.
 
-## 3. Eigenvector crossover (`eigenvalue_crossover`)
+## 3. Eigenvector crossover (`eigen_crossover`)
 In a generation that uses the eigenbasis (§0), before crossover:
 1. Compute the covariance of a subset `S` of the current population, `C = cov(X_S)` (`d × d`, normalised by `|S| − 1`), and its eigendecomposition `C = B Λ Bᵀ` (`B` orthonormal, columns are eigenvectors). `S` (`eigen_crossover_subset`, Phase 6, M6.4):
    - `ALL` (default): the whole population;

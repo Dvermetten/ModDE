@@ -15,6 +15,6 @@ from __future__ import annotations
 from typing import Any, Mapping
 
 #: Where the current weights come from (shown in the documentation).
-SOURCE = "none yet: the prior study (D-F7) has not been run; all weights are 1"
+SOURCE = "none yet: the prior study has not been run; all weights are 1"
 
 OPTION_PRIORS: Mapping[tuple[str, Any], float] = {}

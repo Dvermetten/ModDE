@@ -120,3 +120,34 @@ def test_config_from_settings_warns_about_what_it_leaves_out():
 def test_fmin_default_budget():
     res = modde.fmin(sphere, dim=2, lb=-5, ub=5, seed=1)
     assert res.evaluations == 20_000
+
+
+# ---------------------------------------------------------------- documentation of the state
+
+
+def _section(start, end):
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "docs" / "concepts.md").read_text(encoding="utf-8")
+    return text.split(start)[1].split(end)[0]
+
+
+def test_state_reference_lists_every_core_property():
+    import re
+    from modde import _core
+    listed = set(re.findall(r"`(\w+)`", _section("### State reference", "## Problems and budget")))
+    props = {n for n in dir(_core.ModularDE) if isinstance(getattr(_core.ModularDE, n), property)}
+    assert props <= listed, sorted(props - listed)
+
+
+def test_tracked_attributes_are_documented():
+    import re
+    from modde._common import TRACKED
+    listed = set(re.findall(r"`(\w+)`", _section("## Tracked attributes", "## Ask-tell")))
+    assert set(TRACKED) <= listed, sorted(set(TRACKED) - listed)
+
+
+def test_priors_record_their_source():
+    from modde._priors import SOURCE
+    assert modde.get_configspace(3, priors=True).meta["modde_priors"] == SOURCE
+    assert modde.get_configspace(3, priors={("restarts", True): 0.1}).meta["modde_priors"] == "user mapping"
+    assert not modde.get_configspace(3).meta

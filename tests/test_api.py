@@ -200,7 +200,8 @@ def test_configspace_priors_flag():
     import ConfigSpace
 
     uniform = modde.get_configspace(5)
-    assert modde.get_configspace(5, priors=True) == uniform  # no prior data yet: same space
+    with_priors = modde.get_configspace(5, priors=True)  # no prior data yet: same hyperparameters
+    assert list(with_priors.values()) == list(uniform.values()) and with_priors.conditions == uniform.conditions
     cs = modde.get_configspace(5, priors={("restarts", True): 1 / 9,
                                           ("bound_correction", "MIRROR"): 4.0})
     hp = cs["restarts"]

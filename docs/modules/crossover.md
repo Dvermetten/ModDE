@@ -47,12 +47,12 @@ learns $CR_i$ in both cases (NL-SHADE-RSP's code does the same).
 with a uniform scale on the '-to-X' term (`mutation_reference_scale`, see
 [Mutation](mutation.md)) this gives DE/current-to-rand/1 as in CoDE, MPEDE and
 EPSDE, which is rotation invariant. CR and eigenvector crossover are not used,
-so a CR control or `eigenvalue_crossover` set together with `NONE` gives a
+so a CR control or `eigen_crossover` set together with `NONE` gives a
 warning and is inactive in the configuration space. In an
 [ensemble](ensemble.md), a CR control shared with arms that do use crossover
 is fine.
 
-### Eigenvector crossover (`eigenvalue_crossover`)
+### Eigenvector crossover (`eigen_crossover`)
 
 Crossover happens in the eigenbasis of the population covariance, which makes
 it rotation-invariant. With $C = \operatorname{cov}(X) = B \Lambda B^\top$:
@@ -88,14 +88,14 @@ import modde
 def ellipsoid(x):
     return float(np.sum(10 ** (6 * np.arange(len(x)) / (len(x) - 1)) * x ** 2))
 
-x, f, *_ = modde.fmin(ellipsoid, budget=5000, dim=10, lb=-5, ub=5, eigenvalue_crossover=True)
+x, f, *_ = modde.fmin(ellipsoid, budget=5000, dim=10, lb=-5, ub=5, eigen_crossover=True)
 ```
 
 CoBiDE-style eigen crossover (the eigenbasis of the best half, in 40 % of the
 generations):
 
 ```python
-x, f, *_ = modde.fmin(ellipsoid, budget=5000, dim=10, lb=-5, ub=5, eigenvalue_crossover=True,
+x, f, *_ = modde.fmin(ellipsoid, budget=5000, dim=10, lb=-5, ub=5, eigen_crossover=True,
                       eigen_crossover_prob=0.4, eigen_crossover_subset="BEST")
 ```
 
@@ -110,3 +110,5 @@ x, f, *_ = modde.fmin(ellipsoid, budget=5000, dim=10, lb=-5, ub=5, eigenvalue_cr
 ## Changes from 0.0.4
 
 - Eigenvector crossover rotates into the eigenbasis ($B^\top x$). 0.0.4 used $B x$, a different basis.
+- The setting is called `eigen_crossover` since 1.1 (it was `eigenvalue_crossover`; the old name still
+  works, with a deprecation warning).

@@ -4,19 +4,19 @@ modde's DE is one algorithm assembled from modules. Every module has a default
 that gives **classic DE/rand/1/bin**. Each page below explains what one group of
 modules does (with the exact formulas), lists its options and parameters, and
 summarises how its options combine with the rest, based on the
-[interaction study](../interactions.md).
+[interaction study](../interactions.md) (which covers the options of modde 1.0).
 
 | Step of a generation | Page | Settings |
 |---|---|---|
 | (once) create the initial population | [Initialisation](initialization.md) | `base_sampler`, `oppositional_initialization`, `oversampling_factor`, `initial_population` |
-| 0. draw F and CR for this generation | [F and CR control](adaptation.md) | `adaptation_method_F`, `adaptation_method_CR`, `use_jso_caps`, `CR_sorting` |
+| 0. draw F and CR for this generation | [F and CR control](adaptation.md) | `adaptation_method_F`, `adaptation_method_CR`, `parameter_caps`, `CR_sorting` |
 | 1. mutation: donor vectors | [Mutation](mutation.md) | `mutation_base`, `mutation_reference`, `mutation_n_comps`, `pbest_sampling`, `donor_selection`, `mutation_ordered_donors`, `mutation_reference_scale`, `mutation_use_weighted_F` |
-| 2. crossover: trial vectors | [Crossover](crossover.md) | `crossover`, `crossover_bin_CR`, `crossover_exp_wrap`, `eigenvalue_crossover`, `eigen_crossover_subset` |
+| 2. crossover: trial vectors | [Crossover](crossover.md) | `crossover`, `crossover_bin_CR`, `crossover_exp_wrap`, `eigen_crossover`, `eigen_crossover_subset` |
 | 3. repair coordinates outside the bounds | [Bound correction](bound_correction.md) | `bound_correction` |
 | 4–5. evaluate, one-to-one selection | [Selection and archive](selection_archive.md) | `use_archive`, `archive_content`, `archive_selection` |
 | 6. optional opposition-based jump | [Oppositional generation](oppositional_generation.md) | `oppositional_generation` |
 | (any step) several operator configurations side by side | [Operator ensemble](ensemble.md) | `ensemble`, `ensemble_assignment`, `ensemble_credit` |
-| 7. update archive, memories and population size | [Population size](population_size.md), [F and CR control](adaptation.md) | `population_reduction` |
+| 7. update archive, memories and population size | [Population size](population_size.md), [F and CR control](adaptation.md) | `population_reduction`, `restarts` |
 
 ## Notation
 
@@ -31,11 +31,27 @@ summarises how its options combine with the rest, based on the
 | $t \in [0, 1]$ | progress: evaluations used divided by the budget |
 | $\mathrm{lb}, \mathrm{ub}$ | lower and upper bounds |
 
-## Paper-faithfulness
+## Papers and original code
 
-modde implements the modules as described in the papers. Where 0.0.4 deviated
-from a paper (or had a bug), the new version follows the paper; the
-[migration guide](../migration.md) lists the changes. Where the published code of
-an algorithm deviates from its paper, modde follows the paper and, if the
-difference matters, offers the code's behaviour as an option (for example
-[`archive_content`](selection_archive.md#archive_content) for L-SHADE).
+**Modules follow the papers.** Every module is implemented as described in the
+paper that introduced it, and the defaults are the papers' choices. Where 0.0.4
+deviated from a paper (or had a bug), the new version follows the paper; the
+[migration guide](../migration.md) lists the changes.
+
+**The authors' code sometimes differs from the paper**, usually in details the paper
+does not state (how a non-positive F is redrawn, what enters the archive, how a
+terminal memory value is stored). Where such a detail matters, modde offers the
+code's behaviour as an option. These options are marked as *code details*: on each
+module page they are collected under "Reproducing the original code", and the
+[Parameters](../parameters.md) page marks them. They are not design choices of
+their own and are rarely worth tuning.
+
+**Presets say what they follow** (see [Presets](../presets.md)):
+
+- *the paper*: classic DE, jDE, ODE, SHADE, L-SHADE and JADE. For L-SHADE, the
+  preset's notes give the three code details that reproduce the authors' code.
+- *the authors' code*: iL-SHADE, jSO, LSHADE-RSP and NL-SHADE-RSP, which were
+  validated against that code (see [Validation](../validation.md)). Their papers
+  leave out details that change the results, so these presets use the code details.
+- *an approximation*: DISH and L-SRTDE-like, where a component cannot be
+  expressed with modde's modules; their notes say what is missing.

@@ -17,7 +17,7 @@ change:
 
 - mutation: `mutation_base`, `mutation_reference`, `mutation_n_comps`, the p-best and
   donor-selection options, `mutation_use_weighted_F`, `use_archive`;
-- crossover: `crossover` and its options, `eigenvalue_crossover` and its options;
+- crossover: `crossover` and its options, `eigen_crossover` and its options;
 - F and CR control: `adaptation_method_F`, `adaptation_method_CR`, the memory options,
   `CR_sorting`, the caps, `F0`, `CR0`, `memory_size` and the other F/CR parameters.
   An arm cannot change these when `ensemble_shared_FCR=True`.
@@ -77,12 +77,12 @@ opt = modde.ModularDE(rastrigin, dim=10, lb=-5, ub=5, budget=50_000, seed=1,
                       ensemble=arms, ensemble_credit="SUCCESS_RATE",
                       adaptation_method_CR="SHADE")
 opt.run()
-print(opt.best_f, opt.core.arm_shares)
+print(opt.best_f, opt.arm_shares)
 ```
 
-`opt.core.arm_of` gives each individual's arm in the current generation,
-`opt.core.arm_shares` the shares for the next assignment, and
-`opt.core.arm_memories` the arms' memories.
+`opt.arm_of` gives each individual's arm in the current generation,
+`opt.arm_shares` the shares for the next assignment, and
+`opt.arm_memories` the arms' memories. `opt.describe()` lists what each arm changes.
 
 The ensemble is not part of the ConfigSpace: a space over lists of arms would need a
 fixed number of arm slots with conditional settings in each.
