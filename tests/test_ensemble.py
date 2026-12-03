@@ -232,13 +232,18 @@ def test_reward_credit_follows_mpede():
 
 
 def test_restart_resets_the_shares():
-    opt = modde.ModularDE(sphere, dim=2, lb=-5, ub=5, budget=4000, seed=2, ensemble=ARMS, lambda0=20,
-                          ensemble_credit="IMPROVEMENT", restarts=True, restart_tol=1e-3)
-    while opt.step():
-        if opt.core.restart_pending:
+    # With window 1 the shares are uniform again after a generation without improvement, so the
+    # restart can fall on uniform shares; which seed avoids that depends on the platform's libm.
+    for seed in range(2, 12):
+        opt = modde.ModularDE(sphere, dim=2, lb=-5, ub=5, budget=4000, seed=seed, ensemble=ARMS, lambda0=20,
+                              ensemble_credit="IMPROVEMENT", restarts=True, restart_tol=1e-3)
+        while opt.step():
+            if opt.core.restart_pending:
+                break
+        if opt.core.restart_pending and not np.allclose(opt.core.arm_shares, 1 / 3):
             break
-    assert opt.core.restart_pending
-    assert not np.allclose(opt.core.arm_shares, 1 / 3)
+    else:
+        pytest.fail("no seed reached a restart with non-uniform shares")
     opt.initialize()
     assert opt.core.stats.restarts == 1
     np.testing.assert_allclose(opt.core.arm_shares, 1 / 3)
