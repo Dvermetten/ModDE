@@ -49,7 +49,7 @@ parameters are used:
 | `RANDOM` (default; SHADE) | $p_i \sim U(2/\lambda,\ \text{pbest\_rate\_max})$ per individual | `pbest_rate_max` | $\max(1, \operatorname{round}(p_i\lambda))$ |
 | `FIXED` (JADE, L-SHADE) | `pbest_rate` | `pbest_rate` | $\max(1, \operatorname{round}(p\lambda))$ |
 | `LINEAR` (iL-SHADE, jSO, LSHADE-RSP, NL-SHADE-RSP) | from `pbest_rate` to `pbest_rate_end`, linear in $t$ | `pbest_rate`, `pbest_rate_end` | $\max(2, \operatorname{round}(p\lambda))$ |
-| `SUCCESS_RATE` (L-SRTDE) | `pbest_rate_sr` $\cdot \exp(-$`pbest_rate_decay`$\cdot SR)$ | `pbest_rate_sr`, `pbest_rate_decay` | $\max(2, \lfloor p\lambda \rfloor)$ |
+| `SUCCESS_RATE` (L-SRTDE) | `pbest_sr_rate` $\cdot \exp(-$`pbest_sr_decay`$\cdot SR)$ | `pbest_sr_rate`, `pbest_sr_decay` | $\max(2, \lfloor p\lambda \rfloor)$ |
 
 The pool sizes are rounded as in each algorithm's code. In detail:
 
@@ -61,7 +61,7 @@ The pool sizes are rounded as in each algorithm's code. In detail:
   `pbest_rate`, as in jSO's 0.25 → 0.125). The pool has at least 2 individuals.
   An end value above `pbest_rate` gives an increasing schedule (LSHADE-RSP:
   0.085 → 0.17).
-- `SUCCESS_RATE` (L-SRTDE): $p = $ `pbest_rate_sr` $\cdot \exp(-$`pbest_rate_decay`$\cdot SR)$,
+- `SUCCESS_RATE` (L-SRTDE): $p = $ `pbest_sr_rate` $\cdot \exp(-$`pbest_sr_decay`$\cdot SR)$,
   where $SR$ is the share of trials selected in the previous generation (see
   [F and CR control](adaptation.md#success-rate-f-success_rate)). Many
   successes give a small, greedy pool; few successes a large one. The pool has

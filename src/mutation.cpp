@@ -47,7 +47,7 @@ namespace modde
             }
             else // SUCCESS_RATE (L-SRTDE code): max(2, floor(λ · p_sr · exp(-decay · SR)))
             {
-                const Float p_sr = *s.pbest_rate_sr * std::exp(-*s.pbest_rate_decay * p.stats.success_rate);
+                const Float p_sr = *s.pbest_sr_rate * std::exp(-*s.pbest_sr_decay * p.stats.success_rate);
                 k_pool = std::min<Index>(n, std::max<Index>(2, static_cast<Index>(p_sr * static_cast<Float>(n))));
             }
         }
@@ -71,7 +71,7 @@ namespace modde
             {
                 acc += m.donor_selection == DonorSelection::LINEAR_RANK
                            ? static_cast<Float>(n - k)
-                           : std::exp(-*s.rank_pressure * static_cast<Float>(k) / static_cast<Float>(n));
+                           : std::exp(-*s.donor_selection_pressure * static_cast<Float>(k) / static_cast<Float>(n));
                 cdf[static_cast<size_t>(k)] = acc;
             }
         }

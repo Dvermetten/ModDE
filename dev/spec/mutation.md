@@ -1,9 +1,9 @@
 # Mutation
 
 Parameters: `mutation_base`, `mutation_reference`, `mutation_n_comps`,
-`pbest_sampling`, `pbest_rate`, `pbest_rate_max`, `pbest_rate_end`, `pbest_rate_sr`,
-`pbest_rate_decay`, `pbest_exclude_target`, `pbest_exclude_until`, `donor_selection`,
-`donor_selection_roles`, `rank_pressure`, `mutation_use_weighted_F`, `mutation_reference_scale`,
+`pbest_sampling`, `pbest_rate`, `pbest_rate_max`, `pbest_rate_end`, `pbest_sr_rate`,
+`pbest_sr_decay`, `pbest_exclude_target`, `pbest_exclude_until`, `donor_selection`,
+`donor_selection_roles`, `donor_selection_pressure`, `mutation_use_weighted_F`, `mutation_reference_scale`,
 `mutation_ordered_donors`, `use_archive`, `archive_selection` (archive maintenance:
 selection_archive.md).
 
@@ -49,7 +49,7 @@ also after population reduction (`lambda_min`).
      `t` the progress at the start of the generation. `pbest_rate_end` defaults to
      `pbest_rate / 2` (DERIVED), the factor of jSO and iL-SHADE (`p_max · (1 − 0.5·t)`); an end
      value above `pbest_rate` gives an increasing schedule (LSHADE-RSP).
-   - `SUCCESS_RATE` (Phase 6, M6.3; L-SRTDE): `p = pbest_rate_sr · exp(−pbest_rate_decay · SR)`,
+   - `SUCCESS_RATE` (Phase 6, M6.3; L-SRTDE): `p = pbest_sr_rate · exp(−pbest_sr_decay · SR)`,
      with `SR` the success rate of the previous generation (adaptation.md §1a); L-SRTDE: 0.7 and 7.
 3. `k_i = max(1, round(p_i · λ))`, for `LINEAR` `k = max(2, round(p · λ))` (as in the jSO and
    iL-SHADE code), for `SUCCESS_RATE` `k = max(2, ⌊p · λ⌋)` (L-SRTDE code), all at most `λ`.
@@ -77,7 +77,7 @@ after the other, in this order, for each target `i`:
 sorted by `f` (ascending, ties by index; rank `k = 0` is the best), rank `k` has weight
 
 - `LINEAR_RANK`: `λ − k` (LSHADE-RSP code: `3·(λ − k)`; the factor cancels);
-- `EXP_RANK`: `exp(−rank_pressure · k / λ)` (L-SRTDE: pressure 3; NL-SHADE-RSP: 1).
+- `EXP_RANK`: `exp(−donor_selection_pressure · k / λ)` (L-SRTDE: pressure 3; NL-SHADE-RSP: 1).
 
 Members not ranked are drawn uniformly. Every draw is redrawn while it is `i`, a member drawn
 before for this donor, or **the reference** — the latter only if enough members remain

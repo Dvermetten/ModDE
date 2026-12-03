@@ -18,7 +18,7 @@
   the target in the first half of the budget). `pbest_sampling="SUCCESS_RATE"`
   (L-SRTDE) shrinks the p-best pool when many trials succeed.
 - Rank-based selection of the difference-vector members (`donor_selection`:
-  `LINEAR_RANK` as in LSHADE-RSP, `EXP_RANK` with `rank_pressure` as in L-SRTDE
+  `LINEAR_RANK` as in LSHADE-RSP, `EXP_RANK` with `donor_selection_pressure` as in L-SRTDE
   and NL-SHADE-RSP; `donor_selection_roles` picks r1, r2 or both).
 - `adaptation_method_F="SUCCESS_RATE"`: L-SRTDE's F, which follows the share of
   successful trials in the last generation (`stats.success_rate`).
@@ -94,6 +94,16 @@
 
 **Easier to use**
 
+- `get_configspace(dim, simplified=True)`: a configuration space with only the main
+  modules (mutation, archive, crossover, bound correction, F/CR control, population
+  size reduction, restarts) and their main numbers, 15 hyperparameters instead of
+  65. Every other setting keeps its default.
+- Every module and setting has a short description (two or three lines, plain
+  text) for tools that show them to users: `modde.module_info()`,
+  `modde.setting_info()`, and in the configuration space itself (`hp.meta["info"]`
+  and `hp.meta["module"]` for each hyperparameter, `cs.meta["modde_modules"]` for
+  the modules; ConfigSpace's JSON format keeps the hyperparameters' `meta`, not the
+  space's).
 - `opt.describe()` lists the settings a run uses, grouped by module, each with
   where its value came from (set by you, the preset, a default, or derived), and
   what each ensemble arm changes.

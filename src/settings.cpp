@@ -32,8 +32,8 @@ namespace modde
         // ---- ensemble arms (spec/ensemble.md) ---------------------------------------
         // Settings an arm may change: its operators. With ensemble_shared_FCR the F/CR
         // control is the run's, so only mutation and crossover.
-#define MODDE_ARM_MUTATION_VALUES(X) X(pbest_rate) X(pbest_rate_max) X(pbest_rate_end) X(pbest_rate_sr) \
-    X(pbest_rate_decay) X(pbest_exclude_until) X(rank_pressure) X(crossover_exp_prob) X(eigen_crossover_prob) X(eigen_crossover_subset_size)
+#define MODDE_ARM_MUTATION_VALUES(X) X(pbest_rate) X(pbest_rate_max) X(pbest_rate_end) X(pbest_sr_rate) \
+    X(pbest_sr_decay) X(pbest_exclude_until) X(donor_selection_pressure) X(crossover_exp_prob) X(eigen_crossover_prob) X(eigen_crossover_subset_size)
 #define MODDE_ARM_FCR_VALUES(X) X(F0) X(CR0) X(memory_size) X(shade_scale_F) X(shade_scale_CR) \
     X(memory_learning_rate) X(jde_tau_F) X(jde_F_lower) X(jde_F_width) X(jde_tau_CR)
 #define MODDE_ARM_MUTATION_MODULES(X) X(mutation_base) X(mutation_reference) X(mutation_n_comps) X(pbest_sampling) \
@@ -190,10 +190,10 @@ namespace modde
         def(s.oversampling_factor, "oversampling_factor", Float{0.0});
         def(s.pbest_rate, "pbest_rate", Float{0.11});
         def(s.pbest_rate_max, "pbest_rate_max", Float{0.2});
-        def(s.pbest_rate_sr, "pbest_rate_sr", Float{0.7});
-        def(s.pbest_rate_decay, "pbest_rate_decay", Float{7.0});
+        def(s.pbest_sr_rate, "pbest_sr_rate", Float{0.7});
+        def(s.pbest_sr_decay, "pbest_sr_decay", Float{7.0});
         def(s.pbest_exclude_until, "pbest_exclude_until", Float{0.5});
-        def(s.rank_pressure, "rank_pressure", Float{3.0});
+        def(s.donor_selection_pressure, "donor_selection_pressure", Float{3.0});
         def(s.archive_rate, "archive_rate", Float{1.0});
         def(s.crossover_exp_prob, "crossover_exp_prob", Float{0.5});
         def(s.eigen_crossover_prob, "eigen_crossover_prob", Float{1.0});
@@ -273,10 +273,10 @@ namespace modde
         check_range<Float>(s.pbest_rate, "pbest_rate", 0, 1.0);
         check_range<Float>(s.pbest_rate_max, "pbest_rate_max", 0, 1.0);
         check_range<Float>(s.pbest_rate_end, "pbest_rate_end", 0, 1.0);
-        check_range<Float>(s.pbest_rate_sr, "pbest_rate_sr", 0, 1.0);
-        check_range<Float>(s.pbest_rate_decay, "pbest_rate_decay", 0);
+        check_range<Float>(s.pbest_sr_rate, "pbest_sr_rate", 0, 1.0);
+        check_range<Float>(s.pbest_sr_decay, "pbest_sr_decay", 0);
         check_range<Float>(s.pbest_exclude_until, "pbest_exclude_until", 0, 1.0);
-        check_range<Float>(s.rank_pressure, "rank_pressure", 0);
+        check_range<Float>(s.donor_selection_pressure, "donor_selection_pressure", 0);
         check_range<Float>(s.memory_learning_rate, "memory_learning_rate", 0, 1.0);
         check_range<Float>(s.archive_rate, "archive_rate", 0);
         check_range<Float>(s.crossover_exp_prob, "crossover_exp_prob", 0, 1.0);

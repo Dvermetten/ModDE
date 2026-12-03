@@ -59,7 +59,7 @@ def assert_frequencies(observed, expected, rtol=0.05):
 
 @pytest.mark.parametrize("selection, pressure", [("LINEAR_RANK", None), ("EXP_RANK", 3.0), ("EXP_RANK", 1.0)])
 def test_r1_is_drawn_with_rank_weights(selection, pressure):
-    extra = {} if pressure is None else {"rank_pressure": pressure}
+    extra = {} if pressure is None else {"donor_selection_pressure": pressure}
     de = initialized(lambda0=N, dim=2, mutation_base="TARGET", donor_selection=selection,
                      donor_selection_roles="R1", **extra)
     k = np.arange(N)
@@ -132,8 +132,8 @@ def test_donor_selection_without_difference_vectors_warns():
     s = make_settings(3, lb=-5, ub=5, mutation_base="TARGET", mutation_reference="BEST", mutation_n_comps=0,
                       donor_selection="EXP_RANK").resolve()
     assert any("donor_selection" in w for w in s.warnings)
-    with pytest.warns(UserWarning, match="rank_pressure has no effect: it is used only when donor_selection = EXP_RANK"):
-        modde.ModularDE(lambda x: 0.0, dim=3, lb=-5, ub=5, donor_selection="LINEAR_RANK", rank_pressure=2.0)
+    with pytest.warns(UserWarning, match="donor_selection_pressure has no effect: it is used only when donor_selection = EXP_RANK"):
+        modde.ModularDE(lambda x: 0.0, dim=3, lb=-5, ub=5, donor_selection="LINEAR_RANK", donor_selection_pressure=2.0)
 
 
 # ---------------------------------------------------------------- success rate
@@ -208,13 +208,13 @@ def test_success_rate_is_reset_by_a_restart():
     assert de.stats.success_rate == 0.5
 
 
-def test_pbest_rate_sr_inactive_warning():
-    with pytest.warns(UserWarning, match="pbest_rate_sr has no effect"):
-        modde.ModularDE(lambda x: 0.0, dim=3, lb=-5, ub=5, mutation_reference="PBEST", pbest_rate_sr=0.5)
+def test_pbest_sr_rate_inactive_warning():
+    with pytest.warns(UserWarning, match="pbest_sr_rate has no effect"):
+        modde.ModularDE(lambda x: 0.0, dim=3, lb=-5, ub=5, mutation_reference="PBEST", pbest_sr_rate=0.5)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         modde.ModularDE(lambda x: 0.0, dim=3, lb=-5, ub=5, mutation_reference="PBEST", pbest_sampling="SUCCESS_RATE",
-                        pbest_rate_sr=0.5, pbest_rate_decay=3.0)
+                        pbest_sr_rate=0.5, pbest_sr_decay=3.0)
 
 
 # ---------------------------------------------------------------- actual CR, extra fixed slot

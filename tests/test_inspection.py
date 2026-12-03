@@ -150,4 +150,4 @@ def test_priors_record_their_source():
     from modde._priors import SOURCE
     assert modde.get_configspace(3, priors=True).meta["modde_priors"] == SOURCE
     assert modde.get_configspace(3, priors={("restarts", True): 0.1}).meta["modde_priors"] == "user mapping"
-    assert not modde.get_configspace(3).meta
+    assert "modde_priors" not in modde.get_configspace(3).meta

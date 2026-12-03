@@ -55,10 +55,10 @@ namespace modde
         std::optional<Float> pbest_rate;
         std::optional<Float> pbest_rate_max;
         std::optional<Float> pbest_rate_end;
-        std::optional<Float> pbest_rate_sr;
-        std::optional<Float> pbest_rate_decay;
+        std::optional<Float> pbest_sr_rate;
+        std::optional<Float> pbest_sr_decay;
         std::optional<Float> pbest_exclude_until; //!< fraction of the budget during which pbest != target
-        std::optional<Float> rank_pressure;
+        std::optional<Float> donor_selection_pressure;
         std::optional<Float> archive_rate;
 
         // crossover

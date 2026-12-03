@@ -10,7 +10,7 @@ differ from the run's; everything else it inherits from the run:
 
 | An arm may set | |
 |---|---|
-| mutation | `mutation_base`, `mutation_reference`, `mutation_n_comps`, `pbest_sampling`, `pbest_exclude_target`, `donor_selection`, `donor_selection_roles`, `mutation_use_weighted_F`, `use_archive`, `pbest_rate`, `pbest_rate_max`, `pbest_rate_end`, `pbest_rate_sr`, `pbest_rate_decay`, `rank_pressure` |
+| mutation | `mutation_base`, `mutation_reference`, `mutation_n_comps`, `pbest_sampling`, `pbest_exclude_target`, `donor_selection`, `donor_selection_roles`, `mutation_use_weighted_F`, `use_archive`, `pbest_rate`, `pbest_rate_max`, `pbest_rate_end`, `pbest_sr_rate`, `pbest_sr_decay`, `donor_selection_pressure` |
 | crossover | `crossover`, `crossover_bin_CR`, `crossover_exp_wrap`, `eigen_crossover`, `eigen_crossover_subset`, `crossover_exp_prob`, `eigen_crossover_prob`, `eigen_crossover_subset_size` |
 | F/CR control (not with `ensemble_shared_FCR`) | `adaptation_method_F`, `adaptation_method_CR`, `shade_F_redraw`, `memory_weights`, `memory_fixed_slot`, `memory_CR_record`, `memory_terminal_CR`, `CR_sorting`, `parameter_caps`, `F0`, `CR0`, `memory_size`, `shade_scale_F`, `shade_scale_CR`, `memory_learning_rate`, `jde_*` |
 

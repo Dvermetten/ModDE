@@ -44,7 +44,10 @@ reasonable:
 - **Your own design:** start from a preset and change modules by name; the module
   pages explain each option, and `opt.describe()` shows what a run uses. To search
   the design space automatically, use the
-  [configuration space](notebooks/02_configurations.ipynb) with a tuner.
+  [configuration space](notebooks/02_configurations.ipynb) with a tuner. To start
+  small, `get_configspace(dim, simplified=True)` has only the main modules (mutation,
+  archive, crossover, bound correction, F/CR control, population size reduction and
+  restarts, 15 hyperparameters instead of 65); everything else keeps its default.
 
 Settings that depend on the dimension (such as L-SHADE's $\lambda_0 = 18d$)
 are computed for the problem's dimension. Below, they are shown for $d = 10$

@@ -18,6 +18,8 @@ import math
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping
 
+from ._info import MODULE_INFO, SETTING_INFO
+
 # --------------------------------------------------------------------------- types
 
 
@@ -92,6 +94,11 @@ class Param:
     def is_module(self) -> bool:
         return self.kind in ("categorical", "bool")
 
+    @property
+    def info(self) -> str:
+        """Short plain-language description for tools that show the setting (``_info.py``)."""
+        return SETTING_INFO.get(self.name, "")
+
 
 #: Setting categories in display order, with their titles (docs, ``describe()``).
 CATEGORY_TITLES: Mapping[str, str] = {
@@ -110,6 +117,17 @@ CATEGORY_TITLES: Mapping[str, str] = {
 #: ConfigSpace groups. ``modules`` holds every categorical/bool switch plus
 #: ``mutation_n_comps``; the numeric groups can be switched on/off (D-C2).
 GROUPS = ("modules", "population", "initial_FCR", "module_params")
+
+#: The simplified configuration space (``get_configspace(simplified=True)``): the components
+#: of the main line of DE variants (classic DE, JADE, SHADE, L-SHADE, with restarts) and their
+#: main numbers. Every other setting keeps its default. Each conditional setting here has its
+#: parents here too (checked by the tests).
+SIMPLIFIED: tuple[str, ...] = (
+    "mutation_base", "mutation_reference", "mutation_n_comps", "use_archive", "crossover",
+    "bound_correction", "adaptation_method_F", "adaptation_method_CR", "population_reduction",
+    "restarts",
+    "lambda0", "F0", "CR0", "archive_rate", "memory_size",
+)
 
 # --------------------------------------------------------------------------- references
 
@@ -254,7 +272,7 @@ PARAMS: tuple[Param, ...] = (
     Param("pbest_sampling", "mutation", "categorical",
           "How p is chosen for p-best: RANDOM per individual p_i ~ U(2/λ, pbest_rate_max) (SHADE), "
           "FIXED p (JADE/L-SHADE), LINEAR from pbest_rate to pbest_rate_end over the budget (jSO, iL-SHADE, "
-          "LSHADE-RSP), or from the SUCCESS_RATE SR of the last generation: p = pbest_rate_sr·exp(−pbest_rate_decay·SR) "
+          "LSHADE-RSP), or from the SUCCESS_RATE SR of the last generation: p = pbest_sr_rate·exp(−pbest_sr_decay·SR) "
           "(L-SRTDE).",
           options=("RANDOM", "FIXED", "LINEAR", "SUCCESS_RATE"), group="modules",
           active_when=(Condition("mutation_reference", ("PBEST",)),),
@@ -271,12 +289,12 @@ PARAMS: tuple[Param, ...] = (
           derived=True, valid=(0.0, 1.0), tune=(0.02, 0.5),
           group="module_params", active_when=(Condition("pbest_sampling", ("LINEAR",)),),
           references=("brest2016", "brest2017")),
-    Param("pbest_rate_sr", "mutation", "float",
-          "SUCCESS_RATE p at SR = 0: p = pbest_rate_sr·exp(−pbest_rate_decay·SR); p-best is drawn from the top "
+    Param("pbest_sr_rate", "mutation", "float",
+          "SUCCESS_RATE p at SR = 0: p = pbest_sr_rate·exp(−pbest_sr_decay·SR); p-best is drawn from the top "
           "max(2, ⌊p·λ⌋) (L-SRTDE: 0.7).",
           default=0.7, valid=(0.0, 1.0), tune=(0.1, 1.0), group="module_params",
           active_when=(Condition("pbest_sampling", ("SUCCESS_RATE",)),), references=("stanovov2024",)),
-    Param("pbest_rate_decay", "mutation", "float",
+    Param("pbest_sr_decay", "mutation", "float",
           "SUCCESS_RATE p: decay of p with the success rate SR (L-SRTDE: 7).",
           default=7.0, valid=(0.0, None), tune=(0.0, 15.0), group="module_params",
           active_when=(Condition("pbest_sampling", ("SUCCESS_RATE",)),), references=("stanovov2024",)),
@@ -294,7 +312,7 @@ PARAMS: tuple[Param, ...] = (
           active_when=(Condition("pbest_sampling", ("RANDOM",)),), references=("tanabe2013",)),
     Param("donor_selection", "mutation", "categorical",
           "How the members of the difference vectors are drawn: UNIFORM, or by fitness rank with weights "
-          "λ − k (LINEAR_RANK, LSHADE-RSP) or exp(−rank_pressure·k/λ) (EXP_RANK, L-SRTDE, NL-SHADE-RSP) "
+          "λ − k (LINEAR_RANK, LSHADE-RSP) or exp(−donor_selection_pressure·k/λ) (EXP_RANK, L-SRTDE, NL-SHADE-RSP) "
           "for rank k (0 = best). Ranked members also differ from the p-best/best reference.",
           options=("UNIFORM", "LINEAR_RANK", "EXP_RANK"), group="modules",
           references=("stanovov2018", "stanovov2021", "stanovov2024")),
@@ -304,7 +322,7 @@ PARAMS: tuple[Param, ...] = (
           options=("BOTH", "R1", "R2"), group="modules",
           active_when=(Condition("donor_selection", ("LINEAR_RANK", "EXP_RANK")),),
           references=("stanovov2018", "stanovov2021", "stanovov2024")),
-    Param("rank_pressure", "mutation", "float",
+    Param("donor_selection_pressure", "mutation", "float",
           "EXP_RANK: weight exp(−pressure·k/λ) of rank k (L-SRTDE: 3, NL-SHADE-RSP: 1).",
           default=3.0, valid=(0.0, None), tune=(0.5, 10.0), group="module_params",
           active_when=(Condition("donor_selection", ("EXP_RANK",)),), references=("stanovov2021", "stanovov2024")),
@@ -804,7 +822,7 @@ PRESETS: Mapping[str, Preset] = {
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "LINEAR", "pbest_rate": 0.2, "pbest_rate_end": 0.4,
                           "pbest_exclude_target": True, "pbest_exclude_until": 1.0,
-                          "donor_selection": "EXP_RANK", "donor_selection_roles": "R2", "rank_pressure": 1.0,
+                          "donor_selection": "EXP_RANK", "donor_selection_roles": "R2", "donor_selection_pressure": 1.0,
                           "use_archive": True, "archive_rate": 2.1, "archive_selection": "ADAPTIVE",
                           "crossover": "BIN_EXP", "crossover_exp_prob": 0.5, "crossover_bin_CR": "RAMP",
                           "crossover_exp_wrap": False,
@@ -828,9 +846,9 @@ PRESETS: Mapping[str, Preset] = {
         Preset("L-SRTDE-like", "Success-rate based F and p with exponential rank selection (single population).",
                lambda d: {"lambda0": 20 * d, "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
-                          "pbest_sampling": "SUCCESS_RATE", "pbest_rate_sr": 0.7, "pbest_rate_decay": 7.0,
+                          "pbest_sampling": "SUCCESS_RATE", "pbest_sr_rate": 0.7, "pbest_sr_decay": 7.0,
                           "pbest_exclude_target": True,
-                          "donor_selection": "EXP_RANK", "donor_selection_roles": "R1", "rank_pressure": 3.0,
+                          "donor_selection": "EXP_RANK", "donor_selection_roles": "R1", "donor_selection_pressure": 3.0,
                           "adaptation_method_F": "SUCCESS_RATE", "adaptation_method_CR": "LSHADE",
                           "memory_size": 5, "CR0": 1.0, "shade_scale_CR": 0.05,
                           "memory_learning_rate": 0.5, "memory_CR_record": "ACTUAL",
@@ -885,11 +903,13 @@ def _option_weights(name: str, options: tuple, priors: Mapping | None) -> list[f
 
 
 def _build_configspace(dim: int, groups: tuple[str, ...] = GROUPS, priors: Mapping | None = None,
-                       meta: Mapping | None = None):
+                       meta: Mapping | None = None, names: tuple[str, ...] | None = None):
     """Build the ConfigSpace from the registry (prototype of ``get_configspace``).
 
     ``priors`` maps ``(setting, option)`` to a relative sampling weight of that option
-    (missing: 1); ``None`` samples every option uniformly (D-F7).
+    (missing: 1); ``None`` samples every option uniformly (D-F7). ``names`` restricts the
+    space to these settings (``SIMPLIFIED``). Every hyperparameter carries its module and
+    short description (``hp.meta``); the space carries the modules' descriptions.
     """
     from ConfigSpace import (Categorical, ConfigurationSpace, EqualsCondition, Float,
                              InCondition, Integer, OrConjunction)
@@ -900,24 +920,29 @@ def _build_configspace(dim: int, groups: tuple[str, ...] = GROUPS, priors: Mappi
         unknown = sorted(str(k) for k in priors if k not in known)
         if unknown:
             raise ValueError(f"priors for unknown module options: {', '.join(unknown)}")
-    cs = ConfigurationSpace(meta=dict(meta) if meta else None)
+    selected = [p for p in PARAMS if p.group is not None and p.group in groups
+                and (p.is_module or p.tune is not None) and (names is None or p.name in names)]
+    categories = [c for c in CATEGORY_TITLES if any(p.category == c for p in selected)]
+    space_meta = {"modde_space": "full" if names is None else "simplified",
+                  "modde_modules": {c: {"title": CATEGORY_TITLES[c], "info": MODULE_INFO[c]}
+                                    for c in categories}}
+    space_meta.update(meta or {})
+    cs = ConfigurationSpace(meta=space_meta)
     included = []
     hp: Any
-    for p in PARAMS:
-        if p.group is None or p.group not in groups:
-            continue
+    for p in selected:
+        hp_meta = {"module": p.category, "info": p.info}
         if p.kind == "categorical":
             hp = Categorical(p.name, p.options, default=p.options[0],
-                             weights=_option_weights(p.name, p.options, priors))
+                             weights=_option_weights(p.name, p.options, priors), meta=hp_meta)
         elif p.kind == "bool":
             values = (p.default, not p.default)
-            hp = Categorical(p.name, values, default=p.default, weights=_option_weights(p.name, values, priors))
-        elif p.tune is None:
-            continue
+            hp = Categorical(p.name, values, default=p.default, weights=_option_weights(p.name, values, priors),
+                             meta=hp_meta)
         elif p.kind == "int":
-            hp = Integer(p.name, p.tune_for(dim), default=p.default_for(dim), log=p.log)
+            hp = Integer(p.name, p.tune_for(dim), default=p.default_for(dim), log=p.log, meta=hp_meta)
         else:
-            hp = Float(p.name, p.tune_for(dim), default=float(p.default_for(dim)), log=p.log)
+            hp = Float(p.name, p.tune_for(dim), default=float(p.default_for(dim)), log=p.log, meta=hp_meta)
         cs.add(hp)
         included.append(p)
 

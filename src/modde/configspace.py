@@ -19,10 +19,17 @@ def get_configspace(
     add_initial_FCR: bool = True,
     add_module_params: bool = True,
     priors: bool | Mapping[tuple[str, Any], float] = False,
+    simplified: bool = False,
 ) -> ConfigurationSpace:
     """The configuration space of modde for a ``dim``-dimensional problem.
 
-    Always contains every module (categorical). Numeric groups can be left out:
+    Always contains every module (categorical). With ``simplified=True`` it contains only
+    the main ones: the mutation (base vector, '-to-X' term, number of differences, archive),
+    the crossover, the bound correction, the control of F and CR, population size reduction
+    and restarts, with the population size, ``F0``, ``CR0``, the archive rate and the memory
+    size. Every other setting keeps its default; the default configuration is the same.
+
+    Numeric groups can be left out:
 
     - ``add_popsize``: ``lambda0`` (integer, log scale; range depends on ``dim``)
     - ``add_initial_FCR``: ``F0``, ``CR0``
@@ -32,6 +39,11 @@ def get_configspace(
 
     The default configuration is classic DE/rand/1/bin. Every configuration in
     the space is valid (no forbidden clauses are needed).
+
+    For tools that show the space to users, every hyperparameter has a short description
+    and its module in ``hp.meta`` (``{"module": ..., "info": ...}``), and the space lists
+    its modules with title and description in ``cs.meta["modde_modules"]``
+    (see :func:`setting_info` and :func:`module_info`).
 
     ``priors`` sets how often the options of each module are sampled:
 
@@ -67,7 +79,35 @@ def get_configspace(
     else:
         weights = dict(priors)
         meta = {"modde_priors": "user mapping"}
-    return R._build_configspace(int(dim), tuple(groups), weights, meta)
+    return R._build_configspace(int(dim), tuple(groups), weights, meta,
+                                R.SIMPLIFIED if simplified else None)
+
+
+def setting_info(name: str | None = None) -> str | dict[str, str]:
+    """A short description (two or three lines, plain text) of the setting ``name``, for
+    tools that show settings to users; without a name, all of them as ``{setting: text}``.
+    For example, ``setting_info("use_archive")`` gives "Keep an archive of solutions that
+    left the population and let difference vectors draw from it, for more diverse steps
+    (JADE)."
+    """
+    if name is None:
+        return {p.name: p.info for p in R.PARAMS}
+    name = R.DEPRECATED_NAMES.get(name, (name, None))[0]
+    if name not in R.BY_NAME:
+        raise ValueError(f"unknown setting {name!r}")
+    return R.BY_NAME[name].info
+
+
+def module_info(name: str | None = None) -> str | dict[str, str]:
+    """A short description of the module ``name`` (``"mutation"``, ``"crossover"``, ...:
+    the ``module`` in a hyperparameter's ``meta``); without a name, all of them as
+    ``{module: text}``, in the order of the documentation. Titles:
+    ``cs.meta["modde_modules"]``."""
+    if name is None:
+        return {c: R.MODULE_INFO[c] for c in R.CATEGORY_TITLES}
+    if name not in R.MODULE_INFO:
+        raise ValueError(f"unknown module {name!r}; modules: {', '.join(R.CATEGORY_TITLES)}")
+    return R.MODULE_INFO[name]
 
 
 def preset_names() -> list[str]:
