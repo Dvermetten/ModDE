@@ -53,8 +53,8 @@ class AskTellDE(TrackedMixin):
             if dim is None or lb is None or ub is None:
                 raise ValueError("dim, lb and ub are required")
             dim = as_int("dim", dim, minimum=1)
-            values, preset_only = collect_values(dim, preset, config, kwargs)
-            user_modules = {k for k in (set(kwargs) | set(dict(config or {}))) if k in _MODULE_FIELDS}
+            values, preset_only, user_names = collect_values(dim, preset, config, kwargs)
+            user_modules = {k for k in user_names if k in _MODULE_FIELDS}
             if budget is not None:
                 values["budget"] = as_int("budget", budget, minimum=1)
             settings = settings_from_dict(dim, lb=lb, ub=ub, **values)

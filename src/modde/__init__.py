@@ -17,7 +17,7 @@ from . import _core
 from ._core import (AdaptationCR, AdaptationF, ArchiveContent, BaseSampler, BoundCorrectionType,
                     CrossoverType, CrossoverBinCR, EigenSubset, EnsembleAssignment, EnsembleCredit, DonorSelection, DonorSelectionRoles, MemoryCRRecord,
                     MemoryFixedSlot, MemoryTerminalCR, MemoryWeights, MemoryNoSuccess, MemoryFRecord,
-                    ReferenceScale, ArchiveSelection,
+                    ReferenceScale, ArchiveSelection, ParameterCaps,
                     Modules, MutationBase, MutationReference, OppositionalInitialization,
                     PbestSampling, PopulationReduction, Provenance, Settings, ShadeFRedraw)
 from ._settings import settings_from_dict, settings_to_dict
@@ -54,7 +54,7 @@ __all__ = (
     "BaseSampler", "OppositionalInitialization", "MutationBase", "MutationReference",
     "PbestSampling", "ArchiveContent", "CrossoverType", "BoundCorrectionType", "AdaptationF",
     "AdaptationCR", "ShadeFRedraw", "MemoryWeights", "MemoryTerminalCR", "MemoryNoSuccess", "MemoryFRecord",
-    "ReferenceScale", "ArchiveSelection", "PopulationReduction",
+    "ReferenceScale", "ArchiveSelection", "ParameterCaps", "PopulationReduction",
     "CrossoverBinCR", "EigenSubset", "EnsembleAssignment", "EnsembleCredit", "DonorSelection", "DonorSelectionRoles", "MemoryFixedSlot", "MemoryCRRecord",
 )
 

@@ -39,10 +39,10 @@ namespace modde
 #define MODDE_ARM_MUTATION_MODULES(X) X(mutation_base) X(mutation_reference) X(mutation_n_comps) X(pbest_sampling) \
     X(pbest_exclude_target) X(donor_selection) X(donor_selection_roles) X(mutation_use_weighted_F) \
     X(mutation_reference_scale) X(mutation_ordered_donors) X(use_archive) X(archive_selection) \
-    X(crossover) X(crossover_bin_CR) X(crossover_exp_wrap) X(eigenvalue_crossover) X(eigen_crossover_subset)
+    X(crossover) X(crossover_bin_CR) X(crossover_exp_wrap) X(eigen_crossover) X(eigen_crossover_subset)
 #define MODDE_ARM_FCR_MODULES(X) X(adaptation_method_F) X(adaptation_method_CR) X(shade_F_redraw) X(memory_weights) \
     X(memory_fixed_slot) X(memory_CR_record) X(memory_terminal_CR) X(memory_no_success) X(memory_F_record) \
-    X(CR_sorting) X(use_jso_caps) X(use_ilshade_caps)
+    X(CR_sorting) X(parameter_caps)
 #define MODDE_RUN_MODULES(X) X(base_sampler) X(oppositional_initialization) X(archive_content) X(bound_correction) \
     X(population_reduction) X(restarts) X(restart_keep_best) X(oppositional_generation) X(ensemble_shared_FCR) \
     X(ensemble_assignment) X(ensemble_credit)
@@ -316,8 +316,6 @@ namespace modde
             fail("SHADE F adaptation requires F0 > 0 and shade_scale_F > 0");
         if (*s.memory_learning_rate <= 0)
             fail("memory_learning_rate must be > 0 (1 replaces the memory value, smaller values smooth it)");
-        if (m.use_jso_caps && m.use_ilshade_caps)
-            fail("use_jso_caps and use_ilshade_caps cannot both be on");
         if (m.base_sampler == BaseSampler::SOBOL && d > static_cast<std::size_t>(sobol::max_dim))
             fail("SOBOL supports at most " + std::to_string(sobol::max_dim) + " dimensions");
 
@@ -364,9 +362,9 @@ namespace modde
         inactive("archive_rate", archive_rate.has_value(), m.use_archive);
         inactive("crossover_exp_prob", crossover_exp_prob.has_value(), m.crossover == CrossoverType::BIN_EXP);
         inactive("eigen_crossover_prob", eigen_crossover_prob.has_value(),
-                 m.eigenvalue_crossover && m.crossover != CrossoverType::NONE);
+                 m.eigen_crossover && m.crossover != CrossoverType::NONE);
         inactive("eigen_crossover_subset_size", eigen_crossover_subset_size.has_value(),
-                 m.eigenvalue_crossover && m.eigen_crossover_subset != EigenSubset::ALL);
+                 m.eigen_crossover && m.eigen_crossover_subset != EigenSubset::ALL);
         inactive("hvb_alpha", hvb_alpha.has_value(), m.bound_correction == BoundCorrectionType::HVB);
         inactive("oppositional_initialization_factor", oppositional_initialization_factor.has_value(),
                  m.oppositional_initialization != OppositionalInitialization::NONE);
@@ -408,7 +406,7 @@ namespace modde
         if (m.use_archive && *s.archive_rate == 0)
             s.warnings.push_back("archive_rate = 0: the archive has capacity 0 and stays empty");
         // (options outside their active_when conditions are reported by the Python layer, e.g.
-        // mutation_use_weighted_F without a reference term scaled by F, eigenvalue_crossover or a
+        // mutation_use_weighted_F without a reference term scaled by F, eigen_crossover or a
         // CR control with crossover = NONE)
         const bool ordered = m.mutation_ordered_donors && m.mutation_reference != MutationReference::NONE &&
                              m.mutation_n_comps > 0;

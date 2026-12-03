@@ -117,7 +117,7 @@ namespace modde
         // Caps on the used values by budget progress (spec/adaptation.md §4): a lower bound on
         // CR and an upper bound on F (-inf / +inf: none)
         Float CR_floor = -INF, F_cap = INF;
-        if (m.use_jso_caps) // KI-21
+        if (m.parameter_caps == ParameterCaps::JSO) // KI-21
         {
             const Float t = p.progress();
             if (t < 0.25)
@@ -127,7 +127,7 @@ namespace modde
             if (t < 0.6)
                 F_cap = 0.7;
         }
-        else if (m.use_ilshade_caps) // iL-SHADE code (CEC 2016)
+        else if (m.parameter_caps == ParameterCaps::ILSHADE) // iL-SHADE code (CEC 2016)
         {
             const Float t = p.progress();
             if (t < 0.25)

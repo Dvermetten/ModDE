@@ -151,8 +151,8 @@ class ModularDE(TrackedMixin):
         preset_only: set[str] = set()
         user_modules: set[str] = set()
         if settings is None:
-            values, preset_only = collect_values(dim, preset, config, kwargs)
-            user_modules = {k for k in (set(kwargs) | set(dict(config or {}))) if k in _MODULE_FIELDS}
+            values, preset_only, user_names = collect_values(dim, preset, config, kwargs)
+            user_modules = {k for k in user_names if k in _MODULE_FIELDS}
             if self._sign < 0:  # user values in the problem's sign -> minimisation sign
                 if values.get("target") is not None:
                     values["target"] = -float(values["target"])

@@ -1351,7 +1351,7 @@
   10.556085929250589,
   105.93935227882069
  ],
- "eigenvalue_crossover=True": [
+ "eigen_crossover=True": [
   79.55687123425908,
   -173.4710876262169,
   -455.9349926239861,
@@ -2131,7 +2131,7 @@
   10.556085929250589,
   105.93935227882069
  ],
- "use_jso_caps=True": [
+ "parameter_caps=JSO": [
   79.48193410782328,
   -195.10508977129788,
   -456.20834659597523,
@@ -2157,7 +2157,7 @@
   10.556085929250589,
   105.93935227882069
  ],
- "use_ilshade_caps=True": [
+ "parameter_caps=ILSHADE": [
   79.48193410782328,
   -195.10508977129788,
   -456.20834659597523,
@@ -2443,7 +2443,7 @@
   10.82472980200599,
   105.93935227882069
  ],
- "eigenvalue_crossover=True,eigen_crossover_subset=BEST,eigen_crossover_prob=0.4": [
+ "eigen_crossover=True,eigen_crossover_subset=BEST,eigen_crossover_prob=0.4": [
   79.48003808697189,
   -196.10818735586108,
   -461.35601737222225,
@@ -2469,7 +2469,7 @@
   7.922578657869572,
   105.93935227882069
  ],
- "eigenvalue_crossover=True,eigen_crossover_subset=NEAREST_BEST": [
+ "eigen_crossover=True,eigen_crossover_subset=NEAREST_BEST": [
   79.49006620711049,
   -209.45471359937656,
   -459.080675772937,

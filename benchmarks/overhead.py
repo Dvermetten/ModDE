@@ -58,7 +58,7 @@ CONFIGS = {
     "SHADE": {"preset": "SHADE"},
     "L-SHADE": {"preset": "L-SHADE"},
     "jSO-like": {"preset": "jSO-like"},
-    "jDE + eigen crossover": {"preset": "jDE", "eigenvalue_crossover": True},
+    "jDE + eigen crossover": {"preset": "jDE", "eigen_crossover": True},
 }
 DIMS = (2, 10, 50, 100)
 LIMITS = {"overall": 0.05, "configuration": 0.10, "measurement": 0.25}  # D-F5

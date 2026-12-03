@@ -136,7 +136,7 @@ def test_exp_block_without_wrapping_is_contiguous():
 
 
 def test_eigen_prob_frequency():
-    de = initialized(lambda0=12, dim=4, eigenvalue_crossover=True, eigen_crossover_prob=0.4)
+    de = initialized(lambda0=12, dim=4, eigen_crossover=True, eigen_crossover_prob=0.4)
     n, generations = 0, 2000
     for _ in range(generations):
         crossover_once(de)
@@ -145,7 +145,7 @@ def test_eigen_prob_frequency():
 
 
 def test_eigen_prob_zero_is_coordinate_crossover():
-    de = initialized(lambda0=12, dim=4, eigenvalue_crossover=True, eigen_crossover_prob=0.0)
+    de = initialized(lambda0=12, dim=4, eigen_crossover=True, eigen_crossover_prob=0.0)
     crossover_once(de, CR=0.0)
     assert not de.crossover_was_eigen
     assert np.all(taken_mask(de).sum(axis=1) == 1)  # one coordinate, axis-aligned
@@ -169,7 +169,7 @@ def test_eigen_basis_comes_from_the_subset(subset, size):
     # CR = 0: the trial takes one rotated coordinate, so u − x is parallel to one eigenvector of
     # the subset covariance
     d = 4
-    de = initialized(lambda0=20, dim=d, eigenvalue_crossover=True, eigen_crossover_subset=subset,
+    de = initialized(lambda0=20, dim=d, eigen_crossover=True, eigen_crossover_subset=subset,
                      eigen_crossover_subset_size=size)
     X, f = de.population, de.fitness
     B = subset_basis(X, f, subset, size)
@@ -206,7 +206,7 @@ def test_CR_sorting_assigns_smaller_CR_to_better_individuals(method):
 
 
 def test_CR_sorting_is_applied_after_the_caps():
-    de = initialized(lambda0=15, dim=5, adaptation_method_CR="LSHADE", CR_sorting=True, use_jso_caps=True,
+    de = initialized(lambda0=15, dim=5, adaptation_method_CR="LSHADE", CR_sorting=True, parameter_caps="JSO",
                      CR0=0.5, shade_scale_CR=0.3)
     de.sample_parameters()
     order = np.argsort(de.fitness, kind="stable")
@@ -239,7 +239,7 @@ def test_memory_learns_the_sorted_CR():
     ({"crossover_exp_wrap": False}, "crossover_exp_wrap"),
     ({"eigen_crossover_prob": 0.4}, "eigen_crossover_prob"),
     ({"eigen_crossover_subset": "BEST"}, "eigen_crossover_subset"),
-    ({"eigenvalue_crossover": True, "eigen_crossover_subset_size": 0.3}, "eigen_crossover_subset_size"),
+    ({"eigen_crossover": True, "eigen_crossover_subset_size": 0.3}, "eigen_crossover_subset_size"),
     ({"CR_sorting": True}, "CR_sorting"),
     ({"adaptation_method_CR": "JDE", "CR_sorting": True}, "CR_sorting"),
 ])
@@ -251,7 +251,7 @@ def test_inactive_options_warn(kw, text):
 @pytest.mark.parametrize("kw", [
     {"crossover": "BIN_EXP", "crossover_bin_CR": "RAMP", "crossover_exp_wrap": False,
      "adaptation_method_CR": "SHADE", "CR_sorting": True},
-    {"eigenvalue_crossover": True, "eigen_crossover_prob": 0.4, "eigen_crossover_subset": "NEAREST_BEST"},
+    {"eigen_crossover": True, "eigen_crossover_prob": 0.4, "eigen_crossover_subset": "NEAREST_BEST"},
 ])
 def test_asktell_parity(kw):
     def batch(X):
@@ -269,7 +269,7 @@ def test_asktell_parity(kw):
     {"crossover": "BIN_EXP", "crossover_bin_CR": "RAMP", "crossover_exp_wrap": False,
      "adaptation_method_F": "SHADE", "adaptation_method_CR": "SHADE", "CR_sorting": True,
      "mutation_base": "TARGET", "mutation_reference": "PBEST", "use_archive": True},
-    {"eigenvalue_crossover": True, "eigen_crossover_prob": 0.4, "eigen_crossover_subset": "BEST",
+    {"eigen_crossover": True, "eigen_crossover_prob": 0.4, "eigen_crossover_subset": "BEST",
      "adaptation_method_F": "SHADE", "adaptation_method_CR": "SHADE"},
 ])
 def test_combinations_solve_the_sphere(kw):

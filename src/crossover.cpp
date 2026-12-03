@@ -66,7 +66,7 @@ namespace modde
 
         // Once per generation: eigenbasis or not, then exponential or binomial (spec/crossover.md).
         // A probability of 1 draws nothing, so the default random stream is unchanged.
-        bool eigen = m.eigenvalue_crossover && n >= 2;
+        bool eigen = m.eigen_crossover && n >= 2;
         if (eigen && *s.eigen_crossover_prob < 1.0)
             eigen = p.rng.uniform() < *s.eigen_crossover_prob;
         bool use_exp = m.crossover == CrossoverType::EXP;

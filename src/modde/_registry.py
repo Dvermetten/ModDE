@@ -344,19 +344,20 @@ PARAMS: tuple[Param, ...] = (
           "wrapping the block stops at the last coordinate (NL-SHADE-RSP code).",
           default=True, group="modules",
           active_when=(Condition("crossover", ("EXP", "BIN_EXP")),), references=("storn1997", "stanovov2021")),
-    Param("eigenvalue_crossover", "crossover", "bool",
-          "Perform crossover in the eigenbasis of the population covariance.",
-          default=False, group="modules", active_when=(_USES_CR,), references=("guo2015",)),
+    Param("eigen_crossover", "crossover", "bool",
+          "Perform crossover in the eigenbasis (eigenvectors) of the population covariance.",
+          default=False, group="modules", active_when=(_USES_CR,),
+          references=("guo2015",)),
     Param("eigen_crossover_prob", "crossover", "float",
           "Probability that a generation uses the eigenbasis (drawn once per generation; else the coordinate "
           "basis). CoBiDE and LSHADE-cnEpSin: 0.4.",
           default=1.0, valid=(0.0, 1.0), tune=(0.0, 1.0), group="module_params",
-          active_when=(Condition("eigenvalue_crossover", (True,)),), references=("wang2014", "awad2017")),
+          active_when=(Condition("eigen_crossover", (True,)),), references=("wang2014", "awad2017")),
     Param("eigen_crossover_subset", "crossover", "categorical",
           "Individuals whose covariance gives the eigenbasis: ALL, the BEST fraction by f (CoBiDE), or the "
           "fraction NEAREST_BEST to the best individual (LSHADE-cnEpSin).",
           options=("ALL", "BEST", "NEAREST_BEST"), group="modules",
-          active_when=(Condition("eigenvalue_crossover", (True,)),), references=("wang2014", "awad2017")),
+          active_when=(Condition("eigen_crossover", (True,)),), references=("wang2014", "awad2017")),
     Param("eigen_crossover_subset_size", "crossover", "float",
           "Size of the eigen_crossover_subset as a fraction of λ: max(2, round(size·λ)) individuals.",
           default=0.5, valid=(0.0, 1.0), tune=(0.1, 1.0), group="module_params",
@@ -384,12 +385,17 @@ PARAMS: tuple[Param, ...] = (
           default=0.9, valid=(0.0, 1.0), tune=(0.0, 1.0), group="initial_FCR", replaces="CR (array; default was 0.5)",
           active_when=(_USES_CR,), references=("storn1997",)),
     Param("adaptation_method_F", "adaptation", "categorical",
-          "Adaptation of F. SUCCESS_RATE: F ~ N(0.4 + 0.25·tanh(5·SR), 0.02) in [0, 1], SR = share of selected "
-          "trials in the last generation (L-SRTDE).",
+          "Adaptation of F. SHADE: success-history memory, Cauchy draws around a random slot, Lehmer-mean "
+          "update (also accepted as LSHADE, which adapts F the same way). SHADE_MODIFIED: as SHADE, but drawn "
+          "around the mean of all slots. JDE: self-adaptive per individual. SUCCESS_RATE: "
+          "F ~ N(0.4 + 0.25·tanh(5·SR), 0.02) in [0, 1], SR = share of selected trials in the last "
+          "generation (L-SRTDE).",
           options=("NONE", "SHADE", "SHADE_MODIFIED", "JDE", "SUCCESS_RATE"), group="modules",
           references=("tanabe2013", "brest2006")),
     Param("adaptation_method_CR", "adaptation", "categorical",
-          "Adaptation of CR. LSHADE = Lehmer-mean memory + terminal value (D-D10).",
+          "Adaptation of CR. SHADE: success-history memory, normal draws around a random slot, weighted "
+          "arithmetic-mean update. LSHADE: as SHADE with a Lehmer-mean update and L-SHADE's terminal value "
+          "(see memory_terminal_CR). JDE: self-adaptive per individual.",
           options=("NONE", "SHADE", "LSHADE", "JDE"), group="modules", active_when=(_USES_CR,),
           references=("tanabe2013", "tanabe2014", "brest2006")),
     Param("memory_size", "adaptation", "int", "Number of SHADE memory slots H (D-D4).",
@@ -472,14 +478,12 @@ PARAMS: tuple[Param, ...] = (
     Param("jde_tau_CR", "adaptation", "float", "jDE: probability of regenerating CR (KI-34).",
           default=0.1, valid=(0.0, 1.0), tune=(0.01, 0.5), group="module_params",
           active_when=(Condition("adaptation_method_CR", ("JDE",)),), references=("brest2006",)),
-    Param("use_jso_caps", "adaptation", "bool",
-          "jSO schedule: CR ≥ 0.7 (t < 0.25), CR ≥ 0.6 (t < 0.5), F ≤ 0.7 (t < 0.6) (KI-21).",
-          default=False, group="modules", references=("brest2017",)),
-    Param("use_ilshade_caps", "adaptation", "bool",
-          "iL-SHADE schedule: CR ≥ 0.5 (t < 0.25), CR ≥ 0.25 (t < 0.5); F ≤ 0.7 (t < 0.25), "
-          "F ≤ 0.8 (t < 0.5), F ≤ 0.9 (t < 0.75). Not together with use_jso_caps.",
-          default=False, group="modules", active_when=(Condition("use_jso_caps", (False,)),),
-          references=("brest2016",)),
+    Param("parameter_caps", "adaptation", "categorical",
+          "Limits on the used F and CR by budget progress t. JSO: CR ≥ 0.7 (t < 0.25), CR ≥ 0.6 (t < 0.5), "
+          "F ≤ 0.7 (t < 0.6). ILSHADE: CR ≥ 0.5 (t < 0.25), CR ≥ 0.25 (t < 0.5); F ≤ 0.7 (t < 0.25), "
+          "F ≤ 0.8 (t < 0.5), F ≤ 0.9 (t < 0.75).",
+          options=("NONE", "JSO", "ILSHADE"), group="modules",
+          references=("brest2017", "brest2016")),
 
     # ---- oppositional generation -------------------------------------------
     Param("oppositional_generation", "oppositional_generation", "bool",
@@ -522,6 +526,19 @@ PARAMS: tuple[Param, ...] = (
 )
 
 BY_NAME: Mapping[str, Param] = {p.name: p for p in PARAMS}
+
+#: Deprecated setting names (still accepted, with a FutureWarning): old name -> (new name,
+#: conversion of the old value, or None to keep it). A conversion may return None: then the old
+#: value means "leave the new setting at its default".
+DEPRECATED_NAMES: Mapping[str, tuple[str, Callable[[Any], Any] | None]] = {
+    "eigenvalue_crossover": ("eigen_crossover", None),
+    "use_jso_caps": ("parameter_caps", lambda on: "JSO" if on else None),
+}
+
+#: Alternative spellings of options, accepted without a warning: (setting, alias) -> option.
+OPTION_ALIASES: Mapping[tuple[str, str], str] = {
+    ("adaptation_method_F", "LSHADE"): "SHADE",  # L-SHADE's F adaptation is SHADE's
+}
 
 #: References for individual options of a categorical setting, in addition to
 #: the setting's own ``references``. An empty tuple means "defined by modde".
@@ -613,6 +630,10 @@ class Preset:
     exact: bool = True  # False: approximation, some components of the paper are missing
     references: tuple[str, ...] = ()
     notes: str = ""
+    #: What the preset follows: "paper", "code" (the authors' code) or "approximation".
+    source: str = "paper"
+    #: Non-empty: the preset is deprecated (FutureWarning when used, hidden from listings).
+    deprecated: str = ""
 
 
 def _jso_lambda(d: int) -> int:
@@ -656,9 +677,11 @@ PRESETS: Mapping[str, Preset] = {
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
                           "memory_size": 6, "F0": 0.5, "CR0": 0.5, "bound_correction": "HVB"},
                references=("tanabe2014",),
-               notes="Archives the replaced parents, as in the paper. The authors' code, which produced the "
-                     "published CEC2014 results, archives the successful trials: add "
-                     "archive_content=\"TRIALS\" to reproduce it (KI-48)."),
+               notes="As in the paper. The authors' code, which produced the published CEC 2014 results, "
+                     "differs in three details; add archive_content=\"TRIALS\" (it archives the successful "
+                     "trials), shade_F_redraw=\"SAME_SLOT\" and memory_terminal_CR=\"NUMERIC\" to reproduce it. "
+                     "The archive is the difference that matters: with it alone, modde reproduces the published "
+                     "runs (see Validation)."),
         Preset("JADE", "Adaptive DE with current-to-pbest/1, an archive and smoothed parameter means.",
                lambda d: {"lambda0": 100, "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "FIXED", "pbest_rate": 0.05, "use_archive": True,
@@ -679,12 +702,13 @@ PRESETS: Mapping[str, Preset] = {
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
                           "memory_size": 6, "F0": 0.5, "CR0": 0.8, "memory_fixed_slot": "LAST",
                           "memory_learning_rate": 0.5, "memory_terminal_CR": "NUMERIC",
-                          "shade_F_redraw": "SAME_SLOT", "use_ilshade_caps": True,
+                          "shade_F_redraw": "SAME_SLOT", "parameter_caps": "ILSHADE",
                           "bound_correction": "HVB"},
                references=("brest2016",),
                notes="From the authors' CEC 2016 code: archive of successful trials (as in the L-SHADE code), "
                      "p from 0.2 to 0.1, memory initialised to F 0.5 / CR 0.8 with the last of 6 slots fixed "
-                     "at 0.9, new memory values averaged with the old (c = 0.5), F redrawn from the same slot."),
+                     "at 0.9, new memory values averaged with the old (c = 0.5), F redrawn from the same slot.",
+               source="code"),
         Preset("jSO", "iL-SHADE with weighted F on the p-best term and jSO's parameter settings.",
                lambda d: {"lambda0": _jso_lambda(d), "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
@@ -694,19 +718,21 @@ PRESETS: Mapping[str, Preset] = {
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
                           "memory_size": 5, "F0": 0.3, "CR0": 0.8, "memory_fixed_slot": "LAST",
                           "memory_learning_rate": 0.5, "memory_terminal_CR": "NUMERIC",
-                          "shade_F_redraw": "SAME_SLOT", "use_jso_caps": True,
+                          "shade_F_redraw": "SAME_SLOT", "parameter_caps": "JSO",
                           "bound_correction": "HVB"},
                references=("brest2017",),
                notes="From the authors' CEC 2017 code: λ0 = round(25·ln(d)·√d) (at least 7), p from 0.25 to "
                      "0.125, pbest ≠ target in the first half, memory F 0.3 / CR 0.8 with the last of 5 slots "
                      "fixed at 0.9, new memory values averaged with the old (c = 0.5), the code's terminal CR "
-                     "value, archive of replaced parents."),
+                     "value, archive of replaced parents.",
+               source="code"),
         Preset("DISH", "jSO with distance-based weights in the memory update.",
                lambda d: {**PRESETS["jSO"].settings(d), "memory_weights": "DISTANCE"},
                exact=False, references=("viktorin2019", "brest2017"),
                notes="No original code is available, and the paper's pseudo-code and text differ from jSO's "
                      "code in details (initial M_F, p). This preset is modde's jSO with the paper's distance "
-                     "weights."),
+                     "weights.",
+               source="approximation"),
         Preset("LSHADE-RSP", "jSO with rank-based selection of the difference-vector members and an increasing p.",
                lambda d: {"lambda0": _rsp_lambda(d), "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
@@ -717,14 +743,15 @@ PRESETS: Mapping[str, Preset] = {
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
                           "memory_size": 5, "F0": 0.3, "CR0": 0.8, "memory_fixed_slot": "EXTRA",
                           "memory_learning_rate": 0.5, "memory_terminal_CR": "STICKY",
-                          "shade_F_redraw": "SAME_SLOT", "use_jso_caps": True,
+                          "shade_F_redraw": "SAME_SLOT", "parameter_caps": "JSO",
                           "bound_correction": "HVB"},
                references=("stanovov2018",),
                notes="From the authors' CEC 2018 code: λ0 = ⌊75·d^(2/3)⌋, p from 0.085 to 0.17, x_r1 and x_r2 "
                      "drawn with weights proportional to λ − rank (x_r2 from the archive with probability "
                      "|A|/(|A| + λ)), 5 memory slots plus an extra slot fixed at 0.9, a terminal CR slot that "
                      "stays terminal, otherwise as jSO. Differences: in the code x_r1 and x_r2 may equal the "
-                     "target, and the archive capacity shrinks as A·(λ0 − λmin)·(1 − t) instead of A·λ."),
+                     "target, and the archive capacity shrinks as A·(λ0 − λmin)·(1 − t) instead of A·λ.",
+               source="code"),
         Preset("NL-SHADE-RSP", "Non-linear population reduction, rank-based x_r2, adaptive archive probability "
                "and a binomial/exponential crossover mix (CEC 2021 winner).",
                lambda d: {"lambda0": 30 * d, "population_reduction": "NONLINEAR", "lambda_min": 4,
@@ -750,7 +777,8 @@ PRESETS: Mapping[str, Preset] = {
                      "in the code x_r1 may equal the target; the p-best pool is ⌊p·λ⌋ (modde: round), the "
                      "archive shrinks by dropping its last members (modde: random members), p_A divides by "
                      "f_parent (modde: |f_parent|, equal for f > 0), and the binomial CR ramp is recomputed "
-                     "before each trial (modde: once per generation)."),
+                     "before each trial (modde: once per generation).",
+               source="code"),
         Preset("L-SRTDE-like", "Success-rate based F and p with exponential rank selection (single population).",
                lambda d: {"lambda0": 20 * d, "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
@@ -768,7 +796,8 @@ PRESETS: Mapping[str, Preset] = {
                      "coordinates. Missing: L-SRTDE replaces members of a separate 'front' population in turn "
                      "with successful trials, draws targets at random and takes p-best and x_r2 from the "
                      "population of newest successful trials. modde keeps one population with one-to-one "
-                     "selection (out of scope, D-F4)."),
+                     "selection (out of scope, D-F4).",
+               source="approximation"),
         Preset("JADE-like", "Approximation of JADE with the available modules.",
                lambda d: {"lambda0": 100, "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "FIXED", "pbest_rate": 0.05, "use_archive": True,
@@ -777,19 +806,21 @@ PRESETS: Mapping[str, Preset] = {
                           "bound_correction": "HVB"},
                exact=False, references=("zhang2009",),
                notes="Superseded by the JADE preset (kept for compatibility): a 1-slot SHADE memory with "
-                     "improvement weights that replaces instead of smoothing."),
+                     "improvement weights that replaces instead of smoothing.",
+               source="approximation", deprecated="use the JADE preset"),
         Preset("jSO-like", "Approximation of jSO with the available modules.",
                lambda d: {"lambda0": _jso_lambda(d), "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "FIXED", "pbest_rate": 0.17,
                           "mutation_use_weighted_F": True, "use_archive": True, "archive_rate": 1.0,
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
-                          "memory_size": 5, "F0": 0.3, "CR0": 0.8, "use_jso_caps": True,
+                          "memory_size": 5, "F0": 0.3, "CR0": 0.8, "parameter_caps": "JSO",
                           "bound_correction": "HVB"},
                exact=False, references=("brest2017",),
                notes="Superseded by the jSO preset (kept for compatibility). Lacks jSO's decreasing p "
                      "(approximated by its mean 0.17), the fixed memory slot, the averaged memory update and "
-                     "pbest ≠ target in the first half."),
+                     "pbest ≠ target in the first half.",
+               source="approximation", deprecated="use the jSO preset"),
     )
 }
 

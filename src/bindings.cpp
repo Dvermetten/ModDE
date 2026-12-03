@@ -158,6 +158,8 @@ NB_MODULE(_core, m)
     bind_enum<MemoryTerminalCR>(m, "MemoryTerminalCR", {{"STICKY", MemoryTerminalCR::STICKY}, {"NUMERIC", MemoryTerminalCR::NUMERIC}, {"RESET", MemoryTerminalCR::RESET}});
     bind_enum<MemoryNoSuccess>(m, "MemoryNoSuccess", {{"KEEP", MemoryNoSuccess::KEEP}, {"RESET", MemoryNoSuccess::RESET}});
     bind_enum<MemoryFRecord>(m, "MemoryFRecord", {{"SAMPLED", MemoryFRecord::SAMPLED}, {"LAST", MemoryFRecord::LAST}});
+    bind_enum<ParameterCaps>(m, "ParameterCaps",
+                             {{"NONE", ParameterCaps::NONE}, {"JSO", ParameterCaps::JSO}, {"ILSHADE", ParameterCaps::ILSHADE}});
     bind_enum<MemoryFixedSlot>(m, "MemoryFixedSlot", {{"NONE", MemoryFixedSlot::NONE}, {"LAST", MemoryFixedSlot::LAST}, {"EXTRA", MemoryFixedSlot::EXTRA}});
     bind_enum<MemoryCRRecord>(m, "MemoryCRRecord", {{"SAMPLED", MemoryCRRecord::SAMPLED}, {"ACTUAL", MemoryCRRecord::ACTUAL}});
     bind_enum<PopulationReduction>(m, "PopulationReduction", {{"NONE", PopulationReduction::NONE}, {"LINEAR", PopulationReduction::LINEAR}, {"NONLINEAR", PopulationReduction::NONLINEAR}});
@@ -186,7 +188,7 @@ NB_MODULE(_core, m)
         .def_rw("crossover", &Modules::crossover)
         .def_rw("crossover_bin_CR", &Modules::crossover_bin_CR)
         .def_rw("crossover_exp_wrap", &Modules::crossover_exp_wrap)
-        .def_rw("eigenvalue_crossover", &Modules::eigenvalue_crossover)
+        .def_rw("eigen_crossover", &Modules::eigen_crossover)
         .def_rw("eigen_crossover_subset", &Modules::eigen_crossover_subset)
         .def_rw("bound_correction", &Modules::bound_correction)
         .def_rw("adaptation_method_F", &Modules::adaptation_method_F)
@@ -199,8 +201,7 @@ NB_MODULE(_core, m)
         .def_rw("memory_no_success", &Modules::memory_no_success)
         .def_rw("memory_F_record", &Modules::memory_F_record)
         .def_rw("CR_sorting", &Modules::CR_sorting)
-        .def_rw("use_jso_caps", &Modules::use_jso_caps)
-        .def_rw("use_ilshade_caps", &Modules::use_ilshade_caps)
+        .def_rw("parameter_caps", &Modules::parameter_caps)
         .def_rw("population_reduction", &Modules::population_reduction)
         .def_rw("restarts", &Modules::restarts)
         .def_rw("restart_keep_best", &Modules::restart_keep_best)

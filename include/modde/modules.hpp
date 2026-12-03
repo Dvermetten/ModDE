@@ -182,6 +182,14 @@ namespace modde
         LAST
     };
 
+    //! Limits on F and CR by budget progress (spec/adaptation.md §4): none, jSO's or iL-SHADE's.
+    enum class ParameterCaps
+    {
+        NONE,
+        JSO,
+        ILSHADE
+    };
+
     //! A memory slot that always gives F = CR = 0.9: none, the last of the H slots (jSO,
     //! iL-SHADE), or an extra slot H + 1 (LSHADE-RSP).
     enum class MemoryFixedSlot
@@ -244,7 +252,7 @@ namespace modde
         CrossoverType crossover = CrossoverType::BIN;
         CrossoverBinCR crossover_bin_CR = CrossoverBinCR::ADAPTED;
         bool crossover_exp_wrap = true;
-        bool eigenvalue_crossover = false;
+        bool eigen_crossover = false;
         EigenSubset eigen_crossover_subset = EigenSubset::ALL;
         BoundCorrectionType bound_correction = BoundCorrectionType::SATURATE;
         AdaptationF adaptation_method_F = AdaptationF::NONE;
@@ -257,8 +265,7 @@ namespace modde
         MemoryNoSuccess memory_no_success = MemoryNoSuccess::KEEP;
         MemoryFRecord memory_F_record = MemoryFRecord::SAMPLED;
         bool CR_sorting = false;
-        bool use_jso_caps = false;
-        bool use_ilshade_caps = false;
+        ParameterCaps parameter_caps = ParameterCaps::NONE;
         PopulationReduction population_reduction = PopulationReduction::NONE;
         bool restarts = false;
         bool restart_keep_best = false;

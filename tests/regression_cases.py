@@ -37,10 +37,10 @@ def _single_options():
     # M6.4: crossover options that are inactive on their own
     out["crossover=EXP,crossover_exp_wrap=False"] = {"crossover": "EXP", "crossover_exp_wrap": False}
     out["crossover=BIN_EXP,crossover_bin_CR=RAMP"] = {"crossover": "BIN_EXP", "crossover_bin_CR": "RAMP"}
-    out["eigenvalue_crossover=True,eigen_crossover_subset=BEST,eigen_crossover_prob=0.4"] = {
-        "eigenvalue_crossover": True, "eigen_crossover_subset": "BEST", "eigen_crossover_prob": 0.4}
-    out["eigenvalue_crossover=True,eigen_crossover_subset=NEAREST_BEST"] = {
-        "eigenvalue_crossover": True, "eigen_crossover_subset": "NEAREST_BEST"}
+    out["eigen_crossover=True,eigen_crossover_subset=BEST,eigen_crossover_prob=0.4"] = {
+        "eigen_crossover": True, "eigen_crossover_subset": "BEST", "eigen_crossover_prob": 0.4}
+    out["eigen_crossover=True,eigen_crossover_subset=NEAREST_BEST"] = {
+        "eigen_crossover": True, "eigen_crossover_subset": "NEAREST_BEST"}
     out["adaptation_method_CR=SHADE,CR_sorting=True"] = {"adaptation_method_CR": "SHADE", "CR_sorting": True}
     # M6.5: operator ensembles (short windows for the small budget)
     arms = [{"mutation_base": "TARGET", "mutation_reference": "PBEST", "use_archive": True},

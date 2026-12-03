@@ -50,8 +50,8 @@ def test_crossover_none_takes_the_donor():
 
 def test_crossover_none_warnings():
     # crossover = NONE does not use CR or the eigenbasis: these options are inactive (registry conditions)
-    with pytest.warns(UserWarning, match="eigenvalue_crossover has no effect with the current modules"):
-        modde.ModularDE(sphere, dim=3, lb=-5, ub=5, crossover="NONE", eigenvalue_crossover=True)
+    with pytest.warns(UserWarning, match="eigen_crossover has no effect with the current modules"):
+        modde.ModularDE(sphere, dim=3, lb=-5, ub=5, crossover="NONE", eigen_crossover=True)
     with pytest.warns(UserWarning, match="adaptation_method_CR has no effect with the current modules"):
         modde.ModularDE(sphere, dim=3, lb=-5, ub=5, crossover="NONE", adaptation_method_CR="SHADE")
     with pytest.warns(UserWarning, match="CR_sorting has no effect with the current modules"):
@@ -63,7 +63,7 @@ def test_crossover_none_in_the_configspace():
     cs = modde.get_configspace(3)
     for config in cs.sample_configuration(300):
         if config["crossover"] == "NONE":
-            for name in ("eigenvalue_crossover", "adaptation_method_CR", "CR0", "CR_sorting", "jde_tau_CR"):
+            for name in ("eigen_crossover", "adaptation_method_CR", "CR0", "CR_sorting", "jde_tau_CR"):
                 assert name not in config
 
 

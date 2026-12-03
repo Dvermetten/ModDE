@@ -10,7 +10,7 @@ import numpy as np
 
 from . import _core
 from . import _registry as R
-from ._settings import arm_overrides, settings_from_dict, settings_to_dict
+from ._settings import arm_overrides, settings_from_dict, settings_to_dict, translate_names
 
 #: Attributes of the optimizer state that an ioh logger can watch (D-B8).
 TRACKED = ("curr_F", "curr_CR", "corrected", "corr_so_far", "CS", "ED", "popmean", "popstd",
@@ -30,11 +30,15 @@ def as_int(name: str, value: Any, minimum: int = 0) -> int:
 
 
 def collect_values(dim: int, preset: str | None, config: Any, kwargs: dict[str, Any]
-                   ) -> tuple[dict[str, Any], set[str]]:
+                   ) -> tuple[dict[str, Any], set[str], set[str]]:
     """Settings from a preset or a configuration, with keyword arguments on top.
 
-    Returns the values and the names that only the preset set (not the user)."""
+    Returns the values, the names that only the preset set, and the names the user set (in a
+    configuration or as keywords; deprecated names translated)."""
     from .configspace import preset_settings
+
+    kwargs = translate_names(kwargs)
+    config = translate_names(dict(config)) if config is not None else None
 
     if preset is not None and config is not None:
         raise ValueError("pass either `preset` or `config`, not both (a configuration is complete "
@@ -48,7 +52,7 @@ def collect_values(dim: int, preset: str | None, config: Any, kwargs: dict[str, 
     if config is not None:
         values.update(dict(config))
     values.update(kwargs)
-    return values, preset_only
+    return values, preset_only, set(kwargs) | set(config or {})
 
 
 def check_settings_alone(**given: Any) -> None:

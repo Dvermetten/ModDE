@@ -154,22 +154,17 @@ def test_F_redraw_slot(redraw):
 
 
 def test_ilshade_caps_at_start():
-    de = initialized(use_ilshade_caps=True, CR0=0.2, F0=0.95)
+    de = initialized(parameter_caps="ILSHADE", CR0=0.2, F0=0.95)
     de.sample_parameters()
     assert np.all(de.CR_used == 0.5) and np.all(de.F_used == 0.7)
 
 
 def test_ilshade_caps_late():
     # budget such that the progress after initialisation is 0.6: CR free, F <= 0.9
-    de = initialized(lambda0=30, budget=50, use_ilshade_caps=True, CR0=0.2, F0=0.95)
+    de = initialized(lambda0=30, budget=50, parameter_caps="ILSHADE", CR0=0.2, F0=0.95)
     assert de.progress == pytest.approx(0.6)
     de.sample_parameters()
     assert np.all(de.CR_used == 0.2) and np.all(de.F_used == 0.9)
-
-
-def test_both_caps_is_an_error():
-    with pytest.raises(ValueError, match="use_jso_caps and use_ilshade_caps"):
-        make_settings(5, lb=-5, ub=5, use_jso_caps=True, use_ilshade_caps=True).resolve()
 
 
 def test_memory_learning_rate_zero_is_an_error():

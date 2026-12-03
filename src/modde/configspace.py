@@ -8,7 +8,7 @@ from ConfigSpace.util import deactivate_inactive_hyperparameters
 
 from . import _core
 from . import _registry as R
-from ._settings import settings_from_dict, settings_to_dict
+from ._settings import settings_from_dict, settings_to_dict, warn_user
 
 
 def get_configspace(
@@ -62,8 +62,8 @@ def get_configspace(
 
 
 def preset_names() -> list[str]:
-    """Names of the available presets."""
-    return list(R.PRESETS)
+    """Names of the available presets (deprecated presets are left out, but still accepted)."""
+    return [name for name, p in R.PRESETS.items() if not p.deprecated]
 
 
 def preset_settings(name: str, dim: int) -> dict[str, Any]:
@@ -73,6 +73,9 @@ def preset_settings(name: str, dim: int) -> dict[str, Any]:
     if str(name).lower() not in by_lower:
         raise ValueError(f"unknown preset {name!r}; available: {preset_names()}")
     preset = R.PRESETS[by_lower[str(name).lower()]]
+    if preset.deprecated:
+        warn_user(f"preset {preset.name!r} is deprecated and will be removed in modde 2.0; "
+                  f"{preset.deprecated}", FutureWarning)
     return dict(preset.settings(int(dim)))
 
 
@@ -83,7 +86,7 @@ def get_presets(dim: int, cs: ConfigurationSpace | None = None) -> dict[str, Con
     ``ModularDE(config=...)`` or ``fmin(config=...)``, or used to warm-start a tuner.
     """
     cs = cs or get_configspace(dim)
-    return {name: R._preset_configuration(name, int(dim), cs) for name in R.PRESETS}
+    return {name: R._preset_configuration(name, int(dim), cs) for name in preset_names()}
 
 
 def settings_from_config(dim: int, config: Configuration | dict, **overrides: Any) -> _core.Settings:

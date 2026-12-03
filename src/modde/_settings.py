@@ -1,13 +1,16 @@
 """Conversion between keyword arguments (registry names) and core ``Settings``."""
 from __future__ import annotations
 
+import os
 import re
-from typing import Any
+import sys
+import warnings
+from typing import Any, Mapping
 
 import numpy as np
 
 from . import _core
-from ._registry import PARAMS
+from ._registry import DEPRECATED_NAMES, OPTION_ALIASES, PARAMS
 
 _MODULE_FIELDS = frozenset(n for n in dir(_core.Modules) if not n.startswith("_"))
 _READ_ONLY = frozenset({"resolved", "provenance", "warnings", "modules", "problem_fields"})
@@ -21,6 +24,39 @@ for _p in PARAMS:
         _match = re.match(r"[A-Za-z_]+", _p.replaces)
         if _match and _match.group(0) != _p.name:
             _OLD_NAMES.setdefault(_match.group(0), _p.name)
+
+
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def warn_user(message: str, category: type[Warning] = UserWarning) -> None:
+    """Warn with the location of the first caller outside the modde package."""
+    level, frame = 1, sys._getframe(1)
+    while frame is not None and os.path.abspath(frame.f_code.co_filename).startswith(_PACKAGE_DIR):
+        frame, level = frame.f_back, level + 1
+    warnings.warn(message, category, stacklevel=level)
+
+
+def translate_names(values: Mapping[str, Any], where: str = "") -> dict[str, Any]:
+    """Replace deprecated setting names by the current ones (with a FutureWarning)."""
+    out: dict[str, Any] = {}
+    for name, value in values.items():
+        if name not in DEPRECATED_NAMES:
+            out[name] = value
+            continue
+        new, convert = DEPRECATED_NAMES[name]
+        if new in values:
+            raise ValueError(f"{where}{name} is the deprecated name of {new}; set only {new}")
+        value = _plain(value)
+        if convert is not None:
+            value = convert(_as_bool(where + name, value))
+            hint = f"{new}={value!r}" if value is not None else f"leave {new} at its default"
+        else:
+            hint = new
+        warn_user(f"{where}{name} is deprecated and will be removed in modde 2.0; use {hint}", FutureWarning)
+        if value is not None:
+            out[new] = value
+    return out
 
 
 def _plain(value: Any) -> Any:
@@ -80,8 +116,9 @@ def _apply(settings: _core.Settings, modules: _core.Modules, dim: int, name: str
             value = _as_bool(where + name, value)
         elif isinstance(value, str) and hasattr(type(current), "__members__"):
             enum_type = type(current)
+            option = OPTION_ALIASES.get((name, value.upper()), value.upper())
             try:
-                value = enum_type[value.upper()]
+                value = enum_type[option]
             except KeyError:
                 options = [e.name for e in enum_type]
                 raise ValueError(f"{where}{name}: unknown option {value!r}; options are {options}") from None
@@ -118,7 +155,7 @@ def _arms(dim: int, value: Any, modules: _core.Modules) -> list:
             raise ValueError(f"ensemble arm {k}: expected a dict of settings, got {arm!r}")
         settings = _core.Settings(int(dim))
         arm_modules = _copy_modules(modules)
-        for name, v in arm.items():
+        for name, v in translate_names(arm, where=f"ensemble arm {k}: ").items():
             _apply(settings, arm_modules, dim, name, _plain(v), where=f"ensemble arm {k}: ")
         settings.modules = arm_modules
         arms.append(settings)
@@ -135,6 +172,7 @@ def settings_from_dict(dim: int, **kwargs: Any) -> _core.Settings:
     ``dim``). Resolution (defaults, validation, provenance) happens when an
     optimizer is created, or via ``Settings.resolve()``.
     """
+    kwargs = translate_names(kwargs)
     settings = _core.Settings(int(dim))
     modules = _core.Modules()
     for name, value in kwargs.items():
