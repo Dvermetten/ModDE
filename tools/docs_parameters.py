@@ -19,18 +19,7 @@ def public(text: str) -> str:
     """Registry text without the development notes' issue / decision IDs."""
     return _TRAILING_IDS.sub("", _ONLY_IDS.sub("", text))
 
-CATEGORIES = {
-    "settings": "Problem and run",
-    "population_size": "Population size",
-    "initialization": "Initialisation",
-    "mutation": "Mutation",
-    "archive": "Archive",
-    "crossover": "Crossover",
-    "bound_correction": "Bound correction",
-    "adaptation": "F and CR control",
-    "oppositional_generation": "Oppositional generation",
-    "ensemble": "Operator ensemble",
-}
+
 
 
 def _ref_link(key: str, R, base: str = "") -> str:
@@ -137,10 +126,10 @@ def render() -> str:
     for p in R.PARAMS:
         tunable = p.is_module and p.group is not None or p.tune is not None
         tune = ("options" if p.kind in ("categorical", "bool") else _range(p, "tune")) if tunable else "not tuned"
-        lines.append(f"| [`{p.name}`](#{p.name.lower()}) | {CATEGORIES[p.category]} | {_default(p)} | "
+        lines.append(f"| [`{p.name}`](#{p.name.lower()}) | {R.CATEGORY_TITLES[p.category]} | {_default(p)} | "
                      f"{tune} | {_active(p)} |")
 
-    for category, title in CATEGORIES.items():
+    for category, title in R.CATEGORY_TITLES.items():
         params = [p for p in R.PARAMS if p.category == category]
         lines += ["", f"## {title}"]
         for p in params:

@@ -9,12 +9,13 @@ from typing import Any
 import numpy as np
 
 from . import _core
-from ._common import (TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings, user_names_of,
+from ._common import (SettingsMixin, TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings,
+                      setting_sources, user_names_of,
                       warn_nan)
 from ._settings import settings_from_dict, settings_to_dict
 
 
-class AskTellDE(TrackedMixin):
+class AskTellDE(SettingsMixin, TrackedMixin):
     """Modular DE with external evaluation (minimisation).
 
     >>> at = AskTellDE(dim=5, lb=-5, ub=5, budget=1000)
@@ -62,6 +63,7 @@ class AskTellDE(TrackedMixin):
         self.core = _core.ModularDE(settings)
         if user_names is None:  # complete settings: what they set explicitly
             user_names = set(settings_to_dict(self.core.settings, user_only=True))
+        self._state.update(sources=setting_sources(self.core.settings, preset_only, user_names), preset=preset)
         emit_warnings(self.core, preset_only, user_names, arm_names)
         self._pending: tuple[str, np.ndarray, Any] | None = None
         self._single: dict[str, Any] | None = None
@@ -187,10 +189,24 @@ class AskTellDE(TrackedMixin):
         return int(self.core.stats.evaluations)
 
     def __getattr__(self, name: str) -> Any:
-        # population, fitness, archive, memories, settings, ... from the core (read-only here)
+        # The state (population, fitness, archive, memories, settings, ...) from the core, read-only.
+        # The core's methods are not forwarded: they would bypass ask/tell (e.g. run() evaluates).
         if name.startswith("_") or name == "core":
             raise AttributeError(name)
         try:
-            return getattr(self.core, name)
+            value = getattr(self.core, name)
         except AttributeError:
             raise AttributeError(f"'AskTellDE' object has no attribute {name!r}") from None
+        if callable(value):
+            raise AttributeError(f"AskTellDE has no method {name!r}: evaluate with ask() and tell() "
+                                 "(ModularDE runs an objective itself; the core is .core)")
+        return value
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if not name.startswith("_") and name != "core" and hasattr(_core.ModularDE, name):
+            raise AttributeError(f"{name} is read-only here (between ask and tell the state belongs to the "
+                                 "optimizer; ModularDE allows setting it between steps)")
+        object.__setattr__(self, name, value)
+
+    def _core_names(self) -> set[str]:
+        return {n for n in super()._core_names() if not callable(getattr(self.core, n, None))}

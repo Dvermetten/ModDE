@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+import numpy as np
+
 from ConfigSpace import Configuration, ConfigurationSpace
 from ConfigSpace.util import deactivate_inactive_hyperparameters
 
@@ -100,7 +102,12 @@ def settings_from_config(dim: int, config: Configuration | dict, **overrides: An
 
 def config_from_settings(settings: _core.Settings, cs: ConfigurationSpace | None = None) -> Configuration:
     """The configuration of ``cs`` (default: ``get_configspace(settings.dim)``) that
-    corresponds to ``settings``. Unset numeric values take their defaults."""
+    corresponds to ``settings``. Unset numeric values take their defaults.
+
+    Settings that the space cannot represent (e.g. an ``ensemble``, ``lambda_min`` or a value
+    outside the tuning range of a numeric setting that is not in the space) are left out with
+    a warning; the problem and run settings (bounds, budget, seed, target, ...) are not part of
+    a configuration and are left out silently."""
     cs = cs or get_configspace(settings.dim)
     given = settings_to_dict(settings)
     values = {hp.name: hp.default_value for hp in cs.values()}
@@ -108,6 +115,22 @@ def config_from_settings(settings: _core.Settings, cs: ConfigurationSpace | None
         if name in given:
             values[name] = given[name]
     try:
-        return deactivate_inactive_hyperparameters(values, cs)
+        config = deactivate_inactive_hyperparameters(values, cs)
     except Exception as exc:  # out-of-range values etc.
         raise ValueError(f"settings do not fit the configuration space: {exc}") from exc
+    if settings.resolved:  # report what the configuration does not reproduce
+        run = {name: given[name] for name in ("lb", "ub", "budget") if name in given}
+        again = settings_to_dict(settings_from_dict(settings.dim, **dict(config), **run).resolve())
+        explicit = settings_to_dict(settings, user_only=True, active_only=True)
+        lost = sorted(name for name, value in explicit.items()
+                      if R.BY_NAME[name].category != "settings" and not _same(value, again.get(name)))
+        if lost:
+            warn_user(f"config_from_settings: not in the configuration space, left out: {', '.join(lost)}")
+    return config
+
+
+def _same(a: Any, b: Any) -> bool:
+    try:
+        return bool(np.all(np.asarray(a) == np.asarray(b)))
+    except Exception:
+        return a == b

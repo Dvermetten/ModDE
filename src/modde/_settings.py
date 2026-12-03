@@ -10,7 +10,7 @@ from typing import Any, Mapping
 import numpy as np
 
 from . import _core
-from ._registry import DEPRECATED_NAMES, OPTION_ALIASES, PARAMS
+from ._registry import BY_NAME, DEPRECATED_NAMES, OPTION_ALIASES, PARAMS, is_active
 
 _MODULE_FIELDS = frozenset(n for n in dir(_core.Modules) if not n.startswith("_"))
 _READ_ONLY = frozenset({"resolved", "provenance", "warnings", "modules", "problem_fields"})
@@ -193,7 +193,8 @@ def settings_from_dict(dim: int, **kwargs: Any) -> _core.Settings:
 make_settings = settings_from_dict
 
 
-def settings_to_dict(settings: _core.Settings, user_only: bool = False) -> dict[str, Any]:
+def settings_to_dict(settings: _core.Settings, user_only: bool = False,
+                     active_only: bool = False) -> dict[str, Any]:
     """The registry-named values of ``settings`` (modules as option names).
 
     By default every value that is set is included: for resolved settings (e.g.
@@ -203,7 +204,9 @@ def settings_to_dict(settings: _core.Settings, user_only: bool = False) -> dict[
     ``USER``, and the seed. That dictionary reproduces the run when passed back
     (``settings_from_dict(dim, **d)`` or ``ModularDE(problem, **d)``) without
     turning defaults into explicit values (which could trigger "no effect"
-    warnings). ``dim`` is never included.
+    warnings). With ``active_only=True`` settings that have no effect with the chosen
+    modules are left out (e.g. the archive rate without an archive), so the result
+    shows what the run actually uses. ``dim`` is never included.
 
     Values are as stored in the core, i.e. in minimisation sign. For an optimizer
     on a maximisation problem use ``opt.settings_dict()``, which converts ``target``
@@ -228,11 +231,65 @@ def settings_to_dict(settings: _core.Settings, user_only: bool = False) -> dict[
             value = getattr(settings, p.name)
             if value is None:
                 continue
-            if user_only and settings.resolved and p.name != "seed" and \
-                    provenance.get(p.name) not in (_core.Provenance.USER, None):
-                continue
+            if user_only and p.name != "seed":
+                if p.name in provenance:  # resolved numeric values
+                    if provenance[p.name] != _core.Provenance.USER:
+                        continue
+                elif settings.resolved and not isinstance(value, np.ndarray) and value == p.default_for(settings.dim):
+                    continue  # e.g. track_evaluations, which has no provenance
             out[p.name] = value
+    if active_only:
+        full = settings_to_dict(settings) if user_only else out
+        arms = [settings_to_dict(arm) for arm in settings.ensemble]
+        out = {name: value for name, value in out.items() if _active(BY_NAME[name], full, arms)}
     return out
+
+
+def _active(p, full: dict[str, Any], arms: list[dict[str, Any]]) -> bool:
+    """Whether setting ``p`` has an effect in a run (or in any of its ensemble arms)."""
+    if p.category == "ensemble":
+        return bool(arms) and (not p.active_when or is_active(p, full))
+    return not p.active_when or is_active(p, full) or any(is_active(p, arm) for arm in arms)
+
+
+def _short(value: Any, quote: bool = True) -> str:
+    """Compact text of a setting value (an array with equal entries as one number; option names
+    quoted unless ``quote=False``)."""
+    if isinstance(value, np.ndarray):
+        if value.size and np.all(value == value.flat[0]):
+            return repr(float(value.flat[0]))
+        return f"array(shape={value.shape})"
+    if hasattr(value, "name"):
+        return value.name
+    if isinstance(value, str) and not quote:
+        return value
+    return repr(value)
+
+
+def _settings_repr(self: _core.Settings) -> str:
+    values = settings_to_dict(self, user_only=True)
+    body = "".join(f", {k}={_short(v)}" for k, v in values.items())
+    state = "resolved" if self.resolved else "unresolved"
+    return f"Settings(dim={self.dim}{body}) [{state}; all values: modde.settings_to_dict(s)]"
+
+
+def _modules_repr(self: _core.Modules) -> str:
+    defaults = _core.Modules()
+    changed = [f"{n}={_short(getattr(self, n))}" for n in sorted(_MODULE_FIELDS)
+               if getattr(self, n) != getattr(defaults, n)]
+    return f"Modules({', '.join(changed)})" if changed else "Modules() [classic DE/rand/1/bin]"
+
+
+def _settings_getattr(self: _core.Settings, name: str) -> Any:
+    """Module options can be read from the settings directly (``s.mutation_base``)."""
+    if name in _MODULE_FIELDS:
+        return getattr(self.modules, name)
+    raise AttributeError(f"'Settings' object has no attribute {name!r}")
+
+
+_core.Settings.__repr__ = _settings_repr
+_core.Modules.__repr__ = _modules_repr
+_core.Settings.__getattr__ = _settings_getattr
 
 
 def arm_overrides(arm: _core.Settings, run: _core.Settings) -> dict[str, Any]:

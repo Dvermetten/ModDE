@@ -88,6 +88,20 @@ class Param:
         return self.kind in ("categorical", "bool")
 
 
+#: Setting categories in display order, with their titles (docs, ``describe()``).
+CATEGORY_TITLES: Mapping[str, str] = {
+    "settings": "Problem and run",
+    "population_size": "Population size",
+    "initialization": "Initialisation",
+    "mutation": "Mutation",
+    "archive": "Archive",
+    "crossover": "Crossover",
+    "bound_correction": "Bound correction",
+    "adaptation": "F and CR control",
+    "oppositional_generation": "Oppositional generation",
+    "ensemble": "Operator ensemble",
+}
+
 #: ConfigSpace groups. ``modules`` holds every categorical/bool switch plus
 #: ``mutation_n_comps``; the numeric groups can be switched on/off (D-C2).
 GROUPS = ("modules", "population", "initial_FCR", "module_params")

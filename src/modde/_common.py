@@ -10,11 +10,15 @@ import numpy as np
 
 from . import _core
 from . import _registry as R
-from ._settings import arm_overrides, settings_from_dict, settings_to_dict, translate_names
+from ._settings import _short, arm_overrides, settings_from_dict, settings_to_dict, translate_names
 
-#: Attributes of the optimizer state that an ioh logger can watch (D-B8).
+#: Attributes of the optimizer state that an ioh logger can watch.
 TRACKED = ("curr_F", "curr_CR", "corrected", "corr_so_far", "CS", "ED", "popmean", "popstd",
-           "F_memory_mean", "generation")
+           "F_memory_mean", "generation", "restarts", "success_rate", "archive_prob")
+
+#: Where a value of a run came from (``describe()``).
+SOURCE_TEXT = ("user: set by you; preset: from the preset; default; derived: computed from other settings; "
+               "problem: from the ioh problem")
 
 
 def as_int(name: str, value: Any, minimum: int = 0) -> int:
@@ -124,6 +128,81 @@ def warn_nan(core: _core.ModularDE, state: dict) -> None:
                       "treated as +inf (worse than any number)", RuntimeWarning, stacklevel=4)
 
 
+def setting_sources(settings: _core.Settings, preset_only: set[str], user_names: set[str]) -> dict[str, str]:
+    """Where each value came from: user, preset, default, derived or problem."""
+    provenance = dict(settings.provenance) if settings.resolved else {}
+    problem = set(settings.problem_fields)
+    out = {}
+    for p in R.PARAMS:
+        if p.name in problem:
+            out[p.name] = "problem"
+        elif p.name in preset_only:
+            out[p.name] = "preset"
+        elif p.name in user_names:
+            out[p.name] = "user"
+        elif p.name in provenance:
+            out[p.name] = provenance[p.name].name.lower()
+        else:
+            out[p.name] = "default"
+    return out
+
+
+class SettingsMixin:
+    """``settings_dict()``, ``describe()`` and attribute listing, shared by ModularDE and AskTellDE."""
+
+    core: _core.ModularDE
+    _sign = 1.0
+
+    def settings_dict(self, user_only: bool = False, active_only: bool = False) -> dict[str, Any]:
+        """The settings of this run as keyword arguments (in the problem's sign).
+
+        ``user_only=True`` gives what was set explicitly plus the seed; passing it back
+        (e.g. ``ModularDE(problem, **opt.settings_dict(user_only=True))``) repeats the run.
+        ``active_only=True`` leaves out settings without effect with the chosen modules.
+        Unlike ``settings_to_dict(opt.settings)``, ``target`` and ``initial_fitness``
+        are converted back to the problem's sign for maximisation problems.
+        """
+        values = settings_to_dict(self.core.settings, user_only=user_only, active_only=active_only)
+        if self._sign < 0:
+            for name in ("target", "initial_fitness"):
+                if values.get(name) is not None:
+                    values[name] = (-np.asarray(values[name], dtype=float) if name == "initial_fitness"
+                                    else -float(values[name]))
+        return values
+
+    def describe(self) -> str:
+        """A readable overview of the run: the settings that have an effect, grouped by module,
+        each with where it came from (set by you, the preset, a default, or derived from other
+        settings), and what each ensemble arm changes. Use ``print(opt.describe())``."""
+        settings = self.core.settings
+        values = self.settings_dict(active_only=True)
+        sources = self._state.get("sources", {})
+        preset = self._state.get("preset")
+        lines = [f"{type(self).__name__}, d = {settings.dim}" + (f", preset {preset}" if preset else "")]
+        for category, title in R.CATEGORY_TITLES.items():
+            rows = [(n, v) for n, v in values.items() if R.BY_NAME[n].category == category and n != "ensemble"]
+            if not rows:
+                continue
+            lines.append(title)
+            texts = [f"{n} = {_short(v, quote=False)}" for n, v in rows]
+            width = max(len(t) for t in texts)
+            lines += [f"  {t:<{width}}  ({sources.get(n, 'default')})" for t, (n, _) in zip(texts, rows)]
+        if settings.ensemble:
+            lines.append("Ensemble arms (what each arm changes)")
+            for k, arm in enumerate(settings.ensemble):
+                own = arm_overrides(arm, settings)
+                lines.append(f"  arm {k}: " + (", ".join(f"{n} = {_short(v, quote=False)}" for n, v in own.items())
+                                               or "the run's operators"))
+        lines.append(f"({SOURCE_TEXT})")
+        return "\n".join(lines)
+
+    def _core_names(self) -> set[str]:
+        return {n for n in dir(type(self.core)) if not n.startswith("_")}
+
+    def __dir__(self) -> list[str]:
+        return sorted(set(object.__dir__(self)) | self._core_names())
+
+
 class TrackedMixin:
     """The tracked attributes, read from the core statistics (D-B8).
 
@@ -185,6 +264,22 @@ class TrackedMixin:
     def generation(self) -> int:
         """Number of completed generations."""
         return self.core.stats.generation
+
+    @property
+    def restarts(self) -> int:
+        """Number of restarts so far (``restarts=True``)."""
+        return self.core.stats.restarts
+
+    @property
+    def success_rate(self) -> float:
+        """Share of trials selected in the last generation (0.5 before the first and after a restart)."""
+        return self.core.stats.success_rate
+
+    @property
+    def archive_prob(self) -> float:
+        """Probability of taking the archive member from the archive (``archive_selection="ADAPTIVE"``;
+        0.5 otherwise)."""
+        return self.core.archive_prob
 
 
 def writable_core_properties() -> frozenset[str]:

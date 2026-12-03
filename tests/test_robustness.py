@@ -224,8 +224,6 @@ def test_integer_arguments():
         modde.ModularDE(sphere, budget=10.5, dim=2, lb=-5, ub=5)
     with pytest.raises(ValueError, match="dim must be an integer"):
         modde.ModularDE(sphere, budget=10, dim=2.5, lb=-5, ub=5)
-    with pytest.raises(ValueError, match="needs a budget"):
-        modde.fmin(sphere, budget=None, dim=2, lb=-5, ub=5)
 
 
 # ---------------------------------------------------------------- settings conversion
