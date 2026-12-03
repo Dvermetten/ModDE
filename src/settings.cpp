@@ -342,49 +342,8 @@ namespace modde
                  std::to_string(init_evals) + ")");
 
         // ---- warnings: user values that have no effect (step 5) ------------------
-        auto inactive = [&](const char *name, bool user_set, bool active)
-        {
-            if (user_set && !active)
-                s.warnings.push_back(std::string(name) + " has no effect with the current modules");
-        };
-        const bool pbest = m.mutation_reference == MutationReference::PBEST;
-        inactive("pbest_rate", pbest_rate.has_value(),
-                 pbest && (m.pbest_sampling == PbestSampling::FIXED || m.pbest_sampling == PbestSampling::LINEAR));
-        inactive("pbest_rate_sr", pbest_rate_sr.has_value(), pbest && m.pbest_sampling == PbestSampling::SUCCESS_RATE);
-        inactive("pbest_rate_end", pbest_rate_end.has_value(), pbest && m.pbest_sampling == PbestSampling::LINEAR);
-        inactive("pbest_rate_decay", pbest_rate_decay.has_value(),
-                 pbest && m.pbest_sampling == PbestSampling::SUCCESS_RATE);
-        const bool ranked_terms = m.donor_selection != DonorSelection::UNIFORM && m.mutation_n_comps > 0;
-        inactive("rank_pressure", rank_pressure.has_value(),
-                 ranked_terms && m.donor_selection == DonorSelection::EXP_RANK);
-        inactive("pbest_rate_max", pbest_rate_max.has_value(), pbest && m.pbest_sampling == PbestSampling::RANDOM);
-        inactive("pbest_exclude_until", pbest_exclude_until.has_value(), pbest && m.pbest_exclude_target);
-        inactive("archive_rate", archive_rate.has_value(), m.use_archive);
-        inactive("crossover_exp_prob", crossover_exp_prob.has_value(), m.crossover == CrossoverType::BIN_EXP);
-        inactive("eigen_crossover_prob", eigen_crossover_prob.has_value(),
-                 m.eigen_crossover && m.crossover != CrossoverType::NONE);
-        inactive("eigen_crossover_subset_size", eigen_crossover_subset_size.has_value(),
-                 m.eigen_crossover && m.eigen_crossover_subset != EigenSubset::ALL);
-        inactive("hvb_alpha", hvb_alpha.has_value(), m.bound_correction == BoundCorrectionType::HVB);
-        inactive("oppositional_initialization_factor", oppositional_initialization_factor.has_value(),
-                 m.oppositional_initialization != OppositionalInitialization::NONE);
-        inactive("memory_size", memory_size.has_value(), m.shade_F() || m.shade_CR());
-        inactive("shade_scale_F", shade_scale_F.has_value(), m.shade_F());
-        inactive("shade_scale_CR", shade_scale_CR.has_value(), m.shade_CR());
-        inactive("memory_learning_rate", memory_learning_rate.has_value(), m.shade_F() || m.shade_CR());
-        inactive("jde_tau_F", jde_tau_F.has_value(), m.adaptation_method_F == AdaptationF::JDE);
-        inactive("jde_F_lower", jde_F_lower.has_value(), m.adaptation_method_F == AdaptationF::JDE);
-        inactive("jde_F_width", jde_F_width.has_value(), m.adaptation_method_F == AdaptationF::JDE);
-        inactive("jde_tau_CR", jde_tau_CR.has_value(), m.adaptation_method_CR == AdaptationCR::JDE);
-        inactive("oppositional_jump_rate", oppositional_jump_rate.has_value(), m.oppositional_generation);
-        inactive("lambda_min", lambda_min.has_value(), m.population_reduction != PopulationReduction::NONE);
-        inactive("restart_tol", restart_tol.has_value(), m.restarts);
-        inactive("restart_equal_fraction", restart_equal_fraction.has_value(), m.restarts);
-        inactive("restart_stagnation", restart_stagnation.has_value(), m.restarts);
-        inactive("ensemble_window", ensemble_window.has_value(),
-                 !arms.empty() && m.ensemble_credit != EnsembleCredit::NONE);
-        inactive("ensemble_floor", ensemble_floor.has_value(),
-                 !arms.empty() && m.ensemble_credit != EnsembleCredit::NONE);
+        // Values without effect under the registry's activity rules (active_when) are reported by
+        // the Python layer, with the rule; the core reports real conflicts.
         if (m.use_archive && m.mutation_n_comps == 0)
             s.warnings.push_back("use_archive has no effect when mutation_n_comps = 0");
         if (m.mutation_n_comps == 0 && m.mutation_reference == MutationReference::NONE)
@@ -405,9 +364,6 @@ namespace modde
             s.warnings.push_back("donor_selection has no effect when mutation_n_comps = 0");
         if (m.use_archive && *s.archive_rate == 0)
             s.warnings.push_back("archive_rate = 0: the archive has capacity 0 and stays empty");
-        // (options outside their active_when conditions are reported by the Python layer, e.g.
-        // mutation_use_weighted_F without a reference term scaled by F, eigen_crossover or a
-        // CR control with crossover = NONE)
         const bool ordered = m.mutation_ordered_donors && m.mutation_reference != MutationReference::NONE &&
                              m.mutation_n_comps > 0;
         if (m.mutation_ordered_donors && m.mutation_reference != MutationReference::NONE && m.mutation_n_comps == 0)

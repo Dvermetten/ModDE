@@ -50,11 +50,11 @@ def test_crossover_none_takes_the_donor():
 
 def test_crossover_none_warnings():
     # crossover = NONE does not use CR or the eigenbasis: these options are inactive (registry conditions)
-    with pytest.warns(UserWarning, match="eigen_crossover has no effect with the current modules"):
+    with pytest.warns(UserWarning, match="eigen_crossover has no effect"):
         modde.ModularDE(sphere, dim=3, lb=-5, ub=5, crossover="NONE", eigen_crossover=True)
-    with pytest.warns(UserWarning, match="adaptation_method_CR has no effect with the current modules"):
+    with pytest.warns(UserWarning, match="adaptation_method_CR has no effect"):
         modde.ModularDE(sphere, dim=3, lb=-5, ub=5, crossover="NONE", adaptation_method_CR="SHADE")
-    with pytest.warns(UserWarning, match="CR_sorting has no effect with the current modules"):
+    with pytest.warns(UserWarning, match="CR_sorting has no effect"):
         modde.ModularDE(sphere, dim=3, lb=-5, ub=5, crossover="NONE", adaptation_method_CR="SHADE",
                         CR_sorting=True)
 
@@ -105,16 +105,16 @@ def test_F_reference_scale_is_the_default():
 
 
 def test_reference_scale_warnings():
-    with pytest.warns(UserWarning, match="mutation_use_weighted_F has no effect with the current modules"):
+    with pytest.warns(UserWarning, match="mutation_use_weighted_F has no effect"):
         modde.ModularDE(sphere, dim=3, lb=-5, ub=5, mutation_reference="PBEST", mutation_use_weighted_F=True,
                         mutation_reference_scale="UNIFORM")
-    with pytest.warns(UserWarning, match="mutation_use_weighted_F has no effect with the current modules"):
+    with pytest.warns(UserWarning, match="mutation_use_weighted_F has no effect"):
         modde.ModularDE(sphere, dim=3, lb=-5, ub=5, mutation_use_weighted_F=True)
     cs = modde.get_configspace(3)
     for config in cs.sample_configuration(300):
         if config.get("mutation_reference_scale") != "F":
             assert "mutation_use_weighted_F" not in config
-    with pytest.warns(UserWarning, match="mutation_reference_scale has no effect with the current modules"):
+    with pytest.warns(UserWarning, match="mutation_reference_scale has no effect"):
         modde.ModularDE(sphere, dim=3, lb=-5, ub=5, mutation_reference_scale="UNIFORM")
 
 
@@ -249,7 +249,7 @@ def test_archive_probability_is_reset_by_a_restart():
 
 
 def test_archive_selection_without_archive_warns():
-    with pytest.warns(UserWarning, match="archive_selection has no effect with the current modules"):
+    with pytest.warns(UserWarning, match="archive_selection has no effect"):
         modde.ModularDE(sphere, dim=3, lb=-5, ub=5, archive_selection="ADAPTIVE")
 
 

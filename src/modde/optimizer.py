@@ -8,9 +8,9 @@ from typing import Any, Callable, NamedTuple
 import numpy as np
 
 from . import _core
-from ._common import (TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings,
+from ._common import (TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings, user_names_of,
                       warn_nan, writable_core_properties)
-from ._settings import _MODULE_FIELDS, settings_from_dict, settings_to_dict
+from ._settings import settings_from_dict, settings_to_dict
 
 _wrap_counter = itertools.count()
 _CORE_WRITABLE = writable_core_properties()
@@ -149,10 +149,11 @@ class ModularDE(TrackedMixin):
                 self._sign = -1.0  # minimise -f
 
         preset_only: set[str] = set()
-        user_modules: set[str] = set()
+        user_names: set[str] | None = None
+        arm_names: list[set[str]] | None = None
         if settings is None:
             values, preset_only, user_names = collect_values(dim, preset, config, kwargs)
-            user_modules = {k for k in user_names if k in _MODULE_FIELDS}
+            arm_names = user_names_of(values)
             if self._sign < 0:  # user values in the problem's sign -> minimisation sign
                 if values.get("target") is not None:
                     values["target"] = -float(values["target"])
@@ -179,7 +180,9 @@ class ModularDE(TrackedMixin):
                              "or use the keyword interface, which takes them from the problem")
 
         self.core = _core.ModularDE(settings)
-        emit_warnings(self.core, preset_only, user_modules)
+        if user_names is None:  # complete settings: what they set explicitly
+            user_names = set(settings_to_dict(self.core.settings, user_only=True))
+        emit_warnings(self.core, preset_only, user_names, arm_names)
 
         if self._ioh:
             problem_, core, sign = self.problem, self.core, self._sign

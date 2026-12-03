@@ -310,8 +310,8 @@ def test_warnings():
     assert any("pbest_rate has no effect" in m for m in warns(ensemble=ARMS[1:], pbest_rate=0.2))
     # an arm's own inactive options
     msgs = warns(ensemble=[{"pbest_rate": 0.2}, {"pbest_sampling": "FIXED"}])
-    assert "ensemble arm 0: pbest_rate has no effect with the current modules" in msgs
-    assert "ensemble arm 1: pbest_sampling has no effect with the current modules" in msgs
+    assert any(m.startswith("ensemble arm 0: pbest_rate has no effect") for m in msgs)
+    assert any(m.startswith("ensemble arm 1: pbest_sampling has no effect") for m in msgs)
     # ensemble options without an ensemble
     assert any("ensemble_credit has no effect without an ensemble" in m for m in warns(ensemble_credit="REWARD"))
     assert any("ensemble_window has no effect" in m for m in warns(ensemble_window=5))

@@ -2,6 +2,8 @@
 
 Operator-level tests against dev/spec/mutation.md §3-4 and adaptation.md §1, §2.
 """
+import warnings
+
 import numpy as np
 import pytest
 
@@ -130,8 +132,8 @@ def test_donor_selection_without_difference_vectors_warns():
     s = make_settings(3, lb=-5, ub=5, mutation_base="TARGET", mutation_reference="BEST", mutation_n_comps=0,
                       donor_selection="EXP_RANK").resolve()
     assert any("donor_selection" in w for w in s.warnings)
-    s = make_settings(3, lb=-5, ub=5, donor_selection="LINEAR_RANK", rank_pressure=2.0).resolve()
-    assert any("rank_pressure" in w for w in s.warnings)
+    with pytest.warns(UserWarning, match="rank_pressure has no effect: it is used only when donor_selection = EXP_RANK"):
+        modde.ModularDE(lambda x: 0.0, dim=3, lb=-5, ub=5, donor_selection="LINEAR_RANK", rank_pressure=2.0)
 
 
 # ---------------------------------------------------------------- success rate
@@ -207,11 +209,12 @@ def test_success_rate_is_reset_by_a_restart():
 
 
 def test_pbest_rate_sr_inactive_warning():
-    s = make_settings(3, lb=-5, ub=5, mutation_reference="PBEST", pbest_rate_sr=0.5).resolve()
-    assert any("pbest_rate_sr" in w for w in s.warnings)
-    s = make_settings(3, lb=-5, ub=5, mutation_reference="PBEST", pbest_sampling="SUCCESS_RATE",
-                      pbest_rate_sr=0.5, pbest_rate_decay=3.0).resolve()
-    assert not s.warnings
+    with pytest.warns(UserWarning, match="pbest_rate_sr has no effect"):
+        modde.ModularDE(lambda x: 0.0, dim=3, lb=-5, ub=5, mutation_reference="PBEST", pbest_rate_sr=0.5)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        modde.ModularDE(lambda x: 0.0, dim=3, lb=-5, ub=5, mutation_reference="PBEST", pbest_sampling="SUCCESS_RATE",
+                        pbest_rate_sr=0.5, pbest_rate_decay=3.0)
 
 
 # ---------------------------------------------------------------- actual CR, extra fixed slot

@@ -9,9 +9,9 @@ from typing import Any
 import numpy as np
 
 from . import _core
-from ._common import (TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings,
+from ._common import (TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings, user_names_of,
                       warn_nan)
-from ._settings import _MODULE_FIELDS, settings_from_dict
+from ._settings import settings_from_dict, settings_to_dict
 
 
 class AskTellDE(TrackedMixin):
@@ -43,7 +43,8 @@ class AskTellDE(TrackedMixin):
                  settings: _core.Settings | None = None, **kwargs: Any) -> None:
         object.__setattr__(self, "_state", {})
         preset_only: set[str] = set()
-        user_modules: set[str] = set()
+        user_names: set[str] | None = None
+        arm_names: list[set[str]] | None = None
         if settings is not None:
             check_settings_alone(lb=lb, ub=ub, budget=budget, preset=preset, config=config,
                                  **{"keyword settings": kwargs})
@@ -54,12 +55,14 @@ class AskTellDE(TrackedMixin):
                 raise ValueError("dim, lb and ub are required")
             dim = as_int("dim", dim, minimum=1)
             values, preset_only, user_names = collect_values(dim, preset, config, kwargs)
-            user_modules = {k for k in user_names if k in _MODULE_FIELDS}
+            arm_names = user_names_of(values)
             if budget is not None:
                 values["budget"] = as_int("budget", budget, minimum=1)
             settings = settings_from_dict(dim, lb=lb, ub=ub, **values)
         self.core = _core.ModularDE(settings)
-        emit_warnings(self.core, preset_only, user_modules)
+        if user_names is None:  # complete settings: what they set explicitly
+            user_names = set(settings_to_dict(self.core.settings, user_only=True))
+        emit_warnings(self.core, preset_only, user_names, arm_names)
         self._pending: tuple[str, np.ndarray, Any] | None = None
         self._single: dict[str, Any] | None = None
 

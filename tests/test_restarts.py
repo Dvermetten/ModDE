@@ -127,8 +127,8 @@ def test_restart_samples_instead_of_reusing_initial_population():
 
 
 def test_restart_resolution_warnings():
-    s = make_settings(3, lb=-5, ub=5, restart_tol=1e-8).resolve()
-    assert any("restart_tol" in w for w in s.warnings)
+    with pytest.warns(UserWarning, match="restart_tol has no effect: it is used only when restarts = True"):
+        modde.ModularDE(lambda x: 0.0, dim=3, lb=-5, ub=5, restart_tol=1e-8)
 
 
 # ---------------------------------------------------------------- integration

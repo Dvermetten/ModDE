@@ -64,35 +64,52 @@ def check_settings_alone(**given: Any) -> None:
                          "(set these values in the settings, e.g. with settings_from_dict)")
 
 
-def emit_warnings(core: _core.ModularDE, preset_only: set[str], user_modules: set[str],
-                  stacklevel: int = 3) -> list[str]:
+def user_names_of(values: dict[str, Any]) -> list[set[str]]:
+    """The setting names each ensemble arm in ``values`` sets itself (deprecated names translated,
+    without warning: the settings were already built)."""
+    arms = values.get("ensemble") or []
+    return [{R.DEPRECATED_NAMES.get(n, (n,))[0] for n in arm} if hasattr(arm, "keys") else set()
+            for arm in arms]
+
+
+def inactive_message(name: str, settings: dict[str, Any]) -> str:
+    """'<name> has no effect: it is used only when ...' (the registry's activity rule)."""
+    return f"{name} has no effect: it is used only when {R.inactive_reason(R.BY_NAME[name], settings)}"
+
+
+def emit_warnings(core: _core.ModularDE, preset_only: set[str], user_names: set[str],
+                  arm_names: list[set[str]] | None = None, stacklevel: int = 3) -> list[str]:
     """Warn about settings without effect (after resolution).
 
-    - Warnings from the core about values that came from the preset (not from the
-      user) are dropped: the preset is not wrong just because the user changed a module.
-    - Module options set by the user that are inactive with the chosen modules
-      (e.g. ``archive_content`` without ``use_archive``) are reported too.
+    - Every setting the user gave (module option or value) that is inactive under the registry's
+      ``active_when`` rules is reported, with the rule ("it is used only when ...").
+    - The core reports real conflicts (e.g. ``mutation_n_comps = 0`` without a reference term).
+      Its warnings about values that came from the preset (not from the user) are dropped: the
+      preset is not wrong just because the user changed a module.
     """
     messages = [m for m in core.settings.warnings
-                if not any(m == f"{name} has no effect with the current modules" for name in preset_only)]
+                if not any(m.startswith(f"{name} has no effect") for name in preset_only)]
     settings = core.settings
     full = settings_to_dict(settings)
-    # With an ensemble, a run option is active if the run or any arm uses it; an arm reports
-    # the module options it sets itself (spec/ensemble.md).
-    arms = [(arm_overrides(arm, settings), settings_to_dict(arm)) for arm in settings.ensemble]
-    for name in sorted(user_modules):
+    # With an ensemble, a run option is active if the run or any arm uses it; an arm reports the
+    # settings it sets itself (spec/ensemble.md).
+    arms = [settings_to_dict(arm) for arm in settings.ensemble]
+    if arm_names is None:  # complete settings were given: the arms' own module options
+        arm_names = [{n for n in arm_overrides(arm, settings) if n in R.BY_NAME and R.BY_NAME[n].is_module}
+                     for arm in settings.ensemble]
+    for name in sorted(user_names):
         p = R.BY_NAME.get(name)
-        if p is None or not p.is_module:
+        if p is None:
             continue
         if p.category == "ensemble" and not arms:
             messages.append(f"{name} has no effect without an ensemble")
-        elif p.active_when and not R.is_active(p, full) and not any(R.is_active(p, a) for _, a in arms):
-            messages.append(f"{name} has no effect with the current modules")
-    for k, (own, arm_full) in enumerate(arms):
+        elif p.active_when and not R.is_active(p, full) and not any(R.is_active(p, a) for a in arms):
+            messages.append(inactive_message(name, full))
+    for k, (own, arm_full) in enumerate(zip(arm_names, arms)):
         for name in sorted(own):
             p = R.BY_NAME.get(name)
-            if p is not None and p.is_module and p.active_when and not R.is_active(p, arm_full):
-                messages.append(f"ensemble arm {k}: {name} has no effect with the current modules")
+            if p is not None and p.active_when and not R.is_active(p, arm_full):
+                messages.append(f"ensemble arm {k}: {inactive_message(name, arm_full)}")
     for message in messages:
         warnings.warn(message, UserWarning, stacklevel=stacklevel)
     return messages

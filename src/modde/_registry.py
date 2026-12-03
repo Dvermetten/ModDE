@@ -138,6 +138,8 @@ _ADAPT_SHADE_F = ("SHADE", "SHADE_MODIFIED")
 _ADAPT_SHADE_CR = ("SHADE", "LSHADE")
 #: crossover = NONE takes the donor as trial: CR (and the eigenbasis) are not used.
 _USES_CR = Condition("crossover", ("BIN", "EXP", "BIN_EXP"))
+#: The ensemble's credit parameters are unused when the shares stay fixed.
+_CREDIT = Condition("ensemble_credit", ("SUCCESS_RATE", "IMPROVEMENT", "REWARD"))
 
 PARAMS: tuple[Param, ...] = (
     # ---- problem / run ------------------------------------------------------
@@ -517,12 +519,12 @@ PARAMS: tuple[Param, ...] = (
           "Credit window in generations: SUCCESS_RATE's learning period, IMPROVEMENT's averaging window, "
           "REWARD's period.",
           default_doc="SUCCESS_RATE 50, IMPROVEMENT 1, REWARD 20 (the authors' code)", valid=(1, None),
-          references=("qin2009", "sallam2020", "wu2016")),
+          active_when=(_CREDIT,), references=("qin2009", "sallam2020", "wu2016")),
     Param("ensemble_floor", "ensemble", "float",
           "Minimum of the credit: added to every success rate (SUCCESS_RATE), lower clip of the probabilities, "
           "upper clip 1 - floor (IMPROVEMENT), share every arm keeps (REWARD).",
           default_doc="SUCCESS_RATE 0.01, IMPROVEMENT 0.1, REWARD 0.2 (the authors' code)", valid=(0.0, 1.0),
-          references=("qin2009", "sallam2020", "wu2016")),
+          active_when=(_CREDIT,), references=("qin2009", "sallam2020", "wu2016")),
 )
 
 BY_NAME: Mapping[str, Param] = {p.name: p for p in PARAMS}
@@ -607,6 +609,25 @@ def is_active(param: Param, settings: Mapping[str, Any]) -> bool:
         if c.parent in settings and settings[c.parent] in c.values and is_active(BY_NAME[c.parent], settings):
             return True
     return False
+
+
+def _options_text(values: tuple) -> str:
+    return " or ".join(str(v) for v in values)
+
+
+def inactive_reason(param: Param, settings: Mapping[str, Any]) -> str:
+    """Why ``param`` is inactive with ``settings`` (complete, registry names), e.g.
+    "pbest_sampling = FIXED or LINEAR (here: RANDOM)". Conditions of a parent that is itself
+    inactive are explained too ("..., which needs mutation_reference = PBEST (here: RAND)")."""
+    parts = []
+    for c in param.active_when:
+        here = settings.get(c.parent)
+        if here in c.values:  # the value fits, but the parent setting is unused itself
+            parts.append(f"{c.parent} = {_options_text(c.values)}, which needs "
+                         f"{inactive_reason(BY_NAME[c.parent], settings)}")
+        else:
+            parts.append(f"{c.parent} = {_options_text(c.values)} (here: {here})")
+    return ", or ".join(parts)
 
 
 def module_defaults(dim: int) -> dict[str, Any]:

@@ -84,8 +84,6 @@ def test_lambda0_boundary_is_valid():
 
 
 @pytest.mark.parametrize("kw, fragment", [
-    ({"memory_size": 10}, "memory_size has no effect"),
-    ({"pbest_rate": 0.2}, "pbest_rate has no effect"),
     ({"use_archive": True, "mutation_n_comps": 0, "mutation_base": "TARGET"}, "use_archive has no effect"),
     ({"mutation_n_comps": 0}, "only recombines existing points"),
     ({"mutation_n_comps": 0, "mutation_base": "TARGET"}, "the population never changes"),
