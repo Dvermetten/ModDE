@@ -407,12 +407,9 @@ namespace modde
             s.warnings.push_back("donor_selection has no effect when mutation_n_comps = 0");
         if (m.use_archive && *s.archive_rate == 0)
             s.warnings.push_back("archive_rate = 0: the archive has capacity 0 and stays empty");
-        if (m.mutation_use_weighted_F && m.mutation_reference == MutationReference::NONE)
-            s.warnings.push_back("mutation_use_weighted_F has no effect when mutation_reference = NONE");
-        if (m.mutation_use_weighted_F && m.mutation_reference != MutationReference::NONE &&
-            m.mutation_reference_scale != ReferenceScale::F)
-            s.warnings.push_back("mutation_use_weighted_F has no effect when mutation_reference_scale is not F");
-        // (options outside their active_when conditions are reported by the Python layer)
+        // (options outside their active_when conditions are reported by the Python layer, e.g.
+        // mutation_use_weighted_F without a reference term scaled by F, eigenvalue_crossover or a
+        // CR control with crossover = NONE)
         const bool ordered = m.mutation_ordered_donors && m.mutation_reference != MutationReference::NONE &&
                              m.mutation_n_comps > 0;
         if (m.mutation_ordered_donors && m.mutation_reference != MutationReference::NONE && m.mutation_n_comps == 0)
@@ -420,10 +417,6 @@ namespace modde
         if (ordered && m.use_archive)
             s.warnings.push_back("mutation_ordered_donors draws its three members from the population: the "
                                  "mutation does not use the archive");
-        if (m.crossover == CrossoverType::NONE && m.eigenvalue_crossover)
-            s.warnings.push_back("eigenvalue_crossover has no effect with crossover = NONE");
-        if (m.crossover == CrossoverType::NONE && m.adaptation_method_CR != AdaptationCR::NONE)
-            s.warnings.push_back("crossover = NONE does not use CR: the CR control has no effect on the trials");
         if (s.initial_population &&
             (m.base_sampler != BaseSampler::UNIFORM ||
              m.oppositional_initialization != OppositionalInitialization::NONE || oversampling_factor.has_value()))

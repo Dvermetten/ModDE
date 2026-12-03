@@ -136,6 +136,8 @@ REF = {
 
 _ADAPT_SHADE_F = ("SHADE", "SHADE_MODIFIED")
 _ADAPT_SHADE_CR = ("SHADE", "LSHADE")
+#: crossover = NONE takes the donor as trial: CR (and the eigenbasis) are not used.
+_USES_CR = Condition("crossover", ("BIN", "EXP", "BIN_EXP"))
 
 PARAMS: tuple[Param, ...] = (
     # ---- problem / run ------------------------------------------------------
@@ -287,7 +289,8 @@ PARAMS: tuple[Param, ...] = (
           active_when=(Condition("donor_selection", ("EXP_RANK",)),), references=("stanovov2021", "stanovov2024")),
     Param("mutation_use_weighted_F", "mutation", "bool",
           "jSO weighted F on the '-to-X' term only: 0.7F / 0.8F / 1.2F by budget progress (KI-24).",
-          default=False, group="modules", references=("brest2017",)),
+          default=False, group="modules",
+          active_when=(Condition("mutation_reference_scale", ("F",)),), references=("brest2017",)),
     Param("mutation_reference_scale", "mutation", "categorical",
           "Scale of the '-to-X' term: F, or K ~ U(0, 1) drawn per individual (UNIFORM: CoDE, MPEDE) or per "
           "coordinate (UNIFORM_PER_COORDINATE: EPSDE). With mutation_base = TARGET, mutation_reference = RAND "
@@ -343,7 +346,7 @@ PARAMS: tuple[Param, ...] = (
           active_when=(Condition("crossover", ("EXP", "BIN_EXP")),), references=("storn1997", "stanovov2021")),
     Param("eigenvalue_crossover", "crossover", "bool",
           "Perform crossover in the eigenbasis of the population covariance.",
-          default=False, group="modules", references=("guo2015",)),
+          default=False, group="modules", active_when=(_USES_CR,), references=("guo2015",)),
     Param("eigen_crossover_prob", "crossover", "float",
           "Probability that a generation uses the eigenbasis (drawn once per generation; else the coordinate "
           "basis). CoBiDE and LSHADE-cnEpSin: 0.4.",
@@ -379,7 +382,7 @@ PARAMS: tuple[Param, ...] = (
     Param("CR0", "adaptation", "float",
           "Initial crossover rate; also the initial SHADE CR memory value.",
           default=0.9, valid=(0.0, 1.0), tune=(0.0, 1.0), group="initial_FCR", replaces="CR (array; default was 0.5)",
-          references=("storn1997",)),
+          active_when=(_USES_CR,), references=("storn1997",)),
     Param("adaptation_method_F", "adaptation", "categorical",
           "Adaptation of F. SUCCESS_RATE: F ~ N(0.4 + 0.25·tanh(5·SR), 0.02) in [0, 1], SR = share of selected "
           "trials in the last generation (L-SRTDE).",
@@ -387,7 +390,7 @@ PARAMS: tuple[Param, ...] = (
           references=("tanabe2013", "brest2006")),
     Param("adaptation_method_CR", "adaptation", "categorical",
           "Adaptation of CR. LSHADE = Lehmer-mean memory + terminal value (D-D10).",
-          options=("NONE", "SHADE", "LSHADE", "JDE"), group="modules",
+          options=("NONE", "SHADE", "LSHADE", "JDE"), group="modules", active_when=(_USES_CR,),
           references=("tanabe2013", "tanabe2014", "brest2006")),
     Param("memory_size", "adaptation", "int", "Number of SHADE memory slots H (D-D4).",
           default=6, valid=(1, None), tune=lambda d: (1, max(100, 20 * d)), log=True,

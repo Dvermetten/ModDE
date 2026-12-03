@@ -46,9 +46,11 @@ learns $CR_i$ in both cases (NL-SHADE-RSP's code does the same).
 `crossover="NONE"` uses the donor itself as the trial, $u_i = v_i$. Together
 with a uniform scale on the '-to-X' term (`mutation_reference_scale`, see
 [Mutation](mutation.md)) this gives DE/current-to-rand/1 as in CoDE, MPEDE and
-EPSDE, which is rotation invariant. CR is not used; a CR control can still be
-set (for example shared with other arms of an [ensemble](ensemble.md)), but it
-does not change the trials.
+EPSDE, which is rotation invariant. CR and eigenvector crossover are not used,
+so a CR control or `eigenvalue_crossover` set together with `NONE` gives a
+warning and is inactive in the configuration space. In an
+[ensemble](ensemble.md), a CR control shared with arms that do use crossover
+is fine.
 
 ### Eigenvector crossover (`eigenvalue_crossover`)
 

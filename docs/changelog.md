@@ -77,6 +77,18 @@
 - `JADE-like` and `jSO-like` are superseded by `JADE` and `jSO` and kept for
   compatibility.
 
+**Configuration space**
+
+- `get_configspace(dim, priors=...)`: opt-in sampling weights for the module
+  options (`True` for modde's table, or your own mapping). modde's table is
+  still empty, so `priors=True` samples uniformly for now.
+- `memory_size` is tuned in [1, max(100, 20d)] (NL-SHADE-RSP uses 20d slots).
+- Options without effect are no longer sampled: with `crossover="NONE"` the CR
+  control, `CR0` and `eigenvalue_crossover` are inactive, and
+  `mutation_use_weighted_F` is active only when the '-to-X' term is scaled by F.
+  Setting such an option gives the usual "has no effect with the current
+  modules" warning.
+
 **Deprecated**
 
 - `modde.legacy`, the 0.0.4 implementation, will be removed in a future
