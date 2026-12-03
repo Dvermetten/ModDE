@@ -41,17 +41,97 @@ $i$. The best and p-best individuals need not be.
 ### p-best (`mutation_reference="PBEST"`)
 
 The population is sorted by $f$, and $x^{\text{ref}}_i$ is drawn uniformly from
-the $\max(1, \operatorname{round}(p_i\lambda))$ best. `pbest_sampling` sets $p_i$:
+the best members (the pool). `pbest_sampling` sets the fraction $p$ and which
+parameters are used:
+
+| `pbest_sampling` | $p$ | Parameters used | Pool size |
+|---|---|---|---|
+| `RANDOM` (default; SHADE) | $p_i \sim U(2/\lambda,\ \text{pbest\_rate\_max})$ per individual | `pbest_rate_max` | $\max(1, \operatorname{round}(p_i\lambda))$ |
+| `FIXED` (JADE, L-SHADE) | `pbest_rate` | `pbest_rate` | $\max(1, \operatorname{round}(p\lambda))$ |
+| `LINEAR` (iL-SHADE, jSO, LSHADE-RSP, NL-SHADE-RSP) | from `pbest_rate` to `pbest_rate_end`, linear in $t$ | `pbest_rate`, `pbest_rate_end` | $\max(2, \operatorname{round}(p\lambda))$ |
+| `SUCCESS_RATE` (L-SRTDE) | `pbest_sr_rate` $\cdot \exp(-$`pbest_sr_decay`$\cdot SR)$ | `pbest_sr_rate`, `pbest_sr_decay` | $\max(2, \lfloor p\lambda \rfloor)$ |
+
+The pool sizes are rounded as in each algorithm's code. In detail:
 
 - `RANDOM` (SHADE): $p_i \sim U(2/\lambda,\ \text{pbest\_rate\_max})$, drawn per individual
   (if `pbest_rate_max` $< 2/\lambda$, $p_i = 2/\lambda$);
-- `FIXED` (JADE, L-SHADE): $p_i = $ `pbest_rate`.
+- `FIXED` (JADE, L-SHADE): $p_i = $ `pbest_rate`;
+- `LINEAR` (iL-SHADE, jSO): $p$ changes linearly with the fraction $t$ of the
+  budget used, from `pbest_rate` to `pbest_rate_end` (default: half of
+  `pbest_rate`, as in jSO's 0.25 → 0.125). The pool has at least 2 individuals.
+  An end value above `pbest_rate` gives an increasing schedule (LSHADE-RSP:
+  0.085 → 0.17).
+- `SUCCESS_RATE` (L-SRTDE): $p = $ `pbest_sr_rate` $\cdot \exp(-$`pbest_sr_decay`$\cdot SR)$,
+  where $SR$ is the share of trials selected in the previous generation (see
+  [F and CR control](adaptation.md#success-rate-f-success_rate)). Many
+  successes give a small, greedy pool; few successes a large one. The pool has
+  at least 2 individuals. L-SRTDE uses 0.7 and 7.
+
+With `pbest_exclude_target=True`, the p-best individual differs from the target
+$x_i$ while $t <$ `pbest_exclude_until`: by default during the first half of the
+budget (0.5, iL-SHADE and jSO); NL-SHADE-RSP uses 1.0, the whole run.
+
+### Rank-based selection (`donor_selection`)
+
+By default (`UNIFORM`) the members of the difference vectors are drawn
+uniformly. With `LINEAR_RANK` or `EXP_RANK`, better individuals are drawn more
+often: with the population sorted by $f$ (rank $k = 0$ is the best), rank $k$
+has weight
+
+- `LINEAR_RANK` (LSHADE-RSP): $\lambda - k$;
+- `EXP_RANK` (L-SRTDE, NL-SHADE-RSP): $\exp(-\text{rank\_pressure} \cdot k / \lambda)$
+  (L-SRTDE uses a pressure of 3, NL-SHADE-RSP 1).
+
+`donor_selection_roles` says which member of each difference vector
+$x_{r_1} - x_{r_2}$ is drawn by rank: `R1`, `R2` or `BOTH` (default). The other
+is drawn uniformly. Ranked members are still distinct and differ from $i$, and
+they also differ from the best or p-best individual of the reference term when
+the population is large enough, as in the original codes. With an archive and a
+ranked $r_2$, $\tilde{x}_{r_2}$ comes from the archive with probability
+$|A| / (|A| + \lambda)$ and otherwise from the population by rank (LSHADE-RSP).
+
+### Adaptive archive probability (`archive_selection="ADAPTIVE"`, NL-SHADE-RSP)
+
+By default the archive member $\tilde{x}_{r_2}$ is drawn from $P \cup A$, so the
+archive's share follows its size. With `archive_selection="ADAPTIVE"` it is taken
+from the archive with probability $p_A$ and otherwise from the population (as
+$x_{r_2}$, uniformly or by rank). $p_A$ starts at 0.5. After every generation it
+compares the mean relative improvement $(f_i - f(u_i))/|f_i|$ of the selected
+trials that used an archive member with that of the others:
+$p_A = \bar g_A / (\bar g_A + \bar g_P)$, kept within $[0.1, 0.9]$ (0.5 when no
+archive trial improved). As in the authors' code, $\bar g_A$ divides the summed
+gains of the archive trials by the number of *selected* archive trials, and
+$\bar g_P$ divides the others' sum by the number of the remaining trials. The
+current value is `archive_prob`.
+
+### Ordered donors (`mutation_ordered_donors`)
+
+The '-to-X' member and the first difference pair are drawn as usual and then
+sorted by fitness: the best of the three becomes the '-to-X' member, the median
+$x_{r_1}$ and the worst $x_{r_2}$. The difference vector then always points from a
+worse to a better point. With `mutation_reference="PBEST"` this is
+DE/current-to-ord_pbest/1 (EBSHADE, mLSHADE-RL), with `"RAND"` current-to-ord_best
+(three random members). All three come from the population, so the first
+difference does not use the archive.
 
 ### Weighted F (`mutation_use_weighted_F`, jSO)
 
 Only the reference term uses $F^{\text{ref}}_i = w(t) F_i$, with $w = 0.7$ while
 $t < 0.2$, $0.8$ while $t < 0.4$, and $1.2$ afterwards. Without it,
 $F^{\text{ref}}_i = F_i$.
+
+### Scale of the reference term (`mutation_reference_scale`)
+
+Instead of $F$, the '-to-X' term can be scaled by a uniform random $K \sim U(0, 1)$:
+one per individual (`UNIFORM`, CoDE and MPEDE) or one per coordinate
+(`UNIFORM_PER_COORDINATE`, EPSDE). DE/current-to-rand/1 is
+
+```python
+modde.ModularDE(problem, mutation_base="TARGET", mutation_reference="RAND",
+                mutation_reference_scale="UNIFORM", crossover="NONE")
+```
+
+that is, $u_i = x_i + K_i (x_r - x_i) + F_i (x_{r_1} - x_{r_2})$ without crossover.
 
 ## Example
 

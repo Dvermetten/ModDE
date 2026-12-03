@@ -36,7 +36,7 @@ def test_individual_norms_accepts_non_contiguous():
 
 def test_legacy_import_warns():
     sys.modules.pop("modde.legacy", None)
-    with pytest.warns(DeprecationWarning, match="modde.legacy"):
+    with pytest.warns(FutureWarning, match="modde.legacy.*future release"):
         importlib.import_module("modde.legacy")
 
 
@@ -44,7 +44,7 @@ def test_top_level_names_are_the_new_api():
     """Phase 3: top-level names point to the new API (D-A5); old ones to modde.legacy."""
     assert modde.ModularDE.__module__ == "modde.optimizer"
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore", DeprecationWarning)
+        warnings.simplefilter("ignore", FutureWarning)
         from modde.legacy import ModularDE as Legacy
     assert modde.ModularDE is not Legacy
 

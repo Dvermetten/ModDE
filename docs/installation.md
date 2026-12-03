@@ -51,5 +51,6 @@ mkdocs serve        # documentation at http://127.0.0.1:8000
 ## The old version
 
 The pure-Python 0.0.4 implementation is still included as `modde.legacy`. It is
-deprecated and will be removed in a later release; see
-[Migrating from 0.0.4](migration.md).
+deprecated and will be removed in a future release. To keep using it after
+that, pin the old version (`pip install modde==0.0.4`); to move to the new API,
+see [Migrating from 0.0.4](migration.md).

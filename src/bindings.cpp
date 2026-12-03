@@ -141,13 +141,30 @@ NB_MODULE(_core, m)
     bind_enum<OppositionalInitialization>(m, "OppositionalInitialization", {{"NONE", OppositionalInitialization::NONE}, {"OPPOSITE", OppositionalInitialization::OPPOSITE}, {"QUASI_OPPOSITE", OppositionalInitialization::QUASI_OPPOSITE}});
     bind_enum<MutationBase>(m, "MutationBase", {{"RAND", MutationBase::RAND}, {"BEST", MutationBase::BEST}, {"TARGET", MutationBase::TARGET}});
     bind_enum<MutationReference>(m, "MutationReference", {{"NONE", MutationReference::NONE}, {"RAND", MutationReference::RAND}, {"BEST", MutationReference::BEST}, {"PBEST", MutationReference::PBEST}});
-    bind_enum<PbestSampling>(m, "PbestSampling", {{"RANDOM", PbestSampling::RANDOM}, {"FIXED", PbestSampling::FIXED}});
+    bind_enum<PbestSampling>(m, "PbestSampling", {{"RANDOM", PbestSampling::RANDOM}, {"FIXED", PbestSampling::FIXED}, {"LINEAR", PbestSampling::LINEAR}, {"SUCCESS_RATE", PbestSampling::SUCCESS_RATE}});
+    bind_enum<DonorSelection>(m, "DonorSelection", {{"UNIFORM", DonorSelection::UNIFORM}, {"LINEAR_RANK", DonorSelection::LINEAR_RANK}, {"EXP_RANK", DonorSelection::EXP_RANK}});
+    bind_enum<DonorSelectionRoles>(m, "DonorSelectionRoles", {{"R1", DonorSelectionRoles::R1}, {"R2", DonorSelectionRoles::R2}, {"BOTH", DonorSelectionRoles::BOTH}});
+    bind_enum<ReferenceScale>(m, "ReferenceScale", {{"F", ReferenceScale::F}, {"UNIFORM", ReferenceScale::UNIFORM}, {"UNIFORM_PER_COORDINATE", ReferenceScale::UNIFORM_PER_COORDINATE}});
+    bind_enum<ArchiveSelection>(m, "ArchiveSelection", {{"UNION", ArchiveSelection::UNION}, {"ADAPTIVE", ArchiveSelection::ADAPTIVE}});
     bind_enum<ArchiveContent>(m, "ArchiveContent", {{"PARENTS", ArchiveContent::PARENTS}, {"TRIALS", ArchiveContent::TRIALS}});
-    bind_enum<CrossoverType>(m, "CrossoverType", {{"BIN", CrossoverType::BIN}, {"EXP", CrossoverType::EXP}});
+    bind_enum<CrossoverType>(m, "CrossoverType", {{"BIN", CrossoverType::BIN}, {"EXP", CrossoverType::EXP}, {"BIN_EXP", CrossoverType::BIN_EXP}, {"NONE", CrossoverType::NONE}});
+    bind_enum<CrossoverBinCR>(m, "CrossoverBinCR", {{"ADAPTED", CrossoverBinCR::ADAPTED}, {"RAMP", CrossoverBinCR::RAMP}});
+    bind_enum<EigenSubset>(m, "EigenSubset", {{"ALL", EigenSubset::ALL}, {"BEST", EigenSubset::BEST}, {"NEAREST_BEST", EigenSubset::NEAREST_BEST}});
     bind_enum<BoundCorrectionType>(m, "BoundCorrectionType", {{"SATURATE", BoundCorrectionType::SATURATE}, {"NONE", BoundCorrectionType::NONE}, {"UNIF_RESAMPLE", BoundCorrectionType::UNIF_RESAMPLE}, {"COTN", BoundCorrectionType::COTN}, {"TOROIDAL", BoundCorrectionType::TOROIDAL}, {"MIRROR", BoundCorrectionType::MIRROR}, {"HVB", BoundCorrectionType::HVB}, {"EXPC_TARGET", BoundCorrectionType::EXPC_TARGET}, {"EXPC_CENTER", BoundCorrectionType::EXPC_CENTER}, {"EXPS", BoundCorrectionType::EXPS}});
-    bind_enum<AdaptationF>(m, "AdaptationF", {{"NONE", AdaptationF::NONE}, {"SHADE", AdaptationF::SHADE}, {"SHADE_MODIFIED", AdaptationF::SHADE_MODIFIED}, {"JDE", AdaptationF::JDE}});
+    bind_enum<AdaptationF>(m, "AdaptationF", {{"NONE", AdaptationF::NONE}, {"SHADE", AdaptationF::SHADE}, {"SHADE_MODIFIED", AdaptationF::SHADE_MODIFIED}, {"JDE", AdaptationF::JDE}, {"SUCCESS_RATE", AdaptationF::SUCCESS_RATE}});
     bind_enum<AdaptationCR>(m, "AdaptationCR", {{"NONE", AdaptationCR::NONE}, {"SHADE", AdaptationCR::SHADE}, {"LSHADE", AdaptationCR::LSHADE}, {"JDE", AdaptationCR::JDE}});
-    bind_enum<PopulationReduction>(m, "PopulationReduction", {{"NONE", PopulationReduction::NONE}, {"LINEAR", PopulationReduction::LINEAR}});
+    bind_enum<ShadeFRedraw>(m, "ShadeFRedraw", {{"NEW_SLOT", ShadeFRedraw::NEW_SLOT}, {"SAME_SLOT", ShadeFRedraw::SAME_SLOT}});
+    bind_enum<MemoryWeights>(m, "MemoryWeights", {{"IMPROVEMENT", MemoryWeights::IMPROVEMENT}, {"DISTANCE", MemoryWeights::DISTANCE}, {"EQUAL", MemoryWeights::EQUAL}});
+    bind_enum<MemoryTerminalCR>(m, "MemoryTerminalCR", {{"STICKY", MemoryTerminalCR::STICKY}, {"NUMERIC", MemoryTerminalCR::NUMERIC}, {"RESET", MemoryTerminalCR::RESET}});
+    bind_enum<MemoryNoSuccess>(m, "MemoryNoSuccess", {{"KEEP", MemoryNoSuccess::KEEP}, {"RESET", MemoryNoSuccess::RESET}});
+    bind_enum<MemoryFRecord>(m, "MemoryFRecord", {{"SAMPLED", MemoryFRecord::SAMPLED}, {"LAST", MemoryFRecord::LAST}});
+    bind_enum<ParameterCaps>(m, "ParameterCaps",
+                             {{"NONE", ParameterCaps::NONE}, {"JSO", ParameterCaps::JSO}, {"ILSHADE", ParameterCaps::ILSHADE}});
+    bind_enum<MemoryFixedSlot>(m, "MemoryFixedSlot", {{"NONE", MemoryFixedSlot::NONE}, {"LAST", MemoryFixedSlot::LAST}, {"EXTRA", MemoryFixedSlot::EXTRA}});
+    bind_enum<MemoryCRRecord>(m, "MemoryCRRecord", {{"SAMPLED", MemoryCRRecord::SAMPLED}, {"ACTUAL", MemoryCRRecord::ACTUAL}});
+    bind_enum<PopulationReduction>(m, "PopulationReduction", {{"NONE", PopulationReduction::NONE}, {"LINEAR", PopulationReduction::LINEAR}, {"NONLINEAR", PopulationReduction::NONLINEAR}});
+    bind_enum<EnsembleAssignment>(m, "EnsembleAssignment", {{"ROULETTE", EnsembleAssignment::ROULETTE}, {"SUS", EnsembleAssignment::SUS}, {"SHARES", EnsembleAssignment::SHARES}});
+    bind_enum<EnsembleCredit>(m, "EnsembleCredit", {{"SUCCESS_RATE", EnsembleCredit::SUCCESS_RATE}, {"IMPROVEMENT", EnsembleCredit::IMPROVEMENT}, {"REWARD", EnsembleCredit::REWARD}, {"NONE", EnsembleCredit::NONE}});
     bind_enum<Provenance>(m, "Provenance", {{"USER", Provenance::USER}, {"PROBLEM", Provenance::PROBLEM}, {"DEFAULT", Provenance::DEFAULT}, {"DERIVED", Provenance::DERIVED}});
 
     // ---- Modules / Settings -------------------------------------------------------
@@ -159,17 +176,39 @@ NB_MODULE(_core, m)
         .def_rw("mutation_reference", &Modules::mutation_reference)
         .def_rw("mutation_n_comps", &Modules::mutation_n_comps)
         .def_rw("pbest_sampling", &Modules::pbest_sampling)
+        .def_rw("pbest_exclude_target", &Modules::pbest_exclude_target)
+        .def_rw("donor_selection", &Modules::donor_selection)
+        .def_rw("donor_selection_roles", &Modules::donor_selection_roles)
         .def_rw("mutation_use_weighted_F", &Modules::mutation_use_weighted_F)
+        .def_rw("mutation_reference_scale", &Modules::mutation_reference_scale)
+        .def_rw("mutation_ordered_donors", &Modules::mutation_ordered_donors)
         .def_rw("use_archive", &Modules::use_archive)
+        .def_rw("archive_selection", &Modules::archive_selection)
         .def_rw("archive_content", &Modules::archive_content)
         .def_rw("crossover", &Modules::crossover)
-        .def_rw("eigenvalue_crossover", &Modules::eigenvalue_crossover)
+        .def_rw("crossover_bin_CR", &Modules::crossover_bin_CR)
+        .def_rw("crossover_exp_wrap", &Modules::crossover_exp_wrap)
+        .def_rw("eigen_crossover", &Modules::eigen_crossover)
+        .def_rw("eigen_crossover_subset", &Modules::eigen_crossover_subset)
         .def_rw("bound_correction", &Modules::bound_correction)
         .def_rw("adaptation_method_F", &Modules::adaptation_method_F)
         .def_rw("adaptation_method_CR", &Modules::adaptation_method_CR)
-        .def_rw("use_jso_caps", &Modules::use_jso_caps)
+        .def_rw("shade_F_redraw", &Modules::shade_F_redraw)
+        .def_rw("memory_weights", &Modules::memory_weights)
+        .def_rw("memory_fixed_slot", &Modules::memory_fixed_slot)
+        .def_rw("memory_CR_record", &Modules::memory_CR_record)
+        .def_rw("memory_terminal_CR", &Modules::memory_terminal_CR)
+        .def_rw("memory_no_success", &Modules::memory_no_success)
+        .def_rw("memory_F_record", &Modules::memory_F_record)
+        .def_rw("CR_sorting", &Modules::CR_sorting)
+        .def_rw("parameter_caps", &Modules::parameter_caps)
         .def_rw("population_reduction", &Modules::population_reduction)
-        .def_rw("oppositional_generation", &Modules::oppositional_generation);
+        .def_rw("restarts", &Modules::restarts)
+        .def_rw("restart_keep_best", &Modules::restart_keep_best)
+        .def_rw("oppositional_generation", &Modules::oppositional_generation)
+        .def_rw("ensemble_assignment", &Modules::ensemble_assignment)
+        .def_rw("ensemble_credit", &Modules::ensemble_credit)
+        .def_rw("ensemble_shared_FCR", &Modules::ensemble_shared_FCR);
 
     nb::class_<Settings>(m, "Settings")
         .def(nb::init<std::size_t>(), "dim"_a)
@@ -188,20 +227,35 @@ NB_MODULE(_core, m)
         .def_rw("oversampling_factor", &Settings::oversampling_factor)
         .def_rw("lambda0", &Settings::lambda0)
         .def_rw("lambda_min", &Settings::lambda_min)
+        .def_rw("restart_tol", &Settings::restart_tol)
+        .def_rw("restart_equal_fraction", &Settings::restart_equal_fraction)
+        .def_rw("restart_stagnation", &Settings::restart_stagnation)
         .def_rw("pbest_rate", &Settings::pbest_rate)
         .def_rw("pbest_rate_max", &Settings::pbest_rate_max)
+        .def_rw("pbest_rate_end", &Settings::pbest_rate_end)
+        .def_rw("pbest_exclude_until", &Settings::pbest_exclude_until)
+        .def_rw("pbest_sr_rate", &Settings::pbest_sr_rate)
+        .def_rw("pbest_sr_decay", &Settings::pbest_sr_decay)
+        .def_rw("donor_selection_pressure", &Settings::donor_selection_pressure)
         .def_rw("archive_rate", &Settings::archive_rate)
+        .def_rw("crossover_exp_prob", &Settings::crossover_exp_prob)
+        .def_rw("eigen_crossover_prob", &Settings::eigen_crossover_prob)
+        .def_rw("eigen_crossover_subset_size", &Settings::eigen_crossover_subset_size)
         .def_rw("hvb_alpha", &Settings::hvb_alpha)
         .def_rw("F0", &Settings::F0)
         .def_rw("CR0", &Settings::CR0)
         .def_rw("memory_size", &Settings::memory_size)
         .def_rw("shade_scale_F", &Settings::shade_scale_F)
         .def_rw("shade_scale_CR", &Settings::shade_scale_CR)
+        .def_rw("memory_learning_rate", &Settings::memory_learning_rate)
         .def_rw("jde_tau_F", &Settings::jde_tau_F)
         .def_rw("jde_F_lower", &Settings::jde_F_lower)
         .def_rw("jde_F_width", &Settings::jde_F_width)
         .def_rw("jde_tau_CR", &Settings::jde_tau_CR)
         .def_rw("oppositional_jump_rate", &Settings::oppositional_jump_rate)
+        .def_rw("ensemble_window", &Settings::ensemble_window)
+        .def_rw("ensemble_floor", &Settings::ensemble_floor)
+        .def_rw("ensemble", &Settings::arms, "Operator ensemble: the settings of each arm (spec/ensemble.md).")
         .def_rw("problem_fields", &Settings::problem_fields)
         .def_ro("resolved", &Settings::resolved)
         .def_ro("provenance", &Settings::provenance)
@@ -223,7 +277,9 @@ NB_MODULE(_core, m)
         .def_ro("CS", &Stats::CS)
         .def_ro("ED", &Stats::ED)
         .def_ro("corr_so_far", &Stats::corr_so_far)
-        .def_ro("nan_evaluations", &Stats::nan_evaluations);
+        .def_ro("nan_evaluations", &Stats::nan_evaluations)
+        .def_ro("restarts", &Stats::restarts)
+        .def_ro("success_rate", &Stats::success_rate, "Share of trials selected in the last generation (ties included).");
 
     // ---- optimizer --------------------------------------------------------------------
     using DE = ModularDE;
@@ -275,6 +331,8 @@ NB_MODULE(_core, m)
         .def_prop_ro("stats", [](DE &de) -> Stats & { return de.p.stats; }, nb::rv_policy::reference_internal)
         .def_prop_ro("lambda_", [](const DE &de) { return de.p.lambda; })
         .def_prop_ro("initialized", [](const DE &de) { return de.p.initialized; })
+        .def_prop_ro("restart_pending", [](const DE &de) { return de.p.restart_pending; },
+                     "True if the next batch is a new initialisation (a restart was triggered).")
         .def_prop_ro("progress", [](const DE &de) { return de.p.progress(); })
         .def_prop_rw("population", [](const DE &de) { return to_rows(de.p.pop.X); },
                      [](DE &de, const RowMatrix &X)
@@ -297,6 +355,16 @@ NB_MODULE(_core, m)
         .def_prop_rw("CR_used", [](const DE &de) { return de.p.CR_used; },
                      [](DE &de, const Vector &v) { check_len(v, de.p.lambda, "CR_used"); de.p.CR_used = v; },
                      "CR used by each individual in the current generation (after sample_parameters).")
+        .def_prop_ro("CR_actual", [](const DE &de) { return de.p.CR_actual; },
+                     "Fraction of coordinates each trial of this generation took from its donor.")
+        .def_prop_ro("archive_prob", [](const DE &de) { return de.p.archive_prob; },
+                     "NL-SHADE-RSP's probability of drawing x~_r2 from the archive (archive_selection = ADAPTIVE).")
+        .def_prop_ro("archive_used", [](const DE &de) { return std::vector<int>(de.p.archive_used.begin(), de.p.archive_used.end()); },
+                     "Per trial of the last generation: x~_r2 from the archive (1), the population (0), or not by the adaptive rule (-1).")
+        .def_prop_ro("crossover_was_exp", [](const DE &de) { return de.p.crossover_was_exp; },
+                     "Whether this generation's crossover was exponential (crossover = BIN_EXP draws it).")
+        .def_prop_ro("crossover_was_eigen", [](const DE &de) { return de.p.crossover_was_eigen; },
+                     "Whether this generation's crossover was in the eigenbasis (eigen_crossover_prob).")
         .def_prop_rw("donors", [](const DE &de) { return to_rows(de.p.V); },
                      [](DE &de, const RowMatrix &X) { check_shape(X, de.p.lambda, de.p.d, "donors"); de.p.V = X.transpose(); },
                      "Donor vectors of the current generation, (lambda, d).")
@@ -334,6 +402,24 @@ NB_MODULE(_core, m)
                      [](DE &de, const Vector &v) { check_len(v, de.p.memory.M_CR.size(), "memory_CR"); de.p.memory.M_CR = v; },
                      "SHADE CR memory (memory_size slots; NaN marks an L-SHADE terminal slot).")
         .def_prop_ro("memory_index", [](const DE &de) { return de.p.memory.k; })
+        .def_prop_ro("arm_of", [](const DE &de) { return de.p.ensemble.arm_of; },
+                     "Ensemble: arm of each individual in the current generation.")
+        .def_prop_ro("arm_shares", [](const DE &de)
+                     { return de.p.ensemble.active() ? Vector(de.p.ensemble.shares(*de.p.settings.ensemble_floor)) : Vector(); },
+                     "Ensemble: shares (probabilities) of the arms for the next assignment.")
+        .def_prop_ro("arm_memories", [](const DE &de)
+                     {
+                         nb::list out;
+                         for (const auto &mem : de.p.ensemble.memories)
+                         {
+                             nb::dict d;
+                             d["F"] = mem.M_F;
+                             d["CR"] = mem.M_CR;
+                             d["index"] = mem.k;
+                             out.append(d);
+                         }
+                         return out; },
+                     "Ensemble: the memory of each arm (when the arms have their own F/CR control).")
         .def_prop_ro("success", [](const DE &de)
                      {
                          const auto &r = de.p.success;

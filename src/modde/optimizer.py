@@ -8,9 +8,9 @@ from typing import Any, Callable, NamedTuple
 import numpy as np
 
 from . import _core
-from ._common import (TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings,
-                      warn_nan, writable_core_properties)
-from ._settings import _MODULE_FIELDS, settings_from_dict, settings_to_dict
+from ._common import (SettingsMixin, TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings,
+                      setting_sources, user_names_of, warn_nan, writable_core_properties)
+from ._settings import settings_from_dict, settings_to_dict
 
 _wrap_counter = itertools.count()
 _CORE_WRITABLE = writable_core_properties()
@@ -52,7 +52,7 @@ class FminResult(NamedTuple):
     optimizer: "ModularDE"
 
 
-class ModularDE(TrackedMixin):
+class ModularDE(SettingsMixin, TrackedMixin):
     """Modular Differential Evolution bound to a problem.
 
     Parameters
@@ -149,10 +149,11 @@ class ModularDE(TrackedMixin):
                 self._sign = -1.0  # minimise -f
 
         preset_only: set[str] = set()
-        user_modules: set[str] = set()
+        user_names: set[str] | None = None
+        arm_names: list[set[str]] | None = None
         if settings is None:
-            values, preset_only = collect_values(dim, preset, config, kwargs)
-            user_modules = {k for k in (set(kwargs) | set(dict(config or {}))) if k in _MODULE_FIELDS}
+            values, preset_only, user_names = collect_values(dim, preset, config, kwargs)
+            arm_names = user_names_of(values)
             if self._sign < 0:  # user values in the problem's sign -> minimisation sign
                 if values.get("target") is not None:
                     values["target"] = -float(values["target"])
@@ -179,7 +180,10 @@ class ModularDE(TrackedMixin):
                              "or use the keyword interface, which takes them from the problem")
 
         self.core = _core.ModularDE(settings)
-        emit_warnings(self.core, preset_only, user_modules)
+        if user_names is None:  # complete settings: what they set explicitly
+            user_names = set(settings_to_dict(self.core.settings, user_only=True))
+        state.update(sources=setting_sources(self.core.settings, preset_only, user_names), preset=preset)
+        emit_warnings(self.core, preset_only, user_names, arm_names)
 
         if self._ioh:
             problem_, core, sign = self.problem, self.core, self._sign
@@ -285,21 +289,6 @@ class ModularDE(TrackedMixin):
         """Objective values of the current trials (in the problem's sign; ±inf if not evaluated)."""
         return self._sign * np.asarray(self.core.trial_fitness)
 
-    def settings_dict(self, user_only: bool = False) -> dict[str, Any]:
-        """The settings of this run as keyword arguments, in the problem's sign.
-
-        ``user_only=True`` gives what was set explicitly plus the seed;
-        ``ModularDE(problem, **opt.settings_dict(user_only=True))`` repeats the run.
-        Unlike ``settings_to_dict(opt.settings)``, ``target`` and ``initial_fitness``
-        are converted back to the problem's sign for maximisation problems.
-        """
-        values = settings_to_dict(self.core.settings, user_only=user_only)
-        if self._sign < 0:
-            for name in ("target", "initial_fitness"):
-                if values.get(name) is not None:
-                    values[name] = -np.asarray(values[name], dtype=float) if name == "initial_fitness"                         else -float(values[name])
-        return values
-
     # ------------------------------------------------------------------ results
 
     @property
@@ -322,13 +311,15 @@ class ModularDE(TrackedMixin):
                 f"evaluations={self.evaluations} best_f={self.best_f:.6g}>")
 
 
-def fmin(func: Any, budget: int, *, dim: int | None = None, lb: Any = None, ub: Any = None,
+def fmin(func: Any, budget: int | None = None, *, dim: int | None = None, lb: Any = None, ub: Any = None,
          preset: str | None = None, config: Any = None, seed: int | None = None,
          vectorized: bool | None = None, wrap: bool = True, **kwargs: Any) -> FminResult:
-    """Minimise ``func`` with modular DE (classic DE/rand/1/bin unless configured).
+    """Optimise ``func`` with modular DE (classic DE/rand/1/bin unless configured).
 
     ``func`` is an ioh problem or a callable ``f(x) -> float`` (then ``dim``, ``lb``
-    and ``ub`` are required). ``budget`` (number of evaluations) is required. Other
+    and ``ub`` are required). A plain callable is minimised; an ioh problem is minimised
+    or maximised as its ``optimization_type`` says. ``budget`` is the number of
+    evaluations (default ``10000 * dim``, as for :class:`ModularDE`). Other
     arguments as for :class:`ModularDE`. Returns ``FminResult(x, f, evaluations,
     optimizer)``, which also unpacks as a tuple.
 
@@ -337,8 +328,6 @@ def fmin(func: Any, budget: int, *, dim: int | None = None, lb: Any = None, ub: 
     >>> import numpy as np, modde
     >>> x, f, evals, opt = modde.fmin(lambda x: float(np.sum(x**2)), budget=2000, dim=5, lb=-5, ub=5)
     """
-    if budget is None:
-        raise ValueError("fmin needs a budget (number of evaluations)")
     if seed is not None:
         kwargs["seed"] = seed
     opt = ModularDE(func, budget=budget, dim=dim, lb=lb, ub=ub, preset=preset, config=config,

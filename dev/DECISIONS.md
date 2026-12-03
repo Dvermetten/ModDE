@@ -57,7 +57,7 @@ ioh 0.3.22, ConfigSpace 1.2.2, modde 0.0.4.
 - **Status:** DECIDED (2026-11-19): C++17. C++20 adds no feature that would give major speedups for this code; performance comes from Eigen, memory layout and compiler flags. Revisit only if a concrete need appears.
 
 ### D-A5 🔴 Package layout and the fate of the pure-Python implementation and the 0.0.4 API
-- **Context:** modcma keeps its Python version as a "legacy, not actively developed" implementation next to `modcma.c_maes`. Our 0.0.4 Python code has the bugs listed in KNOWN_ISSUES.
+- **Context:** modcma keeps its Python version as a "legacy, not actively developed" implementation next to `modcma.c_maes`. Our 0.0.4 Python code has the bugs listed in archive/KNOWN_ISSUES_0.0.4.md.
 - **Options:**
   1. Remove it; the C++ core is the only implementation.
   2. Keep it as `modde.legacy` (frozen, documented as such).
@@ -65,7 +65,7 @@ ioh 0.3.22, ConfigSpace 1.2.2, modde 0.0.4.
   4. Keep the old `ModularDE(problem, **kwargs)` signature as a thin compatibility shim over the C++ core, translating old kwargs.
 - **Sub-decision (module naming):** a flat `modde._core` with re-exports in `modde`, or a modcma-style subpackage (`modde.c_de`)?
 - **Recommendation:** (1) for the package. Write a fresh NumPy reference *from the spec* for tests (WS3 §5.1). A kwargs shim (4) is cheap if the new `ModularDE` keeps accepting `(problem, **settings)`, so decide it together with D-E4. Use a flat `modde._core` with everything re-exported from `modde`.
-- **Status:** DECIDED (2026-11-19): keep the current Python implementation as a **legacy** version that emits a `DeprecationWarning`, and remove it once the new package is fully stable. Proposed mechanics (to confirm): the 0.0.4 classes move to `modde.legacy` (`ModularDE`, `AskTellDE`, `Parameters`, `Population`), which warns on import. Top-level `modde.*` names belong to the new C++-backed API. The legacy code is frozen and gets no bug fixes; KNOWN_ISSUES documents its behaviour. The C++ extension is `modde._core`, re-exported from `modde`.
+- **Status:** DECIDED (2026-11-19): keep the current Python implementation as a **legacy** version that emits a `DeprecationWarning`, and remove it once the new package is fully stable. Proposed mechanics (to confirm): the 0.0.4 classes move to `modde.legacy` (`ModularDE`, `AskTellDE`, `Parameters`, `Population`), which warns on import. Top-level `modde.*` names belong to the new C++-backed API. The legacy code is frozen and gets no bug fixes; archive/KNOWN_ISSUES_0.0.4.md documents its behaviour. The C++ extension is `modde._core`, re-exported from `modde`.
 
 ### D-A6 🔴 Object model
 - **Context:** modcma separates `Modules` (enums/bools) → `Settings(dim, modules, **numerics)` → `Parameters` (runtime state, strategy objects) → `ModularCMAES`. Our 0.0.4 has one `Parameters` class mixing all of this.
@@ -117,7 +117,7 @@ ioh 0.3.22, ConfigSpace 1.2.2, modde 0.0.4.
 - **Options (guarantee):** (1) same seed → same result on the same platform; (2) the same on **every** platform, which needs our own distribution implementations (the `std::normal_distribution` family is implementation-defined); (3) parity with 0.0.4 (not feasible).
 - **Recommendation:** per-instance engine (mt19937_64 or PCG64) and guarantee (2) within a minor version. Results change only in changelog-announced releases.
 - **Sub-decision:** how QMC samplers (Sobol/Halton) are scrambled and seeded. modcma has a C++ Sobol (`src/sobol.cpp`) and Halton, MIT licensed and potentially reusable with attribution (D-E6).
-- **Status:** DECIDED (2026-11-19): guarantee (1): same seed gives the same result on the same platform and version. No promise across platforms, so `std` distributions may be used. Per-instance engine. **Docs must state this guarantee** (see 02_documentation.md, Reproducibility). Bit-reproducibility across platforms is a possible later request (FEATURE_REQUESTS.md).
+- **Status:** DECIDED (2026-11-19): guarantee (1): same seed gives the same result on the same platform and version. No promise across platforms, so `std` distributions may be used. Per-instance engine. **Docs must state this guarantee** (see archive/02_documentation.md, Reproducibility). Bit-reproducibility across platforms is a possible later request (FEATURE_REQUESTS.md).
 - **Amendment (2026-11-20):** "same platform" is not enough for bit-identical results. The first CI run of the Windows snapshot (local MSVC 19.39 vs. the CI's newer MSVC) failed. Last-bit differences (compiler version, CPU-dependent C runtime math) break selection ties on plateaus (BBOB f7). The regression test therefore compares with a tolerance (relative 1e-6, at most 6 of 24 functions per case; ulp noise causes at most 4, a real behaviour change at least 20), and the docs state that bit-identical results need the same build on the same machine.
 
 ### D-A14 🟠 Initialisation samplers
@@ -220,7 +220,7 @@ custom functions. Suites include BBOB, CEC2013, CEC2022, PBO, ….
 ### D-B9 🟠 Benchmark suites for validation
 - **Context:** BBOB, CEC2013 and CEC2022 are available in ioh 0.3.22. CEC2014/2017, where the L-SHADE and jSO results were published, are **not**.
 - **Options:** validate on available suites only; add CEC2014/2017 via external code (e.g. `wrap_problem` around a third-party implementation); compare against reference implementations instead of published tables.
-- **Status:** DECIDED (2026-11-19): a **separate validation stage** (Phase 4b) runs the presets on CEC suites, wrapping external function implementations with `ioh.wrap_problem`. No explicit integration into ioh. Sub-decision (2026-11-20): wrap the **official C code** of the organisers, compiled unmodified, validated before use ([03_module_validation.md §7.4](03_module_validation.md)).
+- **Status:** DECIDED (2026-11-19): a **separate validation stage** (Phase 4b) runs the presets on CEC suites, wrapping external function implementations with `ioh.wrap_problem`. No explicit integration into ioh. Sub-decision (2026-11-20): wrap the **official C code** of the organisers, compiled unmodified, validated before use ([validation_results.md §4](validation_results.md)).
 
 ### D-B10 🟢 Maximisation problems
 - **Context:** ioh problems carry `optimization_type`. 0.0.4 assumes minimisation.
@@ -317,10 +317,10 @@ add_sigma, add_learning_rates)`:
 - **Status:** DECIDED (2026-11-19): the default (all modules at their defaults, and `fmin` without arguments) is **classic DE**: DE/rand/1/bin, F0 = 0.5, CR0 = 0.9, uniform initialisation, saturate bound correction, λ0 = 10·d. **Popular configurations are available as named aliases**: a dictionary mapping names (e.g. `"LSHADE"`, `"SHADE"`, `"JADE"`, `"jDE"`, `"DE/best/1/bin"`, …) to their ConfigSpace realizations (`Configuration` objects of `get_configspace(dim)`), usable directly with `settings_from_config` / `fmin`. Because some preset values depend on `dim` (e.g. L-SHADE's 18·d), the dictionary is built per dimension (e.g. `get_presets(dim)`). Exact preset list is fixed in Phase 1.
 
 ### D-D3 🔴 Literature fidelity vs. 0.0.4 behaviour
-- **Context:** KNOWN_ISSUES §B (KI-20…28): Lehmer mean, jSO caps, jDE success rule, distinct parents, weighted-F scope, `pbest_value` semantics, archive init, archive term, LPSR minimum.
+- **Context:** archive/KNOWN_ISSUES_0.0.4.md §B (KI-20…28): Lehmer mean, jSO caps, jDE success rule, distinct parents, weighted-F scope, `pbest_value` semantics, archive init, archive term, LPSR minimum.
 - **Options per item:** fix to the literature; keep the 0.0.4 behaviour as a named variant; keep the 0.0.4 behaviour and document it.
 - **Recommendation:** the literature is the default. Keep a 0.0.4 variant only where the GECCO'23 results depend on it and reproducibility of those results matters. Bugs (KI-1…15) are simply fixed.
-- **Status:** DECIDED (2026-11-19): all bugs in KNOWN_ISSUES §A (KI-1…15) are fixed in the port. All paper deviations (KI-20…28) move to the paper version; the 0.0.4 behaviour is not kept as an option. Each change is documented by a before/after impact report on BBOB d = 5, 20 (module alone + defaults, and L-SHADE with/without the change): [studies/paper_deviations/](studies/paper_deviations/).
+- **Status:** DECIDED (2026-11-19): all bugs in archive/KNOWN_ISSUES_0.0.4.md §A (KI-1…15) are fixed in the port. All paper deviations (KI-20…28) move to the paper version; the 0.0.4 behaviour is not kept as an option. Each change is documented by a before/after impact report on BBOB d = 5, 20 (module alone + defaults, and L-SHADE with/without the change): [studies/paper_deviations/](studies/paper_deviations/).
 
 ### D-D4 🟠 Archive and memory sizing
 - **Options:** archive as absolute size vs rate × λ (JADE: 1.0; L-SHADE: 2.6; 0.0.4: 2.0 forced). Behaviour under LPSR (shrink with λ?). Default `memory_size` (SHADE: H = N; L-SHADE: 6; 0.0.4: 100).
@@ -355,10 +355,10 @@ add_sigma, add_learning_rates)`:
 - **Status:** DECIDED (2026-11-19): **keep every module option currently implemented** (incl. `shade_modified`, `oversampling_factor`, `eigenvalue_crossover`, all bound corrections). **Add a paper-accurate L-SHADE adaptation option** (e.g. `adaptation_method_CR = LSHADE`): weighted Lehmer mean for the CR memory plus L-SHADE's terminal-value rule (a memory slot whose successful CRs are all 0 becomes terminal, and CR = 0 is used from then on). It makes a faithful L-SHADE preset possible; it is the only option added before 1.0 (an exception to D-A17).
 
 ### D-D15 🟢 Archive content: replaced parents or successful trials
-- **Context:** Phase 4b (03_module_validation.md §7.4, KI-48). The papers (JADE, SHADE, L-SHADE) archive the replaced **parents**; modde does too. Tanabe's L-SHADE code archives the successful **trial vectors**, and the published CEC2014 L-SHADE results were produced with it. With it, the reference reproduces the published runs almost exactly, and it converges faster mid-run.
+- **Context:** Phase 4b (validation_results.md §4, KI-48). The papers (JADE, SHADE, L-SHADE) archive the replaced **parents**; modde does too. Tanabe's L-SHADE code archives the successful **trial vectors**, and the published CEC2014 L-SHADE results were produced with it. With it, the reference reproduces the published runs almost exactly, and it converges faster mid-run.
 - **Options:** (a) keep the paper behaviour only (current); (b) add an option, e.g. `archive_content ∈ {PARENTS, TRIALS}` (default PARENTS), so the code's behaviour is available and tunable; (c) (b) plus a preset that reproduces the published L-SHADE code.
 - **Recommendation:** (b). It is cheap (one branch at archive insertion), makes the published results reproducible, and is an interesting tunable choice in its own right. It would be a second exception to D-A17.
-- **Status:** DECIDED (2026-11-23): **(b)**. Module `archive_content ∈ {PARENTS, TRIALS}`, default `PARENTS`, active when `use_archive`; tunable (group `modules`). Second exception to D-A17. The `L-SHADE` preset stays paper-accurate (PARENTS); `preset="L-SHADE", archive_content="TRIALS"` reproduces Tanabe's code (03_module_validation.md §7.4).
+- **Status:** DECIDED (2026-11-23): **(b)**. Module `archive_content ∈ {PARENTS, TRIALS}`, default `PARENTS`, active when `use_archive`; tunable (group `modules`). Second exception to D-A17. The `L-SHADE` preset stays paper-accurate (PARENTS); `preset="L-SHADE", archive_content="TRIALS"` reproduces Tanabe's code (validation_results.md §4).
 
 ### D-D11 🟠 Oppositional generation semantics
 - **Decisions:** where it sits in the generation (before/after adapt); whether selection is (λ + λ) truncation; whether it consumes budget (yes) and respects the budget limit; how F/CR/memory follow reordered individuals; whether the jumping probability is a module or a numeric setting.
@@ -418,6 +418,48 @@ add_sigma, add_learning_rates)`:
 - **Recommendation:** pytest for almost everything; a minimal C++ test target only for things not reachable from Python.
 - **Status:** DECIDED (2026-11-19): pytest for everything; a C++ test target only if something becomes unreachable from Python (none so far).
 
+## F. Phase 6: cleanup and scope extension (after 1.0)
+
+Sections A–E are the 1.0 decisions, all closed. Plan: [04_scope_extension.md](04_scope_extension.md).
+
+### D-F1 🟢 Removal of `modde.legacy` (plan A-1)
+- **Status:** DECIDED (2026-11-24): **not removed yet.** The deprecation is announced now (changelog, docs, a `FutureWarning` on import, which users see by default, instead of the hidden `DeprecationWarning`), without a removal version, to give users time to migrate. scipy stays a dependency until the removal.
+
+### D-F2 🟢 Finished planning documents (plan A-2)
+- **Status:** DECIDED (2026-11-24): archived in `dev/archive/`. The validation results (`validation_results.md`), the known issues found during validation (KI-48 and later, `KNOWN_ISSUES.md`) and the speed baseline (`benchmarks.md`) stay in `dev/`.
+
+### D-F3 🟢 Literature survey report (plan A-3)
+- **Status:** DECIDED (2026-11-24): stays local in `dev/studies/` (not in git). The plan summarises what it needs.
+
+### D-F4 🟠 Milestone order and target presets (plan B-1, B-2)
+- **Status:** DECIDED (2026-11-24): M6.1 → M6.6 in the proposed order. Target presets: `jSO`, `JADE`, `NL-SHADE-RSP`, `LSHADE-RSP` (paper-exact, validated against the authors' code where available) and an approximate `L-SRTDE-like`.
+
+### D-F5 🟠 Operator-dispatch refactor (plan B-3, M6.5)
+- **Status:** DECIDED (2026-11-24): only if the **CPU time of the standard configurations** stays within a few percent of 1.0 (measured as core overhead with a null objective, the worst case; the author set the limits to what the development laptop can resolve: 5 % overall, 10 % per configuration, 25 % per single measurement, from four A/A runs). Prototype first and measure; if the limit cannot be met, M6.5 is dropped or redesigned. The same check runs after every milestone (M6.0).
+
+### D-F6 🟢 Bit-reproducibility across platforms (plan B-4, FR-4)
+- **Status:** DECIDED (2026-11-24): not in Phase 6 for now; stays in the backlog.
+
+### D-F7 🟠 Priors on the module options of the configuration space
+- **Context:** tuning would benefit from sampling options that rarely help less often (e.g. 90/10 for a niche boolean). ConfigSpace supports categorical weights; they affect random sampling, SMAC's initial design and prior-guided acquisition, not irace (its parameter file has no weights).
+- **Status:** DECIDED (2026-11-25): an **opt-in flag** `get_configspace(dim, priors=False)`; `True` uses modde's table `modde._priors.OPTION_PRIORS`, a mapping gives user weights. Every option keeps a positive weight; the default space stays uniform (amends D-C7 only for this flag). The weights are **data-driven**: the pairwise interaction study around classic DE cannot provide them (it misses higher-order synergies: SHADE, the archive and population reduction never help in a pair, yet together with current-to-pbest they form L-SHADE), so a dedicated study samples whole configurations uniformly and measures how much each option is over-represented among the best configurations per problem (`dev/studies/priors/`, to run on a server). Until then the table is empty. Numeric parameters stay uniform (D-C7).
+
+### D-F8 🟢 Scope of the M6.3 modules
+- **Context:** the plan listed donor selection per role (base, r1, r2) with uniform, linear-rank, exponential-rank and tournament policies, and success-rate coupled p and F.
+- **Status:** DECIDED (2026-11-30): implemented what the target algorithms' code uses: `donor_selection` (`UNIFORM`, `LINEAR_RANK`, `EXP_RANK` with `rank_pressure`) for the members of the difference vectors (`donor_selection_roles`: R1, R2, BOTH), `pbest_sampling="SUCCESS_RATE"` (`pbest_rate_sr`, `pbest_rate_decay`) and `adaptation_method_F="SUCCESS_RATE"` (constants fixed, as in L-SRTDE). Tournament selection and ranked base vectors are left out (no target algorithm uses them; easy to add as further options). Ranked draws use their own drawing path, so the `UNIFORM` path and its random stream are unchanged. `memory_fixed_slot` became a categorical (`NONE`, `LAST`, `EXTRA`) to express LSHADE-RSP's extra slot; it was a boolean only in unreleased Phase 6 code. LSHADE-RSP's `ArchiveProb` parameter is unused in its code and is not a setting.
+
+### D-F9 🟢 Scope of the M6.4 modules
+- **Context:** the plan listed eigen crossover with a probability and from a subset, crossover-rate sorting, F/CR repair choices (regenerate / reflect / truncate; F cap 1 or 1.2) and a per-individual binomial/exponential mix.
+- **Status:** DECIDED (2026-12-01): implemented `eigen_crossover_prob`, `eigen_crossover_subset` (`ALL`, `BEST`, `NEAREST_BEST`) with `eigen_crossover_subset_size`, `CR_sorting`, and `crossover="BIN_EXP"` with `crossover_exp_prob`, `crossover_bin_CR` (`ADAPTED`, `RAMP`) and `crossover_exp_wrap`. Following the authors' code (KI-54, KI-55), the binomial/exponential choice and the eigen decision are made **once per generation**; a per-individual choice is left to the operator dispatch of M6.5. **No repair options:** every author code available (SHADE, L-SHADE, iL-SHADE, jSO, LSHADE-RSP, LSHADE-cnEpSin, NL-SHADE-RSP, NL-SHADE-LBC, L-SRTDE) redraws F ≤ 0, truncates F at 1 and clips CR, which modde already does; reflection and CR resampling come only from a port or from papers without code, and jDE's wider F range (j2020, jDE100) is already `jde_F_lower` / `jde_F_width`. Each probability of 1 draws nothing, so the default random stream is unchanged.
+
+### D-F10 🟢 Scope of the M6.5 operator dispatch and ensembles
+- **Context:** the plan made M6.5 conditional on the CPU limits (D-F5) and listed K arms with an assignment rule (probabilities, population shares, EPSDE keep-on-success) and a credit rule (success counts or relative improvement, floor).
+- **Status:** DECIDED (2026-12-02): **go**. The operators run once per *scope* (the run's settings on every individual, or one scope per arm); without an ensemble that is the single 1.0 path with the same random stream, and the M6.0 check passed. Implemented `ensemble` (a list of arms, each a dict of mutation, crossover and F/CR settings that differ from the run's; run-level settings in an arm are an error), `ensemble_assignment` (`ROULETTE` IMODE, `SUS` SaDE, `SHARES` MPEDE), `ensemble_credit` (`SUCCESS_RATE` SaDE, `IMPROVEMENT` IMODE, `REWARD` MPEDE, `NONE`), `ensemble_shared_FCR` (one F/CR control and memory for all arms, IMODE; default: one per arm, SaDE/MPEDE), `ensemble_window` and `ensemble_floor` with the codes' constants as per-rule defaults (KI-56). Rules follow the code where it differs from the paper. **Not done:** EPSDE's keep-on-success (its code does not do it either; its parameter pools are an F/CR method of their own), SaDE's and IMODE's own operators and parameter rules (hence no preset), MPEDE's copying of the best into every group, and the ensemble in the ConfigSpace (a space over arms needs fixed arm slots with conditional settings). An arm without F/CR adaptation uses its own `F0`/`CR0`; jDE values stay with the individual.
+
+### D-F11 🟢 Scope of M6.6 (small operators, NL-SHADE-RSP)
+- **Context:** the plan listed BDVS/NSO acceptance after k failures, ordered donors, the adaptive archive probability, DE/current-to-rand/1 without crossover, and the `NL-SHADE-RSP` preset (B1 rule 2: constants from the authors' code).
+- **Status:** DECIDED (2026-12-02): implemented from the authors' code (KI-57, KI-58): `mutation_reference_scale` (`F`, `UNIFORM` CoDE/MPEDE, `UNIFORM_PER_COORDINATE` EPSDE) with `crossover = NONE`, which together give current-to-rand/1; `mutation_ordered_donors` (mLSHADE-RL's current-to-ord_pbest, generalised to any reference); `archive_selection = ADAPTIVE` (NL-SHADE-RSP's p_A, with the code's averaging); `pbest_exclude_until`; and NL-SHADE-RSP's memory rules `memory_terminal_CR = RESET`, `memory_no_success = RESET` and `memory_F_record = LAST`. The last reproduces a quirk of the code (every success records the last F drawn); it is an option, not the default, so that the preset reproduces the code. Preset `NL-SHADE-RSP` validated against the code on CEC2017 (validation_results.md §7: 0/3 of 406 checkpoints differ). `memory_size` in the ConfigSpace now ranges up to max(100, 20d). **Deferred:** BDVS/NSO: no code is available and the papers are not openly accessible, so its threshold and bookkeeping cannot be taken from a primary source; it can follow when the paper or code is at hand (the per-individual failure counter of B2 would come with it). SPS donor sources are not done either.
+
 ---
 
 ## Decision log
@@ -470,3 +512,9 @@ add_sigma, add_learning_rates)`:
 | 2026-11-19 | Phase 3 recommendations confirmed (D-B10, D-C2, D-C8, D-D12, D-E1, D-E7). Remaining open decisions closed with their recommendations: D-B5, D-B6, D-C1, D-C5, D-C7, D-D14, D-E4 (version 1.0.0a1), D-E5 (keep the repository until 1.0), D-E6, D-E8. | all |
 | 2026-11-19 | Reference-variant validation uses **modde's own independent reference implementations**, written from the original papers (not pyade or other third-party code, whose correctness is not vouched for). | D-D14, WS3 §5.4 |
 | 2026-11-19 | D-A6 follow-up (interaction study): `mutation_n_comps = 0` stays allowed in the API (it works well with a reference term, current-to-X/0) and stays out of the ConfigSpace range {1, 2}. Resolution warns when it is combined with `mutation_reference = NONE` (crossover only; with a BEST base the population collapses). | D-A6, WS3 §5.3 |
+| 2026-12-01 | M6.4 scope: per-generation BIN_EXP crossover with NL-SHADE-RSP's ramp and non-wrapping block, eigen crossover with probability and subset, CR sorting; no F/CR repair options (D-F9). | D-F9 |
+| 2026-12-02 | M6.6: current-to-rand (reference scale + crossover NONE), ordered donors, adaptive archive probability, pbest_exclude_until, NL-SHADE-RSP memory rules; preset `NL-SHADE-RSP` reproduces the authors' code; BDVS deferred (no code or open paper) (D-F11). | spec/mutation.md, selection_archive.md, adaptation.md |
+| 2026-12-02 | M6.5 go (CPU check passed): operator scopes, ensemble with ROULETTE/SUS/SHARES assignment and SUCCESS_RATE/IMPROVEMENT/REWARD/NONE credit from the authors' code; no ensemble preset, not in the ConfigSpace (D-F10). | spec/ensemble.md, ensemble.cpp |
+| 2026-11-30 | M6.3 scope: rank-based donor selection for difference vectors, success-rate p and F; no tournament or ranked base (D-F8). | D-F8 |
+| 2026-11-25 | Opt-in priors for the configuration space, weights from a dedicated study (D-F7). | D-F7, D-C7 |
+| 2026-11-24 | Phase 6 plan decisions: `modde.legacy` deprecation announced without a removal version; finished plans archived; survey report stays local; milestones M6.1–M6.6 in order with presets jSO, JADE, NL-SHADE-RSP, LSHADE-RSP and L-SRTDE-like; operator refactor only within a few percent CPU time; FR-4 deferred. | D-F1 … D-F6 |

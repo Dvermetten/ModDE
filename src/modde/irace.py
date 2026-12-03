@@ -88,6 +88,11 @@ def write_irace_files(directory: str | Path, dim: int, include_presets: bool = T
     """Write ``parameters.txt`` (and ``configurations.txt`` with the default and,
     optionally, all presets) for a ``dim``-dimensional problem. Extra keyword
     arguments are passed to :func:`modde.get_configspace`."""
+    if configspace_options.get("priors"):
+        import warnings
+
+        warnings.warn("irace's parameter file has no sampling weights: the priors are ignored "
+                      "(irace samples the options of a module uniformly at first)", UserWarning, stacklevel=2)
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     cs = get_configspace(dim, **configspace_options)

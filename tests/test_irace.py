@@ -23,7 +23,8 @@ def test_parameter_file_lists_every_hyperparameter(cs):
     assert re.search(r'"--F0 "\s+r\s+\(0.1, 1.5\)$', by_name["F0"])
     assert "c      (RAND, BEST, TARGET)" in by_name["mutation_base"]
     assert by_name["archive_rate"].endswith('| use_archive == "True"')
-    assert by_name["pbest_rate"].endswith('| pbest_sampling == "FIXED"')
+    assert by_name["pbest_rate"].endswith('| pbest_sampling %in% c("FIXED", "LINEAR")')
+    assert by_name["pbest_rate_end"].endswith('| pbest_sampling == "LINEAR"')
     assert '|| (adaptation_method_CR %in% c("SHADE", "LSHADE"))' in by_name["memory_size"]
 
 

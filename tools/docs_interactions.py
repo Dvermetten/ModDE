@@ -1,6 +1,6 @@
 """MkDocs hook (configured in mkdocs.yml): generate docs/interactions.md from the
 interaction study summary (docs/data/interactions_*.csv, produced by the
-pairwise interaction study, dev/03_module_validation.md §5.3)."""
+pairwise interaction study, dev/archive/03_module_validation.md §5.3)."""
 from __future__ import annotations
 
 import csv
@@ -35,6 +35,11 @@ def render(data_dir: Path) -> str:
     lines += [
         "How do module options behave **in combination**? Every non-default option was run alone and "
         "together with every option of every other module, against the classic-DE baseline.",
+        "",
+        "**Scope.** The study covers the module options of modde 1.0. Options added later (rank-based "
+        "donor selection, the p-best schedules, `BIN_EXP` and `NONE` crossover, restarts, the memory "
+        "variants, the adaptive archive, ensembles, ...) are not part of it; each module page lists which "
+        "of its options were studied.",
         "",
         "**Setup.** BBOB f1 (sphere), f8 (Rosenbrock), f15 (Rastrigin) and f21 (Gallagher), d = 5 and 20, "
         "10 runs each (5 instances × 2 seeds), budget 2000·d. The measure is anytime performance: the area "

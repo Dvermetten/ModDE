@@ -10,7 +10,7 @@ from pathlib import Path
 
 # Internal cross-references of the development notes (KI-27, D-D15, FR-10) mean
 # nothing to readers of the documentation; they are removed from registry texts.
-_ID = r"(?:(?:KI|FR)-\d+|D-[A-E]\d+)"
+_ID = r"(?:(?:KI|FR)-\d+|D-[A-Z]\d+)"
 _ONLY_IDS = re.compile(rf"\s*\(\s*{_ID}(?:\s*[,;]\s*{_ID})*(?:\s+fixed)?\s*\)")
 _TRAILING_IDS = re.compile(rf"\s*[,;]\s*{_ID}(?:\s*[,;]\s*{_ID})*")
 
@@ -19,17 +19,7 @@ def public(text: str) -> str:
     """Registry text without the development notes' issue / decision IDs."""
     return _TRAILING_IDS.sub("", _ONLY_IDS.sub("", text))
 
-CATEGORIES = {
-    "settings": "Problem and run",
-    "population_size": "Population size",
-    "initialization": "Initialisation",
-    "mutation": "Mutation",
-    "archive": "Archive",
-    "crossover": "Crossover",
-    "bound_correction": "Bound correction",
-    "adaptation": "F and CR control",
-    "oppositional_generation": "Oppositional generation",
-}
+
 
 
 def _ref_link(key: str, R, base: str = "") -> str:
@@ -87,13 +77,15 @@ def _active(p) -> str:
 def param_section(p, R, base: str = "", level: str = "###") -> list[str]:
     """Documentation block of one parameter: heading, description, property table, options."""
     lines = ["", f"{level} `{p.name}`", "", public(p.doc), ""]
-    rows = [("Type", p.kind), ("Default", _default(p))]
+    rows = [("Short description", p.info), ("Type", p.kind), ("Default", _default(p))]
     if p.kind not in ("categorical", "bool"):
         rows.append(("Valid range", _range(p, "valid")))
     tunable = p.is_module and p.group is not None or p.tune is not None
     rows.append(("Tuning range", (("options" if p.kind in ("categorical", "bool")
                                    else _range(p, "tune")) if tunable else "not tuned")))
     rows.append(("Active when", _active(p)))
+    if p.fidelity:
+        rows.append(("Purpose", f"reproduces a detail of {p.fidelity}; not a design choice of its own"))
     if p.replaces:
         rows.append(("Replaces (0.0.4)", f"`{public(p.replaces)}`"))
     if p.references:
@@ -110,6 +102,15 @@ def param_section(p, R, base: str = "", level: str = "###") -> list[str]:
     return lines
 
 
+SOURCES = {"paper": "paper", "code": "authors' code", "approximation": "approximation"}
+
+
+def preset_source(preset) -> str:
+    """'paper', "authors' code" or 'approximation', and whether the preset is deprecated."""
+    text = SOURCES[preset.source]
+    return text + (f" (**deprecated**: {preset.deprecated})" if preset.deprecated else "")
+
+
 def render() -> str:
     from modde import _registry as R
 
@@ -124,9 +125,16 @@ def render() -> str:
         "- **Defaults** give classic DE/rand/1/bin.",
         "- **Tunable** parameters are part of `modde.get_configspace(dim)` with the listed "
         "tuning range; parameters with an *active when* condition are conditional "
-        "hyperparameters there.",
+        "hyperparameters there. `get_configspace(dim, simplified=True)` contains only the "
+        "main modules and their main numbers.",
+        "- The **short description** of each setting is meant for tools that show it to users: "
+        "`modde.setting_info(name)`, or `hp.meta[\"info\"]` of the hyperparameter in the "
+        "configuration space (see [Short descriptions for tools](modules/index.md#short-descriptions-for-tools)).",
         "- A value you set yourself is never changed. If it conflicts with the modules, "
-        "an error explains why; if it has no effect, you get a warning.",
+        "an error explains why; if it has no effect, you get a warning that names the rule.",
+        "- Settings marked *code detail* exist to reproduce a detail of an authors' code (the "
+        "presets that follow that code use them). The defaults follow the papers; these settings "
+        "are rarely worth changing or tuning.",
         "",
         "## Overview",
         "",
@@ -136,10 +144,11 @@ def render() -> str:
     for p in R.PARAMS:
         tunable = p.is_module and p.group is not None or p.tune is not None
         tune = ("options" if p.kind in ("categorical", "bool") else _range(p, "tune")) if tunable else "not tuned"
-        lines.append(f"| [`{p.name}`](#{p.name.lower()}) | {CATEGORIES[p.category]} | {_default(p)} | "
+        section = R.CATEGORY_TITLES[p.category] + ("; *code detail*" if p.fidelity else "")
+        lines.append(f"| [`{p.name}`](#{p.name.lower()}) | {section} | {_default(p)} | "
                      f"{tune} | {_active(p)} |")
 
-    for category, title in CATEGORIES.items():
+    for category, title in R.CATEGORY_TITLES.items():
         params = [p for p in R.PARAMS if p.category == category]
         lines += ["", f"## {title}"]
         for p in params:
@@ -148,10 +157,10 @@ def render() -> str:
     lines += ["", "## Presets", "",
               "Named configurations, available as ConfigSpace configurations via "
               "`modde.get_presets(dim)` or by name (`preset=\"L-SHADE\"`).", "",
-              "| Preset | Paper-exact | Reference | Notes |", "|---|---|---|---|"]
+              "| Preset | Source | Reference | Notes |", "|---|---|---|---|"]
     for name, preset in R.PRESETS.items():
         refs = "; ".join(_ref_link(r, R) for r in preset.references)
-        lines.append(f"| `{name}` | {'yes' if preset.exact else 'approximate'} | {refs} | "
+        lines.append(f"| `{name}` | {preset_source(preset)} | {refs} | "
                      f"{public(preset.doc)} {public(preset.notes)} |")
 
     lines += ["", "## References", ""]

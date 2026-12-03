@@ -4,6 +4,7 @@
 // Every evaluation is split into "produce points" and "accept fitness" halves
 // so that run()/step() and the ask-tell interface share one code path (D-A12).
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
@@ -19,10 +20,27 @@ namespace modde
           rng(*settings.seed),
           sampler(make_sampler(settings.modules.base_sampler))
     {
-        const auto H = static_cast<Index>(*settings.memory_size);
-        memory.M_F = Vector::Constant(H, *settings.F0);
-        memory.M_CR = Vector::Constant(H, *settings.CR0);
+        ensemble.arms = settings.arms; // resolved with the settings
+        ensemble.memories.resize(ensemble.arms.size());
+        ensemble.reward = settings.modules.ensemble_credit == EnsembleCredit::REWARD;
+        if (ensemble.active())
+            ensemble.reset(static_cast<Index>(ensemble.arms.size()));
+        reset_memories();
         stats.best_x = Vector::Constant(d, NaN);
+    }
+
+    void Parameters::reset_memories()
+    {
+        auto reset = [](Memory &mem, const Settings &s)
+        {
+            const auto H = static_cast<Index>(*s.memory_size);
+            mem.M_F = Vector::Constant(H, *s.F0);
+            mem.M_CR = Vector::Constant(H, *s.CR0);
+            mem.k = 0;
+        };
+        reset(memory, settings);
+        for (size_t a = 0; a < ensemble.memories.size(); ++a)
+            reset(ensemble.memories[a], ensemble.arms[a]);
     }
 
     void Parameters::trim_archive()
@@ -124,7 +142,7 @@ namespace modde
     {
         const auto &s = p.settings;
         const auto &m = p.modules;
-        if (s.initial_population)
+        if (s.initial_population && !p.restart_pending) // a restart samples (population_size.md)
             return s.initial_population->transpose();
 
         const Vector &lb = *s.lb;
@@ -180,6 +198,25 @@ namespace modde
         p.pop = std::move(all);
         p.lambda = lambda0;
         p.archive.members.clear();
+        if (p.restart_pending) // spec/population_size.md, restarts
+        {
+            p.reset_memories();
+            p.archive_prob = 0.5;
+            if (p.ensemble.active())
+                p.ensemble.reset(static_cast<Index>(p.ensemble.arms.size()));
+            if (p.modules.restart_keep_best && std::isfinite(p.stats.best_f))
+            {
+                Index worst = 0;
+                p.pop.f.maxCoeff(&worst);
+                p.pop.X.col(worst) = p.stats.best_x;
+                p.pop.f(worst) = p.stats.best_f;
+            }
+            ++p.stats.restarts;
+            p.restart_pending = false;
+        }
+        p.population_best = p.pop.f.minCoeff();
+        p.last_improvement = p.stats.evaluations;
+        p.stats.success_rate = 0.5; // L-SRTDE's initial value, also after a restart
         p.initialized = true;
         update_stats();
     }
@@ -189,7 +226,7 @@ namespace modde
         const auto &s = p.settings;
         const Matrix candidates = initial_candidates();
         Vector f;
-        if (s.initial_population && s.initial_fitness)
+        if (s.initial_population && s.initial_fitness && !p.restart_pending)
             f = *s.initial_fitness; // known values: not evaluated, not counted
         else
         {
@@ -207,11 +244,22 @@ namespace modde
 
     // ------------------------------------------------------------------ generation
 
-    void ModularDE::sample_parameters() { modde::sample_parameters(p); }
+    void ModularDE::sample_parameters()
+    {
+        if (p.ensemble.active())
+            assign_arms(p);
+        for_each_scope(false, [&](const OperatorScope &scope) { modde::sample_parameters(p, scope); });
+    }
 
-    void ModularDE::mutate() { mutation->apply(p); }
+    void ModularDE::mutate()
+    {
+        for_each_scope(true, [&](const OperatorScope &scope) { mutation->apply(p, scope); });
+    }
 
-    void ModularDE::crossover() { apply_crossover(p); }
+    void ModularDE::crossover()
+    {
+        for_each_scope(true, [&](const OperatorScope &scope) { apply_crossover(p, scope); });
+    }
 
     void ModularDE::correct_bounds() { apply_bound_correction(p, *bound_correction); }
 
@@ -247,8 +295,28 @@ namespace modde
         auto &rec = p.success;
         rec.S.clear();
         rec.W.assign(static_cast<size_t>(n), false);
-        std::vector<Float> sF, sCR, df;
+        std::vector<Float> sF, sCR, df, fp;
         std::vector<Vector> replaced;
+        // CR recorded for the memory: per arm when the arms have their own F/CR control; the
+        // parents' fitness only for the ensemble credit
+        const bool ensemble = p.ensemble.active();
+        const bool per_arm = ensemble && !p.modules.ensemble_shared_FCR;
+        const bool run_actual = p.modules.memory_CR_record == MemoryCRRecord::ACTUAL;
+        auto actual_CR = [&](Index i)
+        {
+            if (!per_arm)
+                return run_actual;
+            const auto a = static_cast<size_t>(p.ensemble.arm_of[static_cast<size_t>(i)]);
+            return p.ensemble.arms[a].modules.memory_CR_record == MemoryCRRecord::ACTUAL;
+        };
+
+        // NL-SHADE-RSP (archive_selection = ADAPTIVE): relative improvements of the selected
+        // trials with and without an archive member (spec/selection_archive.md §4)
+        const bool adaptive = p.adaptive_archive;
+        Float gain_archive = 0, gain_population = 0, n_archive = 0, n_adaptive = 0;
+        if (adaptive)
+            for (Index i = 0; i < n; ++i)
+                n_adaptive += p.archive_used[static_cast<size_t>(i)] >= 0;
 
         for (Index i = 0; i < n; ++i)
         {
@@ -256,12 +324,28 @@ namespace modde
             if (i >= p.n_trials_evaluated || !(ft <= p.pop.f(i))) // unevaluated trials never win
                 continue;
             rec.W[static_cast<size_t>(i)] = true;
+            if (adaptive && p.archive_used[static_cast<size_t>(i)] >= 0)
+            {
+                const Float fp = p.pop.f(i);
+                Float gain = (fp - ft) / std::abs(fp); // code: (f_p - f_t) / f_p, for f > 0
+                if (!std::isfinite(gain))
+                    gain = 0;
+                if (p.archive_used[static_cast<size_t>(i)] == 1)
+                {
+                    gain_archive += gain;
+                    n_archive += 1;
+                }
+                else
+                    gain_population += gain;
+            }
             if (ft < p.pop.f(i))
             {
                 rec.S.push_back(i);
                 sF.push_back(p.F_used(i));
-                sCR.push_back(p.CR_used(i));
+                sCR.push_back(actual_CR(i) ? p.CR_actual(i) : p.CR_used(i));
                 df.push_back(p.pop.f(i) - ft);
+                if (ensemble)
+                    fp.push_back(p.pop.f(i));
                 replaced.push_back(p.pop.X.col(i));
             }
             p.pop.X.col(i) = p.U_corrected.col(i);
@@ -271,11 +355,35 @@ namespace modde
         rec.S_F = Eigen::Map<Vector>(sF.data(), k);
         rec.S_CR = Eigen::Map<Vector>(sCR.data(), k);
         rec.delta_f = Eigen::Map<Vector>(df.data(), k);
+        if (ensemble)
+            rec.f_parent = Eigen::Map<Vector>(fp.data(), k);
         rec.replaced.resize(p.d, k);
         for (Index j = 0; j < k; ++j)
             rec.replaced.col(j) = replaced[static_cast<size_t>(j)];
 
-        commit_jde(p); // before any reordering
+        if (adaptive)
+        {
+            // As in the code: the means divide by the number of *selected* archive trials and by
+            // the number of the other trials; p_A in [0.1, 0.9], 0.5 without archive gains.
+            if (n_archive > 0)
+            {
+                gain_archive /= n_archive;
+                gain_population = n_adaptive > n_archive ? gain_population / (n_adaptive - n_archive) : 0.0;
+                const Float ratio = gain_archive / (gain_archive + gain_population);
+                // (sums of huge gains can overflow; a non-finite ratio counts as no information)
+                p.archive_prob = gain_archive == 0 || !std::isfinite(ratio) ? 0.5 : std::clamp(ratio, 0.1, 0.9);
+            }
+            else
+                p.archive_prob = 0.5;
+            p.adaptive_archive = false;
+        }
+
+        // L-SRTDE: share of trials that were selected (ties included), relative to this generation's λ
+        p.stats.success_rate = static_cast<Float>(std::count(rec.W.begin(), rec.W.end(), true)) /
+                               static_cast<Float>(n);
+        for_each_scope(false, [&](const OperatorScope &scope) { commit_jde(p, scope); }); // before any reordering
+        if (p.ensemble.active())
+            credit_arms(p);
         ++p.stats.generation;
     }
 
@@ -336,7 +444,8 @@ namespace modde
         const auto &m = p.modules;
         const auto &s = p.settings;
 
-        if (m.use_archive)
+        const bool archive = p.uses_archive();
+        if (archive)
         {
             // PARENTS: the replaced parents (papers); TRIALS: the successful trial vectors
             // (Tanabe's L-SHADE code, KI-48, D-D15). U_corrected is unchanged since select().
@@ -347,12 +456,14 @@ namespace modde
             p.trim_archive();
         }
 
-        update_memory(p);
+        for_each_scope(false, [&](const OperatorScope &scope) { update_memory(p, scope); });
 
-        if (m.population_reduction == PopulationReduction::LINEAR)
+        if (m.population_reduction != PopulationReduction::NONE)
         {
             const auto l0 = static_cast<Float>(*s.lambda0), lmin = static_cast<Float>(*s.lambda_min);
-            const auto next = static_cast<Index>(std::llround(l0 + (lmin - l0) * p.progress()));
+            const Float t = p.progress();
+            const Float shape = m.population_reduction == PopulationReduction::LINEAR ? t : std::pow(t, 1.0 - t);
+            const auto next = static_cast<Index>(std::llround(l0 + (lmin - l0) * shape));
             if (next < p.lambda)
             {
                 Indices keep = p.pop.argsort(); // ascending f, ties: lower index first
@@ -360,9 +471,36 @@ namespace modde
                 std::sort(keep.begin(), keep.end()); // preserve the original order
                 p.pop.keep(keep);
                 p.lambda = next;
-                if (m.use_archive)
+                if (archive)
                     p.trim_archive();
             }
+        }
+
+        if (m.restarts)
+            check_restart();
+    }
+
+    void ModularDE::check_restart()
+    {
+        const auto &s = p.settings;
+        const Float best = p.pop.f.minCoeff();
+        if (best < p.population_best)
+        {
+            p.population_best = best;
+            p.last_improvement = p.stats.evaluations;
+        }
+        if (p.remaining_budget() < p.initial_candidate_count())
+            return; // not enough budget left for a new population
+        Index equal = 0;
+        for (Index i = 0; i < p.lambda; ++i)
+            equal += std::abs(p.pop.f(i) - best) < *s.restart_tol;
+        const bool converged = equal > 2 && static_cast<Float>(equal) > *s.restart_equal_fraction * static_cast<Float>(p.lambda);
+        const bool stagnated = static_cast<Float>(p.stats.evaluations - p.last_improvement) >
+                               *s.restart_stagnation * static_cast<Float>(*s.budget);
+        if (converged || stagnated)
+        {
+            p.restart_pending = true;
+            p.restart_start = p.stats.evaluations;
         }
     }
 
@@ -380,7 +518,9 @@ namespace modde
 
     bool ModularDE::step(Objective &objective)
     {
-        if (!p.initialized)
+        if (p.initialized && break_conditions()) // e.g. a stop request while a restart is pending
+            return false;
+        if (!p.initialized || p.restart_pending)
             initialize(objective);
         if (break_conditions())
             return false;

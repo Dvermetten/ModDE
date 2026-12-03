@@ -8,19 +8,20 @@ operator-level tests (WS3 §5.1) are derived from it.
   defined once in the registry [`src/modde/_registry.py`](../../src/modde/_registry.py).
   These documents refer to parameters by name and do not repeat their table.
 - **Paper versions** are used throughout (D-D3). Known 0.0.4 deviations are
-  referenced as `KI-n` ([KNOWN_ISSUES.md](../KNOWN_ISSUES.md)).
+  referenced as `KI-n` ([archive/KNOWN_ISSUES_0.0.4.md](../archive/KNOWN_ISSUES_0.0.4.md); KI-48 and later: [KNOWN_ISSUES.md](../KNOWN_ISSUES.md)).
 
 | Document | Covers |
 |---|---|
 | [settings.md](settings.md) | Settings, resolution and provenance, problems and budget, termination, statistics |
 | [initialization.md](initialization.md) | Samplers, (quasi-)oppositional initialisation, oversampling, custom populations |
 | [mutation.md](mutation.md) | Base vector, reference term, difference vectors, archive term, p-best, weighted F, parent selection |
-| [crossover.md](crossover.md) | Binomial, exponential, eigenvector crossover |
+| [crossover.md](crossover.md) | Binomial, exponential, per-generation mix, eigenvector crossover (probability, subset) |
 | [bound_correction.md](bound_correction.md) | All bound-correction methods |
 | [selection_archive.md](selection_archive.md) | One-to-one selection, success records, archive maintenance |
 | [adaptation.md](adaptation.md) | F/CR per generation: constant, SHADE, SHADE_MODIFIED, LSHADE, jDE, jSO caps |
-| [population_size.md](population_size.md) | Population size schedules (NONE, LINEAR) |
+| [population_size.md](population_size.md) | Progress, population size schedules (NONE, LINEAR, NONLINEAR), restarts |
 | [oppositional_generation.md](oppositional_generation.md) | Generation jumping |
+| [ensemble.md](ensemble.md) | Operator ensemble: arms, assignment, credit |
 | [presets.md](presets.md) | Named configurations (D-D2) |
 
 ## Notation
@@ -35,7 +36,7 @@ operator-level tests (WS3 §5.1) are derived from it.
 | `v_i, u_i` | donor (after mutation) and trial (after crossover) vectors |
 | `lb, ub` | bounds; `c = (lb + ub)/2` the centre |
 | `y = (x − lb)/(ub − lb)` | normalised coordinates (element-wise) |
-| `t = min(1, E / budget)` | progress, `E` = evaluations counted by the problem (D-B3) |
+| `t = min(1, (E − E₀) / (budget − E₀))` | progress, `E` = evaluations counted by the problem (D-B3), `E₀` = evaluations at the last restart (0 without restarts; population_size.md) |
 | `U(a, b)`, `N(μ, σ)`, `Cauchy(μ, γ)` | uniform, normal, Cauchy distributions |
 | `U{0 … k−1}` | uniform integer |
 
@@ -56,7 +57,9 @@ runs are reproducible on the same platform.
                          jDE commit                               adaptation.md §3
 6. [oppositional jump]   with probability jump_rate               oppositional_generation.md
 7. adapt()               archive ← R; memories ← R;               selection_archive.md,
-                         population size schedule                 adaptation.md, population_size.md
+                         population size schedule;                adaptation.md, population_size.md
+                         restart trigger (next generation is a
+                         new initialisation)
 8. check termination                                              settings.md
 ```
 
@@ -82,6 +85,6 @@ applied, whole population) is accepted for now.
    - `base_sampler='LHC'` → `LHS`; all options UPPERCASE (D-A6).
 2. **Constants that stay fixed** (not settings), because they define the module itself: the weighted-F schedule (0.7/0.8/1.2 at t = 0.2/0.4) and the jSO cap thresholds. All other KI-34 constants became settings.
 3. **`F0`/`CR0` also initialise the SHADE memories**, so the paper initial memory values (0.5; jSO 0.3/0.8) are set through presets. Consequence: SHADE with the classic defaults starts its CR memory at 0.9, not 0.5.
-4. **Eigenvector crossover (Guo & Yang 2015):** 0.0.4 applies it in every generation using the covariance of the whole population. As far as I recall, the paper applies it with a probability and possibly on a subset of the population. *To verify*; if confirmed, it is a further paper deviation to decide on.
+4. **Eigenvector crossover (Guo & Yang 2015):** 0.0.4 applies it in every generation using the covariance of the whole population. As far as I recall, the paper applies it with a probability and possibly on a subset of the population. *To verify*; if confirmed, it is a further paper deviation to decide on. *Phase 6, M6.4:* the default stays as in 1.0 (always, whole population); `eigen_crossover_prob` and `eigen_crossover_subset` give CoBiDE's and LSHADE-cnEpSin's variants (0.4, half of the population). Guo & Yang's own setting remains unverified.
 5. ~~References for the bound corrections~~: **resolved**. See the references table in [bound_correction.md](bound_correction.md).
 6. **Preset details** in [presets.md](presets.md) are from memory of the papers and need checking. JADE-like and jSO-like are kept as approximations for now. **Deferred:** the author will verify them later. This does not block Phase 2.

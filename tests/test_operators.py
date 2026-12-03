@@ -91,7 +91,7 @@ def test_archive_term_draws_from_population_when_archive_empty():
 
 
 def prepared_for_crossover(crossover="BIN", eigen=False, CR=0.5, lambda0=20, dim=6):
-    de = initialized(crossover=crossover, eigenvalue_crossover=eigen, lambda0=lambda0, dim=dim)
+    de = initialized(crossover=crossover, eigen_crossover=eigen, lambda0=lambda0, dim=dim)
     de.sample_parameters()
     de.mutate()
     de.donors = de.population + 1000.0  # every coordinate distinguishable
@@ -294,7 +294,7 @@ def test_jde_regeneration_rate_and_commit():
 
 
 def test_jso_caps_at_start():
-    de = initialized(use_jso_caps=True, CR0=0.2, F0=0.9)
+    de = initialized(parameter_caps="JSO", CR0=0.2, F0=0.9)
     de.sample_parameters()
     assert np.all(de.CR_used == 0.7) and np.all(de.F_used == 0.7)  # KI-21: CR floored
 

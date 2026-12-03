@@ -9,12 +9,13 @@ from typing import Any
 import numpy as np
 
 from . import _core
-from ._common import (TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings,
+from ._common import (SettingsMixin, TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings,
+                      setting_sources, user_names_of,
                       warn_nan)
-from ._settings import _MODULE_FIELDS, settings_from_dict
+from ._settings import settings_from_dict, settings_to_dict
 
 
-class AskTellDE(TrackedMixin):
+class AskTellDE(SettingsMixin, TrackedMixin):
     """Modular DE with external evaluation (minimisation).
 
     >>> at = AskTellDE(dim=5, lb=-5, ub=5, budget=1000)
@@ -43,7 +44,8 @@ class AskTellDE(TrackedMixin):
                  settings: _core.Settings | None = None, **kwargs: Any) -> None:
         object.__setattr__(self, "_state", {})
         preset_only: set[str] = set()
-        user_modules: set[str] = set()
+        user_names: set[str] | None = None
+        arm_names: list[set[str]] | None = None
         if settings is not None:
             check_settings_alone(lb=lb, ub=ub, budget=budget, preset=preset, config=config,
                                  **{"keyword settings": kwargs})
@@ -53,13 +55,16 @@ class AskTellDE(TrackedMixin):
             if dim is None or lb is None or ub is None:
                 raise ValueError("dim, lb and ub are required")
             dim = as_int("dim", dim, minimum=1)
-            values, preset_only = collect_values(dim, preset, config, kwargs)
-            user_modules = {k for k in (set(kwargs) | set(dict(config or {}))) if k in _MODULE_FIELDS}
+            values, preset_only, user_names = collect_values(dim, preset, config, kwargs)
+            arm_names = user_names_of(values)
             if budget is not None:
                 values["budget"] = as_int("budget", budget, minimum=1)
             settings = settings_from_dict(dim, lb=lb, ub=ub, **values)
         self.core = _core.ModularDE(settings)
-        emit_warnings(self.core, preset_only, user_modules)
+        if user_names is None:  # complete settings: what they set explicitly
+            user_names = set(settings_to_dict(self.core.settings, user_only=True))
+        self._state.update(sources=setting_sources(self.core.settings, preset_only, user_names), preset=preset)
+        emit_warnings(self.core, preset_only, user_names, arm_names)
         self._pending: tuple[str, np.ndarray, Any] | None = None
         self._single: dict[str, Any] | None = None
 
@@ -76,10 +81,13 @@ class AskTellDE(TrackedMixin):
         if self._pending is not None:
             return self._pending[1].copy()
         core = self.core
-        if not core.initialized:
+        if core.initialized and core.break_conditions():  # also with a restart pending
+            raise StopIteration("termination condition reached")
+        if not core.initialized or core.restart_pending:  # a restart is a new initialisation
+            restart = core.initialized
             C = core.initial_candidates()
             known = core.settings.initial_fitness
-            if core.settings.initial_population is not None and known is not None:
+            if not restart and core.settings.initial_population is not None and known is not None:
                 core.finish_initialization(C, known)  # nothing to evaluate
             else:
                 k = core.evaluable(len(C))
@@ -181,10 +189,24 @@ class AskTellDE(TrackedMixin):
         return int(self.core.stats.evaluations)
 
     def __getattr__(self, name: str) -> Any:
-        # population, fitness, archive, memories, settings, ... from the core (read-only here)
+        # The state (population, fitness, archive, memories, settings, ...) from the core, read-only.
+        # The core's methods are not forwarded: they would bypass ask/tell (e.g. run() evaluates).
         if name.startswith("_") or name == "core":
             raise AttributeError(name)
         try:
-            return getattr(self.core, name)
+            value = getattr(self.core, name)
         except AttributeError:
             raise AttributeError(f"'AskTellDE' object has no attribute {name!r}") from None
+        if callable(value):
+            raise AttributeError(f"AskTellDE has no method {name!r}: evaluate with ask() and tell() "
+                                 "(ModularDE runs an objective itself; the core is .core)")
+        return value
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if not name.startswith("_") and name != "core" and hasattr(_core.ModularDE, name):
+            raise AttributeError(f"{name} is read-only here (between ask and tell the state belongs to the "
+                                 "optimizer; ModularDE allows setting it between steps)")
+        object.__setattr__(self, name, value)
+
+    def _core_names(self) -> set[str]:
+        return {n for n in super()._core_names() if not callable(getattr(self.core, n, None))}

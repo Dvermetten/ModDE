@@ -14,31 +14,99 @@ individuals (step 7).
 
 $F_i = $ `F0` and $CR_i = $ `CR0` throughout.
 
+### Success-rate F (`SUCCESS_RATE`)
+
+L-SRTDE's rule for F: with $SR$ the share of trials selected in the previous
+generation (ties included; 0.5 before the first generation and after a
+restart),
+
+$$
+F_i \sim N\big(0.4 + 0.25 \tanh(5 \cdot SR),\ 0.02\big),
+$$
+
+redrawn until $0 \le F_i \le 1$. When many trials succeed, F rises towards
+0.65; when few succeed, it falls towards 0.4. The constants are L-SRTDE's.
+The success rate is available as `stats.success_rate` and also drives
+`pbest_sampling="SUCCESS_RATE"` ([Mutation](mutation.md)). F has no memory, so
+it combines with any CR method, e.g. a SHADE-family CR memory.
+
 ### SHADE family
 
 Success-history memories $M_F$ and $M_{CR}$ with $H = $ `memory_size` slots,
-initialised with `F0` and `CR0`. Per individual a slot $r_i$ is drawn
+initialised with `F0` and `CR0`. For F the method is called `SHADE` (L-SHADE adapts
+F the same way, so `adaptation_method_F="LSHADE"` is accepted as well); for CR,
+`SHADE` and `LSHADE` differ in the update (below). Per individual a slot $r_i$ is drawn
 uniformly, and
 
 - $CR_i = \operatorname{clip}_{[0,1]}\big(N(M_{CR}[r_i],\ \text{shade\_scale\_CR})\big)$;
 - $F_i \sim \operatorname{Cauchy}(M_F[r_i],\ \text{shade\_scale\_F})$; while
-  $F_i \le 0$ it is redrawn, each time with a new slot $r_i$ (for F only); then it
-  is truncated to $F_i \le 1$. `SHADE_MODIFIED` uses the mean of
-  all memory slots as location instead of slot $r_i$.
+  $F_i \le 0$ it is redrawn, then it is truncated to $F_i \le 1$. With
+  `shade_F_redraw="NEW_SLOT"` (default, the SHADE paper) each redraw uses a new
+  slot $r_i$ (for F only); with `"SAME_SLOT"` it uses the same slot, as the
+  original code of L-SHADE, iL-SHADE and jSO does. `SHADE_MODIFIED` uses the mean
+  of all memory slots as location instead of slot $r_i$.
+
+With a fixed slot, one slot always gives the location $0.9$ for both F and
+CR. `memory_fixed_slot="LAST"` (iL-SHADE, jSO) fixes the last of the $H$
+slots, whatever is stored in it; `"EXTRA"` (LSHADE-RSP) adds a slot $H + 1$ that
+is drawn like the others, so all $H$ memory slots still adapt.
+
+The successful CR values are the sampled $CR_i$, or with
+`memory_CR_record="ACTUAL"` (L-SRTDE) the fraction of coordinates the trial
+actually took from the donor. With binomial crossover that is at least $1/d$,
+so the memory learns what crossover did rather than what was asked for.
 
 After selection, if there were improvements, one memory slot $k$ (cycling
-through the memory) is overwritten with weighted means of the successful values,
-with weights $w_j = \Delta f_j / \sum \Delta f$ (improvements of a parent with
-$f = +\infty$, e.g. a penalty value, have an infinite gain and get weight 0):
+through the memory) is updated with weighted means of the successful values,
 
 $$
-M_F[k] = \frac{\sum w_j F_j^2}{\sum w_j F_j} \quad\text{(Lehmer mean)},\qquad
-M_{CR}[k] = \begin{cases}\sum w_j CR_j & \texttt{SHADE}\\[2pt] \dfrac{\sum w_j CR_j^2}{\sum w_j CR_j} & \texttt{LSHADE}\end{cases}
+L_F = \frac{\sum w_j F_j^2}{\sum w_j F_j} \quad\text{(Lehmer mean)},\qquad
+L_{CR} = \begin{cases}\sum w_j CR_j & \texttt{SHADE}\\[2pt] \dfrac{\sum w_j CR_j^2}{\sum w_j CR_j} & \texttt{LSHADE}\end{cases}
 $$
+
+$$
+M_F[k] \leftarrow (1 - c)\, M_F[k] + c\, L_F, \qquad M_{CR}[k] \leftarrow (1 - c)\, M_{CR}[k] + c\, L_{CR},
+$$
+
+with $c = $ `memory_learning_rate`. The default $c = 1$ replaces the slot
+(SHADE); $c = 0.5$ averages it with the old value (iL-SHADE, jSO), and JADE's
+smoothing is $c = 0.1$ with a single slot. The weights $w_j$ (`memory_weights`,
+normalised to sum 1) are
+
+- `IMPROVEMENT` (default, SHADE): $w_j \propto \Delta f_j$, the fitness gain.
+  Improvements of a parent with $f = +\infty$ (e.g. a penalty value) have an
+  infinite gain and get weight 0;
+- `DISTANCE` (DISH): $w_j \propto \lVert u_j - x_j \rVert$, how far the
+  successful trial moved from its parent, which rewards exploration;
+- `EQUAL` (JADE): $w_j = 1/|S|$, i.e. unweighted means.
 
 `LSHADE` adds L-SHADE's **terminal value**: if all successful CRs of a slot
-update are 0, the slot becomes terminal and gives $CR_i = 0$ for the rest of the
-run.
+update are 0, the slot becomes terminal and gives $CR_i = 0$. With
+`memory_terminal_CR="STICKY"` (default, the paper) a terminal slot stays
+terminal for the rest of the run. With `"NUMERIC"` (the original codes of
+L-SHADE, iL-SHADE and jSO) the terminal value is the number $-1$: it is
+smoothed like any other value, a negative slot gives $CR_i = 0$, and a later
+update can make the slot positive again. With `"RESET"` (the NL-SHADE-RSP
+code) there is no terminal value: the Lehmer mean is used, and 0.5 when the
+weighted sum of the successful CRs is (almost) 0.
+
+Two more rules come from the NL-SHADE-RSP code. With `memory_no_success="RESET"`, a
+generation without successful trials sets the current slot to $F = CR = 0.5$
+(without moving on; the default `KEEP` leaves the memory unchanged). With
+`memory_F_record="LAST"`, every success records the same F: the one drawn last
+in the generation, before truncation at 1. The latter is how the authors' code
+behaves (it stores a variable left over from the sampling loop). It is an option
+so that the `NL-SHADE-RSP` preset reproduces the code.
+
+### Crossover-rate sorting (`CR_sorting`)
+
+With a SHADE-family CR (`SHADE`, `LSHADE`), `CR_sorting=True` sorts the CR
+values drawn in a generation and hands them out by fitness: the best
+individual gets the smallest CR, the worst the largest. Good individuals
+then change few coordinates, and poor ones are rebuilt mostly from their donor.
+The values themselves are unchanged, and the memory learns the value each
+individual used. NL-SHADE-RSP and NL-SHADE-LBC do this; Stanovov et al. (2023)
+studied it on its own.
 
 ### jDE
 
@@ -48,11 +116,19 @@ tried (otherwise the stored value is used), and likewise, with probability
 `jde_tau_CR`, a new $CR_i \sim U(0, 1)$. A new value is **kept only if the trial
 vector is selected**.
 
-### jSO limits (`use_jso_caps`)
+### Limits by budget progress (`parameter_caps`)
 
-Applied to the values drawn by any method: $CR_i \ge 0.7$ while $t < 0.25$,
-$CR_i \ge 0.6$ while $t < 0.5$, and $F_i \le 0.7$ while $t < 0.6$. The limited
-values are the ones used and learned from.
+Applied to the values drawn by any method, with $t$ the fraction of the budget
+used. The limited values are the ones used and learned from.
+
+- **`JSO`**: $CR_i \ge 0.7$ while $t < 0.25$, $CR_i \ge 0.6$
+  while $t < 0.5$, and $F_i \le 0.7$ while $t < 0.6$.
+- **`ILSHADE`**: $CR_i \ge 0.5$ while $t < 0.25$,
+  $CR_i \ge 0.25$ while $t < 0.5$; $F_i \le 0.7$ while $t < 0.25$,
+  $F_i \le 0.8$ while $t < 0.5$, and $F_i \le 0.9$ while $t < 0.75$.
+
+(modde 1.0 called the jSO limits `use_jso_caps=True`; that name still works, with a
+deprecation warning.)
 
 ## Example
 
@@ -67,6 +143,15 @@ def sphere(x):
 
 x, f, *_ = modde.fmin(sphere, budget=5000, dim=10, lb=-5, ub=5,
                       adaptation_method_F="SHADE", adaptation_method_CR="JDE", memory_size=10)
+```
+
+JADE's parameter adaptation: one memory slot, unweighted means, smoothing with
+$c = 0.1$ (the `JADE` preset adds JADE's mutation and archive):
+
+```python
+x, f, *_ = modde.fmin(sphere, budget=5000, dim=10, lb=-5, ub=5,
+                      adaptation_method_F="SHADE", adaptation_method_CR="SHADE", memory_size=1,
+                      memory_weights="EQUAL", memory_learning_rate=0.1)
 ```
 
 With an ioh logger, `curr_F` and `curr_CR` (the values used for the individual

@@ -1,4 +1,4 @@
-"""Logging validation (dev/03_module_validation.md §5.3a, D-B4).
+"""Logging validation (dev/archive/03_module_validation.md §5.3a, D-B4).
 
 Every value reported for an evaluation must belong to the individual being
 evaluated, in every evaluation mode, including the evaluations outside the
