@@ -215,6 +215,32 @@ print(len(list(cs.values())), "hyperparameters,", len(cs.conditions), "condition
 print(cs.get_default_configuration())
 """),
     md("""
+To start small, `simplified=True` keeps only the main modules (mutation, archive,
+crossover, bound correction, F/CR control, population size reduction and restarts)
+and their main numbers; every other setting keeps its default.
+"""),
+    code("""
+simple = modde.get_configspace(dim=5, simplified=True)
+print(len(list(simple.values())), "hyperparameters:", [hp.name for hp in simple.values()])
+"""),
+    md("""
+### Descriptions for users
+
+Every module and setting has a short description (two or three lines of plain
+text), meant for tools that show the space to users, such as a tuning interface.
+They are stored in the space itself: each hyperparameter has its module and
+description in `hp.meta`, and `cs.meta["modde_modules"]` gives each module's title
+and description. Without a space, `modde.setting_info(name)` and
+`modde.module_info(name)` return the same texts (without a name: all of them).
+"""),
+    code("""
+hp = simple["use_archive"]
+print(hp.meta["module"], "-", hp.meta["info"])
+print(simple.meta["modde_modules"]["archive"])
+print(modde.setting_info("crossover"))
+print(modde.module_info("mutation"))
+"""),
+    md("""
 Presets are configurations of this space, for example to warm-start a tuner. To
 run a changed preset, no configuration is needed: pass the preset by name and the
 changes as keywords.

@@ -77,7 +77,7 @@ def _active(p) -> str:
 def param_section(p, R, base: str = "", level: str = "###") -> list[str]:
     """Documentation block of one parameter: heading, description, property table, options."""
     lines = ["", f"{level} `{p.name}`", "", public(p.doc), ""]
-    rows = [("Type", p.kind), ("Default", _default(p))]
+    rows = [("Short description", p.info), ("Type", p.kind), ("Default", _default(p))]
     if p.kind not in ("categorical", "bool"):
         rows.append(("Valid range", _range(p, "valid")))
     tunable = p.is_module and p.group is not None or p.tune is not None
@@ -125,7 +125,11 @@ def render() -> str:
         "- **Defaults** give classic DE/rand/1/bin.",
         "- **Tunable** parameters are part of `modde.get_configspace(dim)` with the listed "
         "tuning range; parameters with an *active when* condition are conditional "
-        "hyperparameters there.",
+        "hyperparameters there. `get_configspace(dim, simplified=True)` contains only the "
+        "main modules and their main numbers.",
+        "- The **short description** of each setting is meant for tools that show it to users: "
+        "`modde.setting_info(name)`, or `hp.meta[\"info\"]` of the hyperparameter in the "
+        "configuration space (see [Short descriptions for tools](modules/index.md#short-descriptions-for-tools)).",
         "- A value you set yourself is never changed. If it conflicts with the modules, "
         "an error explains why; if it has no effect, you get a warning that names the rule.",
         "- Settings marked *code detail* exist to reproduce a detail of an authors' code (the "

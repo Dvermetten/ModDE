@@ -8,6 +8,7 @@ contain markers that this hook replaces when the page is rendered:
     <!-- modde:interactions CATEGORY -->   interaction-study results of its options
     <!-- modde:presets -->                 every preset with its explicit settings
     <!-- modde:preset_table -->            one line per preset: what it follows, what it is
+    <!-- modde:module_info -->             every module's short description (modde.module_info)
 
 The registry (src/modde/_registry.py) and the interaction study summary
 (docs/data/interactions_*.csv) are the sources, so the tables cannot drift
@@ -169,6 +170,12 @@ def _preset_table(R) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _module_info_table(R) -> str:
+    lines = ["| Module | `module_info(...)` |", "|---|---|"]
+    lines += [f"| {title} (`{key}`) | {R.MODULE_INFO[key]} |" for key, title in R.CATEGORY_TITLES.items()]
+    return "\n".join(lines) + "\n"
+
+
 def _anchor(name: str) -> str:
     """The id MkDocs gives the heading '## `name`'."""
     return re.sub(r"[^\w\- ]", "", name.lower()).strip().replace(" ", "-")
@@ -194,6 +201,8 @@ def on_page_markdown(markdown: str, page, config, files, **kwargs):
             return _presets_block(R, base)
         if kind == "preset_table":
             return _preset_table(R)
+        if kind == "module_info":
+            return _module_info_table(R)
         raise ValueError(f"{page.file.src_uri}: unknown marker modde:{kind}")
 
     return MARKER.sub(replace, markdown)

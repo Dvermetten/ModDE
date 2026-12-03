@@ -18,6 +18,32 @@ summarises how its options combine with the rest, based on the
 | (any step) several operator configurations side by side | [Operator ensemble](ensemble.md) | `ensemble`, `ensemble_assignment`, `ensemble_credit` |
 | 7. update archive, memories and population size | [Population size](population_size.md), [F and CR control](adaptation.md) | `population_reduction`, `restarts` |
 
+## Short descriptions for tools
+
+Every module and every setting has a short description (two or three lines of plain
+text) for tools that show modde's options to users, such as a tuning interface or a
+dashboard. The descriptions of the modules are listed below; those of the settings are
+the *Short description* rows of the module pages and the [Parameters](../parameters.md)
+page. To get them in code:
+
+```python
+import modde
+
+modde.module_info("mutation")      # one module; module_info() gives all as a dict
+modde.setting_info("use_archive")  # one setting; setting_info() gives all as a dict
+
+cs = modde.get_configspace(dim=10)  # also with simplified=True
+cs["use_archive"].meta              # {"module": "archive", "info": "Keep an archive ..."}
+cs.meta["modde_modules"]["archive"] # {"title": "Archive", "info": "An optional store ..."}
+```
+
+The `module` in a hyperparameter's `meta` is the key of `module_info()` and of
+`cs.meta["modde_modules"]`, so a tool can group the hyperparameters by module. When a
+space is saved as JSON, ConfigSpace keeps each hyperparameter's `meta` but not the
+space's own `meta`; take the module descriptions from `modde.module_info()` then.
+
+<!-- modde:module_info -->
+
 ## Notation
 
 | Symbol | Meaning |
