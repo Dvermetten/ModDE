@@ -201,6 +201,10 @@ general constraints.
   measures how much each option is over-represented among the top 10 % per problem cell
   (Laplace-smoothed, relative to the module's best option, floor 0.1). Run on a server after the
   Phase 6 modules are in, so that they are covered; review the proposed table before adopting it.
+  Ready to run (2026-12-03): all 36 module options of the space covered; options without effect
+  under `crossover="NONE"` or a non-F reference scale are inactive in the space, and the analysis
+  treats the archive options as inactive with ordered donors. 580 896 runs, ≈ 385 CPU hours;
+  run instructions in `dev/studies/priors/README.md`, the build is recorded in `meta.json`.
 - The pairwise interaction data serves as a cross-check only (it misses higher-order synergies).
 
 ### B4. Out of scope (with reasons in the survey report)
