@@ -76,6 +76,8 @@ class AskTellDE(TrackedMixin):
         if self._pending is not None:
             return self._pending[1].copy()
         core = self.core
+        if core.initialized and core.break_conditions():  # also with a restart pending
+            raise StopIteration("termination condition reached")
         if not core.initialized or core.restart_pending:  # a restart is a new initialisation
             restart = core.initialized
             C = core.initial_candidates()

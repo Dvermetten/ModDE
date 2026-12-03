@@ -190,7 +190,11 @@ namespace modde
                 }
                 score(k) = (trials > 0 ? selected / trials : 0.0) + floor;
             }
-            e.probability = score / score.sum();
+            const Float total = score.sum();
+            if (total > 0 && std::isfinite(total)) // floor = 0 and no selected trial: all scores 0
+                e.probability = score / total;
+            else
+                e.probability.setConstant(1.0 / static_cast<Float>(K));
             break;
         }
         case EnsembleCredit::IMPROVEMENT:
@@ -211,7 +215,8 @@ namespace modde
                 }
                 score(k) = trials > 0 ? relative / trials : 0.0;
             }
-            if ((score.array() > 0).all())
+            // (a parent with f near 0 can give an infinite relative gain: uniform as well)
+            if ((score.array() > 0).all() && score.allFinite() && std::isfinite(score.sum()))
                 e.probability = (score / score.sum()).cwiseMax(floor).cwiseMin(1.0 - floor);
             else
                 e.probability.setConstant(1.0 / static_cast<Float>(K));

@@ -33,8 +33,9 @@ def main(argv=None) -> int:
     new = json.loads(args.new.read_text(encoding="utf-8"))
     old = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
 
-    def close(a, b):
-        return all(x == y or math.isclose(x, y, rel_tol=RTOL) for x, y in zip(a, b))
+    def close(a, b):  # the comparison of tests/test_regression.py
+        return len(a) == len(b) and all(
+            x == y or (math.isfinite(y) and abs(y - x) <= RTOL * max(1.0, abs(x))) for x, y in zip(a, b))
 
     added = [k for k in new if k not in old]
     removed = [k for k in old if k not in new]

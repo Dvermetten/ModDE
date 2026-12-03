@@ -369,8 +369,9 @@ namespace modde
             {
                 gain_archive /= n_archive;
                 gain_population = n_adaptive > n_archive ? gain_population / (n_adaptive - n_archive) : 0.0;
-                p.archive_prob = gain_archive == 0 ? 0.5
-                                                   : std::clamp(gain_archive / (gain_archive + gain_population), 0.1, 0.9);
+                const Float ratio = gain_archive / (gain_archive + gain_population);
+                // (sums of huge gains can overflow; a non-finite ratio counts as no information)
+                p.archive_prob = gain_archive == 0 || !std::isfinite(ratio) ? 0.5 : std::clamp(ratio, 0.1, 0.9);
             }
             else
                 p.archive_prob = 0.5;
@@ -517,6 +518,8 @@ namespace modde
 
     bool ModularDE::step(Objective &objective)
     {
+        if (p.initialized && break_conditions()) // e.g. a stop request while a restart is pending
+            return false;
         if (!p.initialized || p.restart_pending)
             initialize(objective);
         if (break_conditions())
