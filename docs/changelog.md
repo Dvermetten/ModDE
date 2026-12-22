@@ -148,6 +148,13 @@
   [Migrating from 0.0.4](migration.md)), or pin `modde==0.0.4` to keep the old
   implementation.
 
+**Fixed**
+
+- `modde.legacy` works on Python 3.14: its parameter classes read their fields
+  from the class annotations, which Python 3.14 no longer stores in the class
+  body, so every legacy constructor failed. CI now tests Python 3.11, 3.13 and
+  3.14.
+
 ## 1.0.0 (2026-12-02)
 
 A rewrite of modde with a C++ core. See [Migrating from 0.0.4](migration.md).

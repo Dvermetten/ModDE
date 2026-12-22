@@ -1,7 +1,7 @@
 """Add new regression cases from a freshly generated snapshot to a stored one.
 
 New modules add regression cases. On Windows the snapshot is regenerated locally; the Linux and
-macOS snapshots come from the CI artifacts (`regression-snapshot-<os>`), which contain *all*
+macOS snapshots come from the CI artifacts (`regression-snapshot-<os>-py<version>`), which contain *all*
 cases. This tool copies only the cases that the stored snapshot lacks, and reports existing cases
 that differ (beyond the test tolerance, or in the last bits), so that an unintended behaviour
 change is not merged by accident.

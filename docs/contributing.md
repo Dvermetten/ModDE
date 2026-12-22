@@ -71,7 +71,7 @@ module option on BBOB with a stored snapshot per platform, with a small
 tolerance for last-bit differences between compilers and CPUs. If a change
 alters results on purpose, regenerate the snapshot and say so in the changelog.
 CI uploads a freshly generated snapshot for each platform as a workflow artifact
-(`regression-snapshot-<os>`), which is how the Linux and macOS snapshots are made.
+(`regression-snapshot-<os>-py<version>`), which is how the Linux and macOS snapshots are made.
 When a new option adds regression cases, `python tools/merge_snapshot.py
 <artifact>/snapshot_<platform>.json` copies only the new cases into the stored
 snapshot, and refuses if an existing case changed beyond the tolerance.

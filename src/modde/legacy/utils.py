@@ -121,7 +121,7 @@ class AnnotatedStructMeta(type):
 
         """
         parameters = []
-        for key, annotation in attrs.get("__annotations__", {}).items():
+        for key, annotation in _namespace_annotations(attrs).items():
             default_value = attrs.get(key, Parameter.empty)
 
             if isinstance(annotation, (list, tuple)):
@@ -148,6 +148,25 @@ class AnnotatedStructMeta(type):
         clsobj = super().__new__(cls, name, bases, attrs)
         setattr(clsobj, "__signature__", Signature(parameters=parameters))
         return clsobj
+
+
+def _namespace_annotations(attrs: dict) -> dict:
+    """The annotations of a class body, in definition order.
+
+    Up to Python 3.13 the class namespace holds them in ``__annotations__``. From 3.14 on
+    (PEP 649/749) annotations are evaluated lazily: the namespace holds an annotate function
+    instead, which ``annotationlib`` evaluates.
+    """
+    if "__annotations__" in attrs:
+        return attrs["__annotations__"]
+    try:
+        import annotationlib
+    except ImportError:  # Python < 3.14 without annotations in the class body
+        return {}
+    annotate = annotationlib.get_annotate_from_class_namespace(attrs)
+    if annotate is None:
+        return {}
+    return annotationlib.call_annotate_function(annotate, annotationlib.Format.VALUE)
 
 
 class AnnotatedStruct(metaclass=AnnotatedStructMeta):

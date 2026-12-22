@@ -12,8 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         # D-A18: Windows x64, Linux x86_64, macOS arm64; Python 3.11 (matches the main dev machine)
+        # plus the newest releases: 3.14 changed how class annotations are stored, which broke
+        # modde.legacy without any 3.11 test noticing
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.11"]
+        python-version: ["3.11", "3.13", "3.14"]
 
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +48,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: regression-snapshot-${{ matrix.os }}
+          name: regression-snapshot-${{ matrix.os }}-py${{ matrix.python-version }}
           path: regression-snapshot/*.json
 
   irace-format:
