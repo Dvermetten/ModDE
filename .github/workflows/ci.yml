@@ -16,6 +16,9 @@ jobs:
         # modde.legacy without any 3.11 test noticing
         os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.11", "3.13", "3.14"]
+        include:
+          - os: ubuntu-24.04-arm    # Linux aarch64 (FR-6)
+            python-version: "3.11"
 
     steps:
       - uses: actions/checkout@v4

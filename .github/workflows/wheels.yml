@@ -24,10 +24,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS: one native runner per architecture (the build imports the module
-        # to generate type stubs, so cross-compiling x86_64 on arm64 is avoided).
+        # One native runner per architecture (the build imports the module to generate
+        # type stubs, so cross-compiling, or emulating aarch64 with QEMU, is avoided).
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-latest       # Linux x86_64
+          - os: ubuntu-24.04-arm    # Linux aarch64 (FR-6)
           - os: windows-latest
           - os: macos-15            # Apple Silicon (arm64)
             macos_target: "11.0"

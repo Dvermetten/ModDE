@@ -147,6 +147,7 @@ ioh 0.3.22, ConfigSpace 1.2.2, modde 0.0.4.
 - **Recommendation:** Python ≥ 3.9 (or ≥ 3.10; 3.8 is end-of-life); abi3 wheels for ≥ 3.12; Linux x86_64 + aarch64, Windows x64, macOS arm64 (x86_64 optional); **no** `-march=native` in distributed wheels (opt-in CMake flag for local builds).
 - **Status:** DECIDED (2026-11-19): Python **≥ 3.10**. CI tests for now on **Windows x64 (windows-latest) and Linux x86_64 (ubuntu-latest), Python 3.11**, matching the main development machine (Windows 11, Python 3.11). Wheels are built for these two platforms first; macOS and aarch64 come later. No `-march=native` / host-specific flags in distributed wheels. abi3 wheels for Python ≥ 3.12 when wheel publishing starts.
 - **Amendment (2026-11-23, author):** **macOS wheels before 1.0**: arm64 (macos-14, deployment target 11.0) and x86_64 (macos-15-intel, target 10.15), each built natively. CI tests also on macos-latest. Linux aarch64 stays FR-6.
+- **Amendment (2026-12-22):** **Linux aarch64 wheels** (FR-6): built natively on `ubuntu-24.04-arm` (manylinux_2_28, like x86_64); CI tests on it with Python 3.11. CI also tests Python 3.13 and 3.14 on the three main platforms (the cp312 abi3 wheels cover them).
 
 ### D-A19 🟠 Performance targets
 - **Decision:** what counts as "fast enough"? Proposed metrics: overhead per evaluation (μs) on sphere with batch eval, for d ∈ {10, 100} and λ = 10d; speed-up vs 0.0.4. Proposed target: ≥ 20× speed-up over 0.0.4 for the default configuration at d = 10.

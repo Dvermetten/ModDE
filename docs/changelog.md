@@ -148,6 +148,11 @@
   [Migrating from 0.0.4](migration.md)), or pin `modde==0.0.4` to keep the old
   implementation.
 
+**Platforms**
+
+- Wheels for Linux aarch64 (manylinux_2_28), built natively on GitHub's arm64
+  runners; CI also tests on Linux aarch64.
+
 **Fixed**
 
 - `modde.legacy` works on Python 3.14: its parameter classes read their fields
