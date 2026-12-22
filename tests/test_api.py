@@ -200,8 +200,15 @@ def test_configspace_priors_flag():
     import ConfigSpace
 
     uniform = modde.get_configspace(5)
-    with_priors = modde.get_configspace(5, priors=True)  # no prior data yet: same hyperparameters
-    assert list(with_priors.values()) == list(uniform.values()) and with_priors.conditions == uniform.conditions
+    with_priors = modde.get_configspace(5, priors=True)  # same space, only the sampling weights differ
+    assert list(with_priors) == list(uniform)
+    assert [str(c) for c in with_priors.conditions] == [str(c) for c in uniform.conditions]
+    assert dict(with_priors.get_default_configuration()) == dict(uniform.get_default_configuration())
+    from modde._priors import OPTION_PRIORS
+    for (name, option), weight in OPTION_PRIORS.items():
+        hp = with_priors[name]
+        p = dict(zip(hp.choices, hp.probabilities))
+        assert p[option] == pytest.approx(weight * max(p.values()))  # every module keeps a weight-1 option
     cs = modde.get_configspace(5, priors={("restarts", True): 1 / 9,
                                           ("bound_correction", "MIRROR"): 4.0})
     hp = cs["restarts"]

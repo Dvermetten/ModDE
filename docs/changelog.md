@@ -82,8 +82,10 @@
 **Configuration space**
 
 - `get_configspace(dim, priors=...)`: opt-in sampling weights for the module
-  options (`True` for modde's table, or your own mapping). modde's table is
-  still empty, so `priors=True` samples uniformly for now.
+  options (`True` for modde's table, or your own mapping). modde's table comes
+  from a study of 10 000 uniform configurations per dimension on BBOB: options
+  that are never clearly needed and typically worse get a lower weight (e.g.
+  fixed F 0.55, no archive 0.81); options needed on some function keep weight 1.
 - `memory_size` is tuned in [1, max(100, 20d)] (NL-SHADE-RSP uses 20d slots).
 - Options without effect are no longer sampled: with `crossover="NONE"` the CR
   control, `CR0` and `eigen_crossover` are inactive, and

@@ -42,7 +42,7 @@ reimplementations are not used as references.
 - [x] M6.4 Crossover and repair options (D-F9; no repair options, see there).
 - [x] M6.5 Operator dispatch and ensembles (D-F5 go; D-F10).
 - [x] M6.6 Small operators and NL-SHADE-RSP's rules; preset `NL-SHADE-RSP` (validation: [validation_results.md](validation_results.md) §7; D-F11, BDVS deferred).
-- [ ] Priors for the configuration space (D-F7): flag done; weights from the prior study (server run, after the new modules).
+- [x] Priors for the configuration space (D-F7): weights from the prior study v1 (2026-12-22), measured on the 1.0.0 space; options added in Phase 6 keep weight 1 until the study is rerun on the Phase 6 space.
 - [ ] Re-evaluate [FEATURE_REQUESTS.md](FEATURE_REQUESTS.md).
 
 ## Conventions

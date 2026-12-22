@@ -195,12 +195,19 @@ general constraints.
 
 ### B3a. Priors for the configuration space (D-F7)
 - `get_configspace(dim, priors=False)`: opt-in sampling weights for module options (`True`: modde's
-  table in `src/modde/_priors.py`; or a user mapping). Done, with an empty table.
+  table in `src/modde/_priors.py`; or a user mapping). Done.
 - Weights from data: `dev/studies/priors/study.py` samples whole configurations uniformly
   (default 2000 per dimension, BBOB f1-f24, d = 5, 10, 20, 40, 3 instances, budget 10000·d) and
   measures how much each option is over-represented among the top 10 % per problem cell
-  (Laplace-smoothed, relative to the module's best option, floor 0.1). Run on a server after the
-  Phase 6 modules are in, so that they are covered; review the proposed table before adopting it.
+  (Laplace-smoothed). An option enriched ≥ 1.25× on some function keeps weight 1; any other option
+  gets its median enrichment relative to the module's best option (floor 0.1) (D-F7). Run on a
+  server after the Phase 6 modules are in, so that they are covered; review the proposed table
+  before adopting it.
+- *Done (2026-12-22), study v1:* run on the **1.0.0** space (modde 1.0.0, not the Phase 6 space):
+  10 000 configurations per dimension, d = 2, 5, 10, 20, 10 instances, budget 10000·d (9.6 M runs,
+  0 failures; 3 runs on f5 ended with a NaN best value, to be checked). Its table is in
+  `_priors.py`, with `mutation_base="TARGET"` set to 1 by hand. Options added in Phase 6 keep weight 1.
+- Open: rerun the study on the Phase 6 space so that the new options get weights.
   Ready to run (2026-12-03): all 36 module options of the space covered; options without effect
   under `crossover="NONE"` or a non-F reference scale are inactive in the space, and the analysis
   treats the archive options as inactive with ordered donors. 580 896 runs, ≈ 385 CPU hours;

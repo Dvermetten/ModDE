@@ -48,9 +48,10 @@ def get_configspace(
     ``priors`` sets how often the options of each module are sampled:
 
     - ``False`` (default): uniformly;
-    - ``True``: with modde's weights (``modde._priors.OPTION_PRIORS``), which are to come from
-      a study of how often each option appears among the best configurations on BBOB. That
-      table is still empty, so ``priors=True`` currently samples uniformly too. Where the
+    - ``True``: with modde's weights (``modde._priors.OPTION_PRIORS``), from a study of how
+      often each option appears among the best configurations on BBOB: options that are never
+      clearly needed and typically worse are sampled less often (for example
+      ``adaptation_method_F="NONE"``), everything else keeps weight 1. Where the
       weights come from is recorded in the space (``cs.meta["modde_priors"]``), so a tuning
       run can say which weights it used;
     - a mapping ``{(setting, option): weight}``: your own relative weights; options that are
