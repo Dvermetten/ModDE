@@ -205,7 +205,7 @@ general constraints.
   before adopting it.
 - *Done (2026-12-22), study v1:* run on the **1.0.0** space (modde 1.0.0, not the Phase 6 space):
   10 000 configurations per dimension, d = 2, 5, 10, 20, 10 instances, budget 10000·d (9.6 M runs,
-  0 failures; 3 runs on f5 ended with a NaN best value, to be checked). Its table is in
+  0 failures; 3 runs on f5 recorded a NaN precision: the study's running minimum propagated NaN from evaluations of overflowed points, while modde's own results and all AUCs are correct; the population had diverged under bound_correction NONE, which modde now warns about, D-F12). Its table is in
   `_priors.py`, with `mutation_base="TARGET"` set to 1 by hand. Options added in Phase 6 keep weight 1.
 - Open: rerun the study on the Phase 6 space so that the new options get weights.
   Ready to run (2026-12-03): all 36 module options of the space covered; options without effect

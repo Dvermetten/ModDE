@@ -121,13 +121,29 @@ def emit_warnings(core: _core.ModularDE, preset_only: set[str], user_names: set[
     return messages
 
 
-def warn_nan(core: _core.ModularDE, state: dict) -> None:
-    """Warn once per optimizer when the objective returned NaN (treated as +inf)."""
-    n = int(core.stats.nan_evaluations)
+#: The population counts as diverged when a coordinate is this many box widths from the centre.
+DIVERGENCE_FACTOR = 1e10
+
+
+def warn_run_state(core: _core.ModularDE, state: dict) -> None:
+    """Warn once per optimizer when the objective returned NaN (treated as +inf), and once when
+    the population has diverged far beyond the bounds."""
+    stats = core.stats  # one wrapper object per call
+    n = int(stats.nan_evaluations)
     if n and not state.get("nan_warned"):
         state["nan_warned"] = True
         warnings.warn(f"the objective returned NaN ({n} time{'s' if n > 1 else ''} so far); NaN is "
                       "treated as +inf (worse than any number)", RuntimeWarning, stacklevel=4)
+    offset = float(stats.max_offset)
+    if offset > DIVERGENCE_FACTOR and not state.get("divergence_warned"):
+        state["divergence_warned"] = True
+        where = "not finite" if math.isinf(offset) else f"{offset:.1e} box widths from the centre of the bounds"
+        hint = (" With bound_correction='NONE' nothing pulls points back; on a region where the objective "
+                "is flat (or improves without limit) the differences between individuals can grow every "
+                "generation until the coordinates overflow to inf or NaN. A bound correction keeps the "
+                "population in the box." if core.settings.modules.bound_correction.name == "NONE" else "")
+        warnings.warn(f"the population has diverged: a coordinate is {where} (generation "
+                      f"{int(stats.generation)}).{hint}", RuntimeWarning, stacklevel=4)
 
 
 def setting_sources(settings: _core.Settings, preset_only: set[str], user_names: set[str]) -> dict[str, str]:

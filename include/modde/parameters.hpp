@@ -86,6 +86,10 @@ namespace modde
         std::size_t nan_evaluations = 0; //!< objective values that were NaN (treated as +inf)
         std::size_t restarts = 0;        //!< restarts so far (spec/population_size.md)
         Float success_rate = 0.5;        //!< share of selected trials in the last generation (0.5 before the first)
+        //! Largest |x_j − centre_j| / (ub_j − lb_j) over the population (inf if a coordinate is not
+        //! finite): how far the population has left the box by drifting without bound correction.
+        //! Computed only with bound_correction NONE (otherwise the population stays in the box; 0).
+        Float max_offset = 0;
     };
 
     //! Complete runtime state of one optimizer (D-A6).

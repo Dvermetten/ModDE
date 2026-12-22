@@ -11,7 +11,7 @@ import numpy as np
 from . import _core
 from ._common import (SettingsMixin, TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings,
                       setting_sources, user_names_of,
-                      warn_nan)
+                      warn_run_state)
 from ._settings import settings_from_dict, settings_to_dict
 from ._tracking import Tracker, parse_track
 
@@ -132,7 +132,7 @@ class AskTellDE(SettingsMixin, TrackedMixin):
                     O = core.opposites
                     k = core.evaluable(len(O))
                     self._pending = ("opposition", O[:k], None)
-                    warn_nan(core, self._state)
+                    warn_run_state(core, self._state)
                     return  # adapt() follows after the opposite points are told
                 core.adapt()
             core.update_stats()
@@ -144,7 +144,7 @@ class AskTellDE(SettingsMixin, TrackedMixin):
                 core.adapt()
             core.update_stats()
             self._tracker.record(self)
-        warn_nan(core, self._state)
+        warn_run_state(core, self._state)
 
     # ------------------------------------------------------------------ one point at a time
 

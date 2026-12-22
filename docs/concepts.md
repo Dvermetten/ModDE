@@ -152,6 +152,12 @@ warns and counts them too.
   sign: `best_f`, `fitness`, `trial_fitness`, `target` and `initial_fitness`.
 - **NaN** objective values are treated as $+\infty$ (worse than any number), with
   a `RuntimeWarning`. Infinite values are allowed, e.g. as a penalty.
+- **Divergence:** if a coordinate of the population gets more than $10^{10}$ box
+  widths away from the centre of the bounds, modde warns once (`RuntimeWarning`)
+  and lets the run continue unchanged. This can only happen with
+  `bound_correction="NONE"`, on a region outside the bounds where the objective is
+  flat or keeps improving; left alone, the coordinates eventually overflow to
+  $\pm\infty$ or NaN, and the objective then receives such points.
 
 !!! tip "Speed"
     Wrapping a plain function as an ioh problem costs a few microseconds per evaluation, because ioh

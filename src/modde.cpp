@@ -555,5 +555,22 @@ namespace modde
         st.popmean = X.mean();
         st.popstd = std::sqrt((X.array() - st.popmean).square().mean());
         st.F_memory_mean = p.modules.shade_F() ? p.memory.M_F.mean() : NaN;
+        // Distance from the centre of the box in box widths (spec/settings.md §4, D-F12). Only
+        // without bound correction can the population leave the box. It reads the state only (no
+        // random draws); the front ends warn when it becomes huge. Per coordinate from the extremes,
+        // so there are d divisions, not d x lambda.
+        if (p.modules.bound_correction == BoundCorrectionType::NONE && X.size() > 0)
+        {
+            if (!X.allFinite())
+                st.max_offset = INF;
+            else
+            {
+                const Vector &lb = *p.settings.lb, &ub = *p.settings.ub;
+                const Vector centre = 0.5 * (lb + ub);
+                const Vector hi = X.rowwise().maxCoeff() - centre;
+                const Vector lo = X.rowwise().minCoeff() - centre;
+                st.max_offset = hi.cwiseAbs().cwiseMax(lo.cwiseAbs()).cwiseQuotient(ub - lb).maxCoeff();
+            }
+        }
     }
 } // namespace modde

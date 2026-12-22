@@ -11,7 +11,7 @@ all other coordinates are left untouched. For a violating coordinate, let
 
 | Option | Corrected value `y'` | Draws |
 |---|---|---|
-| `NONE` | `y` (unchanged; infeasible points are evaluated as-is, D-B7) | – |
+| `NONE` | `y` (unchanged; infeasible points are evaluated as-is, D-B7; the population may diverge, which is only warned about, D-F12) | – |
 | `SATURATE` (default) | `b` | – |
 | `UNIF_RESAMPLE` | `U(0, 1)` | 1 |
 | `COTN` | `\|b − \|z\|\|` with `z ~ N(0, 1/3)` (standard deviation 1/3), **redrawn until the result is in `[0, 1]`** (KI-17 fixed) | ≥ 1 |

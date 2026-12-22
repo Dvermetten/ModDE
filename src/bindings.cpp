@@ -279,7 +279,10 @@ NB_MODULE(_core, m)
         .def_ro("corr_so_far", &Stats::corr_so_far)
         .def_ro("nan_evaluations", &Stats::nan_evaluations)
         .def_ro("restarts", &Stats::restarts)
-        .def_ro("success_rate", &Stats::success_rate, "Share of trials selected in the last generation (ties included).");
+        .def_ro("success_rate", &Stats::success_rate, "Share of trials selected in the last generation (ties included).")
+        .def_ro("max_offset", &Stats::max_offset,
+                "Largest |x - centre| / (ub - lb) over the population and the coordinates (inf if not finite); "
+                "computed only with bound_correction NONE, 0 otherwise.");
 
     // ---- optimizer --------------------------------------------------------------------
     using DE = ModularDE;

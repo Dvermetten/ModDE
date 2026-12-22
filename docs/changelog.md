@@ -170,6 +170,13 @@
 
 **Fixed**
 
+- A population that diverges far beyond the bounds (possible only with
+  `bound_correction="NONE"`, e.g. on BBOB f5) now gives a one-time
+  `RuntimeWarning` well before its coordinates overflow to inf or NaN; the run
+  itself is unchanged. With `bound_correction="NONE"`,
+  `opt.core.stats.max_offset` gives the distance from the centre of the bounds
+  in box widths.
+
 - `modde.legacy` works on Python 3.14: its parameter classes read their fields
   from the class annotations, which Python 3.14 no longer stores in the class
   body, so every legacy constructor failed. CI now tests Python 3.11, 3.13 and

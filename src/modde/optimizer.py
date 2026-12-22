@@ -9,7 +9,7 @@ import numpy as np
 
 from . import _core
 from ._common import (SettingsMixin, TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings,
-                      setting_sources, user_names_of, warn_nan, writable_core_properties)
+                      setting_sources, user_names_of, warn_run_state, writable_core_properties)
 from ._settings import settings_from_dict, settings_to_dict
 from ._tracking import Tracker, make_logger, parse_track
 
@@ -252,7 +252,7 @@ class ModularDE(SettingsMixin, TrackedMixin):
             self._finish()
             return False
         more = self.core.step(self._f, self._vectorized)
-        warn_nan(self.core, self._state)
+        warn_run_state(self.core, self._state)
         self._tracker.record_if_new(self)
         more = more and not self.break_conditions()
         if not more:
@@ -281,17 +281,17 @@ class ModularDE(SettingsMixin, TrackedMixin):
         """Sample, evaluate and select the initial population."""
         self._start()
         self.core.initialize(self._f, self._vectorized)
-        warn_nan(self.core, self._state)
+        warn_run_state(self.core, self._state)
 
     def evaluate(self) -> None:
         """Evaluate the corrected trials (at most the remaining budget)."""
         self.core.evaluate(self._f, self._vectorized)
-        warn_nan(self.core, self._state)
+        warn_run_state(self.core, self._state)
 
     def oppositional_generation(self) -> bool:
         """Draw and, if it happens, perform an oppositional jump. True if it jumped."""
         jumped = self.core.oppositional_generation(self._f, self._vectorized)
-        warn_nan(self.core, self._state)
+        warn_run_state(self.core, self._state)
         return jumped
 
     # ------------------------------------------------------------------ state access
