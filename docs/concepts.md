@@ -177,29 +177,79 @@ immediately; call `problem.reset()` to start again.
 
 ## Tracked attributes
 
-These attributes of the optimizer describe its state as single numbers. An ioh
-logger can **watch** them and write them next to the objective values
-(`logger.watch(opt, ["curr_F", "corrected"])`).
+These attributes of the optimizer describe its state as single numbers. You can
+read them at any time, record them once per generation with `track`, and log
+them with ioh.
 
 | Attribute | Meaning |
 |---|---|
-| `curr_F`, `curr_CR` | F and CR used for the point just evaluated |
-| `corrected` | 1 if bound correction changed the point just evaluated, else 0 |
-| `corr_so_far` | number of evaluated points changed by bound correction so far |
-| `ED` | distance between the corrected and the uncorrected point (normalised space; 0 if not corrected) |
-| `CS` | cosine similarity of the steps from the parent to the corrected and to the uncorrected point (0 if not corrected) |
-| `popmean`, `popstd` | mean and standard deviation over all coordinates of all individuals pooled (as in 0.0.4; this is not a diversity measure) |
-| `F_memory_mean` | mean of the SHADE F memory (NaN without SHADE F adaptation) |
 | `generation` | completed generations |
-| `restarts` | restarts so far (`restarts=True`) |
+| `lambda_` | current population size |
+| `archive_size` | number of solutions in the archive |
+| `diversity` | mean over the coordinates of the population's standard deviation, relative to the width of the bounds |
+| `F_mean`, `CR_mean` | mean F and CR used in the last generation |
+| `F_memory_mean` | mean of the SHADE F memory (NaN without SHADE F adaptation) |
+| `CR_memory_mean` | mean of the SHADE CR memory, terminal slots as 0 (NaN without SHADE CR adaptation) |
 | `success_rate` | share of trials selected in the last generation |
 | `archive_prob` | probability of taking the archive member from the archive (`archive_selection="ADAPTIVE"`; 0.5 otherwise) |
+| `restarts` | restarts so far (`restarts=True`) |
+| `popmean`, `popstd` | mean and standard deviation over all coordinates of all individuals pooled (as in 0.0.4; this is not a diversity measure, see `diversity`) |
+| `corr_so_far` | number of evaluated points changed by bound correction so far |
+| `curr_F`, `curr_CR` | F and CR used for the point just evaluated |
+| `corrected` | 1 if bound correction changed the point just evaluated, else 0 |
+| `ED` | distance between the corrected and the uncorrected point (normalised space; 0 if not corrected) |
+| `CS` | cosine similarity of the steps from the parent to the corrected and to the uncorrected point (0 if not corrected) |
+
+`modde.statistic_info()` gives the same descriptions in code.
 
 !!! warning "Per-evaluation values need `track_evaluations=True`"
     `curr_F`, `curr_CR`, `corrected`, `CS` and `ED` refer to a single point. They
     are only kept up to date with `track_evaluations=True`, which evaluates one
     point at a time; otherwise `curr_F` and `curr_CR` are NaN. The population
     statistics are updated once per generation either way.
+
+### History
+
+`opt.history` holds one value per generation of `generation`, `evaluations`
+and `best_f`, and of every statistic named in `track`. Besides the names above,
+`track` takes your own functions of the optimizer, named by their `__name__` or
+as `(name, function)` pairs:
+
+```python
+def spread(opt):
+    return opt.population.std(axis=0).mean()
+
+opt = modde.ModularDE(problem, budget=50_000, preset="L-SHADE",
+                      track=["lambda_", "diversity", "F_mean", spread])
+opt.run()
+opt.history["diversity"]      # numpy array, one value per generation
+```
+
+`step()` (and `tell()` for `AskTellDE`) records a row after every generation.
+When you run the single steps yourself, call `opt.record()` to add one.
+
+### Logging with ioh
+
+`log_to` writes the run in the IOHprofiler format, for IOHanalyzer:
+
+```python
+opt = modde.ModularDE(problem, budget=50_000, preset="jSO", seed=3,
+                      track=["diversity", "F_mean"], log_to="data/jSO")
+opt.run()
+```
+
+With a folder path, modde creates an `ioh.logger.Analyzer` there (the folder
+name is also the algorithm name), stores every resolved setting, the preset and
+the modde version as experiment attributes and the seed as a run attribute,
+logs the tracked statistics next to the objective values, and closes the logger
+when the run ends. To collect several runs in one data set, pass an ioh logger
+of your own instead: modde attaches it to the problem and watches the tracked
+statistics, but leaves it open (call `problem.reset()` between runs and
+`logger.close()` at the end). `log_to` needs an ioh problem; plain callables
+are wrapped as one by default.
+
+The attributes can also be watched by any ioh logger directly
+(`logger.watch(opt, ["curr_F", "corrected"])`).
 
 ## Ask-tell
 

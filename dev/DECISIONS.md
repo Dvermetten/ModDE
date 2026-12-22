@@ -157,6 +157,7 @@ ioh 0.3.22, ConfigSpace 1.2.2, modde 0.0.4.
 - **Context:** 0.0.4 tracks per-evaluation `curr_F`, `curr_CR`, `corrected`, `CS`, `ED`, `corr_so_far`, `popmean`, `popstd` and `F_Memory_mean`, for logging through ioh. It requires a ~50-line user wrapper.
 - **Decisions:** which statistics to keep or add; per-generation vs per-evaluation granularity; opt-in flag (cost); how they are exposed (a struct readable from Python, a callback hook per generation, or a ready-made ioh logging adapter, D-B8).
 - **Status:** DECIDED (2026-11-19): for v1, keep the current set of tracked statistics (0.0.4 `TrackedStats` equivalents) in a stats object readable from Python. The direction is a **customisable stats object** where users choose what to track; recorded as a post-1.0 feature request (FEATURE_REQUESTS.md).
+- **Amendment (2026-12-22, FR-1):** `track=[...]` on the Python front ends (names from a catalogue, `modde._tracking.STATISTICS`, or user callables `f(opt)`), recorded once per generation in `opt.history` (always `generation`, `evaluations`, `best_f`). Computed in Python from the state, so the C++ core and the per-evaluation tracking mode are unchanged; statistics that are not tracked cost nothing. New catalogue entries: `lambda_`, `archive_size`, `diversity`, `F_mean`, `CR_mean`, `CR_memory_mean`. Alternatives considered: a catalogue in the C++ core (more work, only helps per-evaluation statistics) and a bare per-generation callback (no catalogue or history).
 
 ### D-A21 🟠 Termination criteria and budget semantics
 - **Options:** budget, target value, max generations, stagnation/convergence (none exist in 0.0.4), user callback.
@@ -217,6 +218,7 @@ custom functions. Suites include BBOB, CEC2013, CEC2022, PBO, ….
 ### D-B8 🟠 Logging and analysis integration
 - **Decision:** ship a ready-made adapter (e.g. `modde.ioh.tracked(optimizer)`, or the optimizer exposing tracked properties directly) so `ioh.logger.Analyzer(...).watch(...)` / `ioh.Experiment(logged_attributes=...)` works without the 0.0.4 wrapper class.
 - **Status:** POSTPONED (2026-11-19): a dedicated logging/analysis integration is a post-1.0 feature (FR-7). What exists stays as it is: `modde.ModularDE` exposes its statistics as plain attributes, which ioh loggers can already watch.
+- **Amendment (2026-12-22, FR-7):** a constructor argument `log_to` on `ModularDE` (and `fmin`): a folder path creates an `ioh.logger.Analyzer` with every resolved setting, the preset and the modde version as experiment attributes and the seed as a run attribute, watching the tracked statistics (FR-1), closed when the run ends; an ioh logger of the user is attached and watched but left open (several runs in one data set). Chosen over a separate `modde.ioh_logger(opt, ...)` helper and a documentation recipe. Not for `AskTellDE`, which has no problem object.
 
 ### D-B9 🟠 Benchmark suites for validation
 - **Context:** BBOB, CEC2013 and CEC2022 are available in ioh 0.3.22. CEC2014/2017, where the L-SHADE and jSO results were published, are **not**.
@@ -520,3 +522,4 @@ Sections A–E are the 1.0 decisions, all closed. Plan: [04_scope_extension.md](
 | 2026-11-25 | Opt-in priors for the configuration space, weights from a dedicated study (D-F7). | D-F7, D-C7 |
 | 2026-11-24 | Phase 6 plan decisions: `modde.legacy` deprecation announced without a removal version; finished plans archived; survey report stays local; milestones M6.1–M6.6 in order with presets jSO, JADE, NL-SHADE-RSP, LSHADE-RSP and L-SRTDE-like; operator refactor only within a few percent CPU time; FR-4 deferred. | D-F1 … D-F6 |
 | 2026-12-22 | Priors table filled from prior study v1 (1.0.0 space); weight 1 for options needed on some function, median enrichment otherwise; TARGET base set to 1 by hand. Phase 6 options keep weight 1 until a rerun (D-F7). | D-F7, `_priors.py` |
+| 2026-12-22 | FR-1: `track=[...]` and per-generation `history` in the Python front ends; FR-7: `log_to` on `ModularDE`; FR-6: Linux aarch64 wheels. | D-A20, D-B8, D-A18 |

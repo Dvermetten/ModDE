@@ -13,6 +13,7 @@ from ._common import (SettingsMixin, TrackedMixin, as_int, check_settings_alone,
                       setting_sources, user_names_of,
                       warn_nan)
 from ._settings import settings_from_dict, settings_to_dict
+from ._tracking import Tracker, parse_track
 
 
 class AskTellDE(SettingsMixin, TrackedMixin):
@@ -36,12 +37,13 @@ class AskTellDE(SettingsMixin, TrackedMixin):
 
     Settings as for :class:`ModularDE`: ``preset`` or ``config``, plus keyword
     settings, or complete core ``settings`` (then ``dim``, ``lb`` and ``ub`` come from
-    them and nothing else may be given).
+    them and nothing else may be given). ``track`` as for :class:`ModularDE`: the
+    statistics are recorded in ``history`` after every generation told.
     """
 
     def __init__(self, dim: int | None = None, lb: Any = None, ub: Any = None, *,
                  budget: int | None = None, preset: str | None = None, config: Any = None,
-                 settings: _core.Settings | None = None, **kwargs: Any) -> None:
+                 settings: _core.Settings | None = None, track: Any = None, **kwargs: Any) -> None:
         object.__setattr__(self, "_state", {})
         preset_only: set[str] = set()
         user_names: set[str] | None = None
@@ -65,6 +67,7 @@ class AskTellDE(SettingsMixin, TrackedMixin):
             user_names = set(settings_to_dict(self.core.settings, user_only=True))
         self._state.update(sources=setting_sources(self.core.settings, preset_only, user_names), preset=preset)
         emit_warnings(self.core, preset_only, user_names, arm_names)
+        self._tracker = Tracker(parse_track(track, self.core.settings.track_evaluations))
         self._pending: tuple[str, np.ndarray, Any] | None = None
         self._single: dict[str, Any] | None = None
 
@@ -133,12 +136,14 @@ class AskTellDE(SettingsMixin, TrackedMixin):
                     return  # adapt() follows after the opposite points are told
                 core.adapt()
             core.update_stats()
+            self._tracker.record(self)
         else:  # opposition
             core.record_evaluations(points, f)
             core.finish_opposition(f)
             if not core.break_conditions():
                 core.adapt()
             core.update_stats()
+            self._tracker.record(self)
         warn_nan(core, self._state)
 
     # ------------------------------------------------------------------ one point at a time

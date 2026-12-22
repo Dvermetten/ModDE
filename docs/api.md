@@ -34,6 +34,8 @@
 
 ::: modde.configspace.module_info
 
+::: modde._tracking.statistic_info
+
 ## irace
 
 ::: modde.irace.write_irace_files

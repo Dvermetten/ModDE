@@ -148,6 +148,21 @@
   [Migrating from 0.0.4](migration.md)), or pin `modde==0.0.4` to keep the old
   implementation.
 
+**Statistics and logging**
+
+- `track=[...]` on `ModularDE`, `AskTellDE` and `fmin` chooses statistics to
+  record once per generation in `opt.history`: names from
+  `modde.statistic_info()` or your own functions `f(opt)`. `history` always
+  holds `generation`, `evaluations` and `best_f`; `opt.record()` adds a row
+  when you run the single steps yourself (FR-1).
+- New statistics, also readable as attributes: `archive_size`, `diversity`
+  (population spread relative to the bounds), `F_mean`, `CR_mean` and
+  `CR_memory_mean`.
+- `log_to="folder"` on `ModularDE` and `fmin` writes the run for IOHanalyzer:
+  every resolved setting as an experiment attribute, the seed as a run
+  attribute and the tracked statistics next to the objective values. An ioh
+  logger of your own can be passed instead (FR-7).
+
 **Platforms**
 
 - Wheels for Linux aarch64 (manylinux_2_28), built natively on GitHub's arm64

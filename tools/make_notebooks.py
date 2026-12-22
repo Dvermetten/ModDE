@@ -485,17 +485,23 @@ problem = ioh.get_problem(15, instance=1, dimension=10)   # BBOB f15, rotated Ra
 `step()` runs one generation and returns `False` when the run is over. Between
 generations everything can be read: the population (an `(n, d)` array), its
 fitness, the population size `lambda_`, the archive, the SHADE memories, ...
+
+To follow such values over the run, name them in `track`: they are then recorded
+once per generation in `opt.history`, next to `generation`, `evaluations` and
+`best_f` (`modde.statistic_info()` lists the names). Your own functions of the
+optimizer can be tracked too.
 """),
     code("""
-opt = modde.ModularDE(problem, budget=50_000, preset="L-SHADE", seed=1)
-rows = []
-while opt.step():
-    memory_CR = opt.memory_CR                      # NaN marks a terminal slot (CR = 0)
-    rows.append((opt.evaluations, opt.best_f - problem.optimum.y, opt.lambda_, len(opt.archive),
-                 np.mean(opt.memory_F), np.mean(np.nan_to_num(memory_CR)),
-                 opt.population.std(axis=0).mean()))      # diversity: mean spread per coordinate
-evals, precision, lam, archive, mF, mCR, spread = map(np.array, zip(*rows))
-print(f"{len(rows)} generations, final precision {precision[-1]:.2e}")
+def spread(opt):                                     # your own statistic: mean std per coordinate
+    return opt.population.std(axis=0).mean()
+
+opt = modde.ModularDE(problem, budget=50_000, preset="L-SHADE", seed=1,
+                      track=["lambda_", "archive_size", "F_memory_mean", "CR_memory_mean", spread])
+opt.run()
+h = opt.history                                      # numpy arrays, one value per generation
+evals, precision = h["evaluations"], h["best_f"] - problem.optimum.y
+lam, archive, mF, mCR, spread = h["lambda_"], h["archive_size"], h["F_memory_mean"], h["CR_memory_mean"], h["spread"]
+print(f"{len(evals)} generations, final precision {precision[-1]:.2e}")
 """),
     code("""
 fig, ax = plt.subplots(2, 2, figsize=(10, 6), sharex=True)
@@ -517,9 +523,10 @@ fig.tight_layout()
 """),
     md("""
 The population shrinks linearly (L-SHADE's population size reduction) and the
-archive with it. Diversity is computed here from the population array itself;
-the logged statistic `popstd` is something else (the standard deviation over
-all coordinates of all individuals pooled together, as in 0.0.4).
+archive with it. The spread is computed here by the function `spread`; the
+built-in statistic `diversity` is the same spread relative to the width of the
+bounds, and `popstd` is something else (the standard deviation over all
+coordinates of all individuals pooled together, as in 0.0.4).
 
 ## Step by step
 
@@ -553,12 +560,24 @@ to try your own operators while modde does the rest.
 
 ## Logging the state with ioh
 
-To store these values for every evaluation instead, attach an ioh logger that
-**watches** the optimizer and set `track_evaluations=True`; see the
-[Quickstart](01_quickstart.ipynb) and [Benchmarking](04_benchmarking.ipynb)
-notebooks. The attributes that can be watched are `curr_F`, `curr_CR`,
-`corrected`, `corr_so_far`, `CS`, `ED`, `popmean`, `popstd`, `F_memory_mean`
-and `generation`.
+`log_to` writes the run for IOHanalyzer: the objective values, the tracked
+statistics next to them, every setting as an experiment attribute and the seed
+as a run attribute. Per-evaluation statistics (`curr_F`, `curr_CR`,
+`corrected`, `CS`, `ED`) need `track_evaluations=True`. See also the
+[Benchmarking](04_benchmarking.ipynb) notebook.
+"""),
+    code("""
+import json, pathlib, tempfile
+
+folder = pathlib.Path(tempfile.mkdtemp()) / "L-SHADE"
+problem.reset()
+opt = modde.ModularDE(problem, budget=5_000, preset="L-SHADE", seed=1,
+                      track=["diversity", "F_mean"], log_to=folder)
+opt.run()
+info = json.loads(next(folder.glob("*.json")).read_text())
+print("columns:", info["attributes"])
+print("some settings:", {k: v for a in info["experiment_attributes"] for k, v in a.items()
+                         if k in ("preset", "adaptation_method_F", "population_reduction")})
 """),
 ]
 

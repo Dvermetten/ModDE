@@ -2,6 +2,7 @@
 settings from preset / config / keywords, warnings, and the tracked attributes."""
 from __future__ import annotations
 
+import math
 import numbers
 import warnings
 from typing import Any
@@ -11,10 +12,11 @@ import numpy as np
 from . import _core
 from . import _registry as R
 from ._settings import _short, arm_overrides, settings_from_dict, settings_to_dict, translate_names
+from ._tracking import STATISTICS
 
-#: Attributes of the optimizer state that an ioh logger can watch.
-TRACKED = ("curr_F", "curr_CR", "corrected", "corr_so_far", "CS", "ED", "popmean", "popstd",
-           "F_memory_mean", "generation", "restarts", "success_rate", "archive_prob")
+#: Attributes of the optimizer state that an ioh logger can watch (the statistics of the
+#: catalogue except ``evaluations`` and ``best_f``, which ioh records itself).
+TRACKED = tuple(name for name in STATISTICS if name not in ("evaluations", "best_f"))
 
 #: Where a value of a run came from (``describe()``).
 SOURCE_TEXT = ("user: set by you; preset: from the preset; default; derived: computed from other settings; "
@@ -280,6 +282,60 @@ class TrackedMixin:
         """Probability of taking the archive member from the archive (``archive_selection="ADAPTIVE"``;
         0.5 otherwise)."""
         return self.core.archive_prob
+
+    @property
+    def archive_size(self) -> int:
+        """Number of solutions in the archive."""
+        archive = self.core.archive
+        return 0 if archive is None else len(archive)
+
+    @property
+    def diversity(self) -> float:
+        """Mean over the coordinates of the population's standard deviation, relative to the width
+        of the bounds (NaN before the first population)."""
+        X = np.asarray(self.core.population)
+        if X.size == 0:
+            return math.nan
+        width = np.asarray(self.core.settings.ub, dtype=float) - np.asarray(self.core.settings.lb, dtype=float)
+        return float(np.mean(X.std(axis=0) / width))
+
+    @property
+    def F_mean(self) -> float:
+        """Mean F used in the last generation (NaN before the first)."""
+        F = np.asarray(self.core.F_used)
+        return float(F.mean()) if F.size else math.nan
+
+    @property
+    def CR_mean(self) -> float:
+        """Mean CR used in the last generation (NaN before the first)."""
+        CR = np.asarray(self.core.CR_used)
+        return float(CR.mean()) if CR.size else math.nan
+
+    @property
+    def CR_memory_mean(self) -> float:
+        """Mean of the SHADE CR memory with terminal slots as 0 (NaN without SHADE CR adaptation)."""
+        if self.core.settings.adaptation_method_CR.name not in ("SHADE", "LSHADE"):
+            return math.nan
+        return float(np.mean(np.nan_to_num(np.asarray(self.core.memory_CR), nan=0.0)))
+
+    # ------------------------------------------------------------------ history (FR-1)
+
+    @property
+    def history(self) -> dict[str, np.ndarray]:
+        """The tracked statistics, one value per generation: ``generation``, ``evaluations``,
+        ``best_f`` and those chosen with ``track=[...]`` (see :func:`modde.statistic_info`)."""
+        return self._tracker.history()
+
+    @property
+    def tracked(self) -> list[str]:
+        """Names of the statistics recorded in :attr:`history`."""
+        return self._tracker.names
+
+    def record(self) -> None:
+        """Add the current values of the tracked statistics to :attr:`history`. ``step()`` and
+        ``tell()`` do this after every generation; call it yourself when running the single
+        steps (``mutate()``, ``crossover()``, ...)."""
+        self._tracker.record(self)
 
 
 def writable_core_properties() -> frozenset[str]:

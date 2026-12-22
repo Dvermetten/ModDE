@@ -11,6 +11,7 @@ from . import _core
 from ._common import (SettingsMixin, TrackedMixin, as_int, check_settings_alone, collect_values, emit_warnings,
                       setting_sources, user_names_of, warn_nan, writable_core_properties)
 from ._settings import settings_from_dict, settings_to_dict
+from ._tracking import Tracker, make_logger, parse_track
 
 _wrap_counter = itertools.count()
 _CORE_WRITABLE = writable_core_properties()
@@ -85,6 +86,18 @@ class ModularDE(SettingsMixin, TrackedMixin):
         problem receives an ``(n, d)`` array. For a plain callable this needs
         ``wrap=False``: the callable then receives an ``(n, d)`` array and returns
         ``n`` values, and the optimizer counts the budget itself.
+    track:
+        Statistics to record in ``opt.history`` once per generation (and to log with
+        ``log_to``): names from :func:`modde.statistic_info` (e.g. ``"lambda_"``,
+        ``"diversity"``, ``"F_mean"``), callables ``f(opt) -> value`` named by their
+        ``__name__``, or ``(name, callable)`` pairs.
+    log_to:
+        Log the run with ioh for IOHanalyzer: a folder path (an ``ioh.logger.Analyzer`` is
+        created there, with every resolved setting as an experiment attribute and the seed
+        as a run attribute, and closed when the run ends), or an ioh logger of your own
+        (attached and left open). The logger watches the tracked statistics; it is
+        available as ``opt.logger``. Needs an ioh problem (plain callables are wrapped by
+        default).
 
     Notes
     -----
@@ -99,14 +112,18 @@ class ModularDE(SettingsMixin, TrackedMixin):
       ``F_used``, ``CR_used``, ``donors``, ``trials``, ``archive``, ``memory_F``,
       ...) is available as attributes; writable ones can be assigned between steps
       (shapes are checked). ``opt.settings`` returns a copy of the resolved settings.
+    - **Statistics:** ``opt.history`` holds ``generation``, ``evaluations`` and ``best_f``
+      for every generation, plus the statistics chosen with ``track``.
     - **Logging:** ``curr_F``, ``curr_CR``, ``corrected``, ``popmean``, ... can be
-      watched by an ioh logger; per-evaluation values need ``track_evaluations=True``.
+      watched by an ioh logger, or logged with ``log_to``; per-evaluation values need
+      ``track_evaluations=True``.
     """
 
     def __init__(self, problem: Any, *, budget: int | None = None, dim: int | None = None,
                  lb: Any = None, ub: Any = None, preset: str | None = None, config: Any = None,
                  settings: _core.Settings | None = None, wrap: bool = True,
-                 vectorized: bool | None = None, **kwargs: Any) -> None:
+                 vectorized: bool | None = None, track: Any = None, log_to: Any = None,
+                 **kwargs: Any) -> None:
         state: dict[str, Any] = {}
         object.__setattr__(self, "_state", state)
         if settings is not None:
@@ -201,6 +218,15 @@ class ModularDE(SettingsMixin, TrackedMixin):
             self._vectorized = bool(vectorized)
         self._started = False
 
+        items = parse_track(track, self.core.settings.track_evaluations)
+        self._tracker = Tracker(items)
+        self.logger = None
+        self._own_logger = False
+        if log_to is not None:
+            if not self._ioh:
+                raise ValueError("log_to needs an ioh problem: leave wrap=True for a plain callable")
+            self.logger, self._own_logger = make_logger(self, log_to, items)
+
     # ------------------------------------------------------------------ running
 
     def _start(self) -> None:
@@ -223,10 +249,22 @@ class ModularDE(SettingsMixin, TrackedMixin):
         """One generation (the first call also initialises). Returns False once finished."""
         self._start()
         if self.break_conditions():
+            self._finish()
             return False
         more = self.core.step(self._f, self._vectorized)
         warn_nan(self.core, self._state)
-        return more and not self.break_conditions()
+        self._tracker.record_if_new(self)
+        more = more and not self.break_conditions()
+        if not more:
+            self._finish()
+        return more
+
+    def _finish(self) -> None:
+        """At the end of the run: close the logger that ``log_to`` created."""
+        if self._own_logger and self.logger is not None:
+            self.problem.detach_logger()
+            self.logger.close()
+            self._own_logger = False
 
     def run(self) -> "ModularDE":
         """Step until a termination condition holds. Returns the optimizer itself."""

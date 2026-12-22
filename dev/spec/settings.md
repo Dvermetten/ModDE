@@ -104,4 +104,4 @@ is always exact.
 
 `ED` and `CS` are 0 for individuals that were not corrected. During initialisation and oppositional jumps, `curr_F` and `curr_CR` are those of the individual being evaluated (for opposite points: inherited from the source), and `corrected` is false.
 
-Customisable statistics come after 1.0 (FR-1).
+**Customisable statistics (FR-1, Phase 6).** The Python front ends add per-generation statistics computed from the state: `lambda_`, `archive_size`, `diversity` (mean over coordinates of the population's standard deviation divided by `ub − lb`), `F_mean` / `CR_mean` (means of `F̃` / `CR̃` of the last generation), `CR_memory_mean` (mean of the CR memory with terminal slots as 0; NaN without SHADE CR). `track=[...]` chooses statistics by name (catalogue `modde._tracking.STATISTICS`) or as user callables `f(opt)`; `step()` / `tell()` append one row per generation to `history` (always `generation`, `evaluations`, `best_f`). They read the state only, so they draw nothing and the random stream is unchanged. `log_to` (ModularDE) attaches an ioh `Analyzer` that watches the tracked statistics (FR-7).
