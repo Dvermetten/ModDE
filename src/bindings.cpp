@@ -73,11 +73,15 @@ namespace
         Objective o;
         if (vectorized)
         {
-            nb::object asarray = nb::module_::import_("numpy").attr("asarray");
+            // numpy.asarray, looked up once (make_objective runs on every step); deliberately
+            // never released, so it outlives the module at interpreter shutdown
+            static PyObject *asarray_ptr = nb::object(nb::module_::import_("numpy").attr("asarray")).release().ptr();
+            nb::handle asarray(asarray_ptr);
             o.batch = [f, asarray](const Matrix &X) -> Vector
             {
                 RowMatrix Xt = X.transpose();
-                nb::object res = f(nb::cast(Xt, nb::rv_policy::copy));
+                // the array takes over Xt's buffer instead of copying it
+                nb::object res = f(nb::cast(std::move(Xt), nb::rv_policy::move));
                 nb::object arr = asarray(res, "dtype"_a = "float64").attr("ravel")();
                 return nb::cast<Vector>(arr);
             };

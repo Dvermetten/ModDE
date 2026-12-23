@@ -258,6 +258,7 @@ namespace modde
 
     void ModularDE::crossover()
     {
+        p.eigen_bases.clear();
         for_each_scope(true, [&](const OperatorScope &scope) { apply_crossover(p, scope); });
     }
 

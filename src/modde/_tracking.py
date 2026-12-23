@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import math
+import operator
 import os
 import warnings
 from collections.abc import Callable, Sequence
@@ -24,7 +25,7 @@ class Statistic(NamedTuple):
 
 
 def _attr(name: str) -> Callable[[Any], Any]:
-    return lambda opt: getattr(opt, name)
+    return operator.attrgetter(name)  # C-implemented: recorded once per generation
 
 
 #: Recorded in ``history`` in every run.
@@ -135,7 +136,8 @@ class Tracker:
 
     def record_if_new(self, opt: Any) -> None:
         """Record unless nothing happened since the last row (a step after the end of the run)."""
-        mark = (int(opt.core.stats.generation), int(opt.core.stats.evaluations))
+        stats = opt.core.stats
+        mark = (int(stats.generation), int(stats.evaluations))
         if mark != self.last_mark and mark[1] > 0:
             self.last_mark = mark
             self.record(opt)

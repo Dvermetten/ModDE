@@ -178,6 +178,18 @@
   attribute and the tracked statistics next to the objective values. An ioh
   logger of your own can be passed instead (FR-7).
 
+**Performance** (results unchanged: identical best points, evaluations and histories)
+
+- Classic DE, L-SHADE and jSO run about 8–17% faster per evaluation (d = 10 and
+  100), mainly because bound correction tests the bounds before dividing and
+  computes its statistics (`CS`, `ED`) without temporary vectors.
+- Ensemble arms with the same eigen crossover settings share the eigenbasis of a
+  generation: an ensemble of three eigen-crossover arms runs about twice as fast.
+- Fewer copies per generation: the trials of the crossover, and the batch passed
+  to a vectorised objective (handed to numpy instead of copied).
+- Less Python work per generation: statistics are read without wrapper
+  functions, and `diversity` and `CR_memory_mean` no longer copy the settings.
+
 **Platforms**
 
 - Wheels for Linux aarch64 (manylinux_2_28), built natively on GitHub's arm64

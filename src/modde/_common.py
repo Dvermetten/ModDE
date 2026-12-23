@@ -231,6 +231,17 @@ class TrackedMixin:
 
     core: _core.ModularDE
 
+    def _run_constants(self) -> dict:
+        """Settings that stay fixed during a run, read once (``core.settings`` copies all settings,
+        including the arms and the provenance, on every access)."""
+        const = self._state.get("run_constants")
+        if const is None:
+            s = self.core.settings
+            const = self._state["run_constants"] = {
+                "width": np.asarray(s.ub, dtype=float) - np.asarray(s.lb, dtype=float),
+                "shade_CR": s.adaptation_method_CR.name in ("SHADE", "LSHADE")}
+        return const
+
     @property
     def curr_F(self) -> float:
         """F used for the last evaluated point (NaN unless ``track_evaluations=True``)."""
@@ -312,8 +323,7 @@ class TrackedMixin:
         X = np.asarray(self.core.population)
         if X.size == 0:
             return math.nan
-        width = np.asarray(self.core.settings.ub, dtype=float) - np.asarray(self.core.settings.lb, dtype=float)
-        return float(np.mean(X.std(axis=0) / width))
+        return float(np.mean(X.std(axis=0) / self._run_constants()["width"]))
 
     @property
     def F_mean(self) -> float:
@@ -330,7 +340,7 @@ class TrackedMixin:
     @property
     def CR_memory_mean(self) -> float:
         """Mean of the SHADE CR memory with terminal slots as 0 (NaN without SHADE CR adaptation)."""
-        if self.core.settings.adaptation_method_CR.name not in ("SHADE", "LSHADE"):
+        if not self._run_constants()["shade_CR"]:
             return math.nan
         M = np.asarray(self.core.memory_CR)
         return float(np.mean(np.where(np.isnan(M) | (M < 0), 0.0, M)))  # NaN or -1: terminal

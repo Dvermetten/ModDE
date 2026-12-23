@@ -107,6 +107,16 @@ namespace modde
         Vector CR_actual;       //!< fraction of coordinates each trial took from its donor
         bool crossover_was_exp = false;   //!< this generation's crossover was exponential
         bool crossover_was_eigen = false; //!< this generation's crossover was in the eigenbasis
+        //! Eigenbasis B and the transformed population and donors (B^T X, B^T V) of this generation,
+        //! shared by ensemble arms with the same subset settings (X and V do not change between
+        //! the arms' crossovers). Cleared at the start of each crossover step.
+        struct EigenBasis
+        {
+            EigenSubset subset;
+            Float subset_size;
+            Matrix B, Xb, Vb;
+        };
+        std::vector<EigenBasis> eigen_bases;
         Matrix V;               //!< donors, d x lambda
         Matrix U;               //!< trials before bound correction
         Matrix U_corrected;     //!< trials after bound correction

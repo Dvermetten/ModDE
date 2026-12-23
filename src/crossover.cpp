@@ -79,30 +79,40 @@ namespace modde
         const bool ramp = m.crossover == CrossoverType::BIN_EXP && m.crossover_bin_CR == CrossoverBinCR::RAMP;
         const Float ramp_CR = std::max<Float>(0.0, 2.0 * p.progress() - 1.0);
 
-        Matrix B;
-        Matrix Xb, Vb;
+        const Parameters::EigenBasis *basis = nullptr;
         if (eigen)
         {
-            Matrix subset; // ALL: the population itself, without a copy
-            if (m.eigen_crossover_subset != EigenSubset::ALL)
+            const auto subset_type = m.eigen_crossover_subset;
+            const Float subset_size = *s.eigen_crossover_subset_size;
+            for (const auto &e : p.eigen_bases) // computed already for another arm
+                if (e.subset == subset_type && (subset_type == EigenSubset::ALL || e.subset_size == subset_size))
+                    basis = &e;
+            if (!basis)
             {
-                const Indices sel = eigen_subset(p, s);
-                subset.resize(d, static_cast<Index>(sel.size()));
-                for (Index j = 0; j < subset.cols(); ++j)
-                    subset.col(j) = p.pop.X.col(sel[static_cast<size_t>(j)]);
+                Parameters::EigenBasis e{subset_type, subset_size, {}, {}, {}};
+                Matrix subset; // ALL: the population itself, without a copy
+                if (subset_type != EigenSubset::ALL)
+                {
+                    const Indices sel = eigen_subset(p, s);
+                    subset.resize(d, static_cast<Index>(sel.size()));
+                    for (Index j = 0; j < subset.cols(); ++j)
+                        subset.col(j) = p.pop.X.col(sel[static_cast<size_t>(j)]);
+                }
+                const Matrix &S = subset_type == EigenSubset::ALL ? p.pop.X : subset;
+                const Index k = S.cols();
+                const Vector mean = S.rowwise().mean();
+                const Matrix centred = S.colwise() - mean;
+                const Matrix C = centred * centred.transpose() / static_cast<Float>(k - 1);
+                Eigen::SelfAdjointEigenSolver<Matrix> solver(C);
+                e.B = solver.eigenvectors();
+                e.Xb = e.B.transpose() * p.pop.X; // KI-16: B^T x, not B x
+                e.Vb = e.B.transpose() * p.V;
+                p.eigen_bases.push_back(std::move(e));
+                basis = &p.eigen_bases.back();
             }
-            const Matrix &S = m.eigen_crossover_subset == EigenSubset::ALL ? p.pop.X : subset;
-            const Index k = S.cols();
-            const Vector mean = S.rowwise().mean();
-            const Matrix centred = S.colwise() - mean;
-            const Matrix C = centred * centred.transpose() / static_cast<Float>(k - 1);
-            Eigen::SelfAdjointEigenSolver<Matrix> solver(C);
-            B = solver.eigenvectors();
-            Xb = B.transpose() * p.pop.X; // KI-16: B^T x, not B x
-            Vb = B.transpose() * p.V;
         }
-        const Matrix &Xs = eigen ? Xb : p.pop.X;
-        const Matrix &Vs = eigen ? Vb : p.V;
+        const Matrix &Xs = eigen ? basis->Xb : p.pop.X;
+        const Matrix &Vs = eigen ? basis->Vb : p.V;
 
         Matrix Us = Xs;
         if (scope.arm <= 0)
@@ -145,13 +155,16 @@ namespace modde
         }
         if (scope.arm < 0)
         {
-            p.U = eigen ? Matrix(B * Us) : Us;
+            if (eigen)
+                p.U.noalias() = basis->B * Us;
+            else
+                p.U = std::move(Us); // no second copy
             return;
         }
         if (scope.arm == 0)
             p.U.resize(d, n);
         for (Index i = 0; i < n; ++i)
             if (scope.includes(p, i))
-                p.U.col(i) = eigen ? Vector(B * Us.col(i)) : Vector(Us.col(i));
+                p.U.col(i) = eigen ? Vector(basis->B * Us.col(i)) : Vector(Us.col(i));
     }
 } // namespace modde
