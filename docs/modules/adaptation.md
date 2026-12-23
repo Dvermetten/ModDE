@@ -86,17 +86,20 @@ update are 0, the slot becomes terminal and gives $CR_i = 0$. With
 terminal for the rest of the run. With `"NUMERIC"` (the original codes of
 L-SHADE, iL-SHADE and jSO) the terminal value is the number $-1$: it is
 smoothed like any other value, a negative slot gives $CR_i = 0$, and a later
-update can make the slot positive again. With `"RESET"` (the NL-SHADE-RSP
-code) there is no terminal value: the Lehmer mean is used, and 0.5 when the
-weighted sum of the successful CRs is (almost) 0.
+update can make the slot positive again.
 
-Two more rules come from the NL-SHADE-RSP code. With `memory_no_success="RESET"`, a
-generation without successful trials sets the current slot to $F = CR = 0.5$
-(without moving on; the default `KEEP` leaves the memory unchanged). With
-`memory_F_record="LAST"`, every success records the same F: the one drawn last
-in the generation, before truncation at 1. The latter is how the authors' code
-behaves (it stores a variable left over from the sampling loop). It is an option
-so that the `NL-SHADE-RSP` preset reproduces the code.
+`memory_code_rules="NL_SHADE_RSP"` reproduces the memory update of the
+NL-SHADE-RSP code, with three rules:
+
+- there is no terminal value (it replaces `memory_terminal_CR`): the Lehmer mean
+  is used, and 0.5 when the weighted sum of the successful CRs is (almost) 0;
+- a generation without successful trials sets the current slot to
+  $F = CR = 0.5$, without moving on (by default the memory stays unchanged);
+- with `adaptation_method_F="SHADE"`, every success records the same F: the one
+  drawn last in the generation, before truncation at 1. This is how the
+  authors' code behaves (it stores a variable left over from the sampling loop).
+
+It exists so that the `NL-SHADE-RSP` preset reproduces the code.
 
 ### Crossover-rate sorting (`CR_sorting`)
 

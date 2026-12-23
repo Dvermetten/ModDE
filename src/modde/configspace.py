@@ -38,7 +38,8 @@ def get_configspace(
       its module being active.
 
     The default configuration is classic DE/rand/1/bin. Every configuration in
-    the space is valid (no forbidden clauses are needed).
+    the space is valid (no forbidden clauses are needed), up to d = 1111 (Sobol
+    sampling has direction numbers for 1111 dimensions).
 
     For tools that show the space to users, every hyperparameter has a short description
     and its module in ``hp.meta`` (``{"module": ..., "info": ...}``), and the space lists
@@ -134,9 +135,24 @@ def get_presets(dim: int, cs: ConfigurationSpace | None = None) -> dict[str, Con
 
     A preset configuration can be edited and passed to ``settings_from_config``,
     ``ModularDE(config=...)`` or ``fmin(config=...)``, or used to warm-start a tuner.
+    With a restricted space (e.g. ``simplified=True``), presets that use settings the space
+    does not contain are left out with a warning: they would be different algorithms.
     """
     cs = cs or get_configspace(dim)
-    return {name: R._preset_configuration(name, int(dim), cs) for name in preset_names()}
+    tunable = {p.name for p in R.PARAMS if p.group is not None and (p.is_module or p.tune is not None)}
+    out, skipped = {}, []
+    for name in preset_names():
+        missing = sorted(k for k in R.PRESETS[name].settings(int(dim)) if k in tunable and k not in cs)
+        if missing:
+            skipped.append(f"{name} ({', '.join(missing)})")
+        else:
+            out[name] = R._preset_configuration(name, int(dim), cs)
+    if skipped:
+        import warnings
+
+        warnings.warn("presets left out, because the configuration space lacks some of their settings: "
+                      + "; ".join(skipped), UserWarning, stacklevel=2)
+    return out
 
 
 def settings_from_config(dim: int, config: Configuration | dict, **overrides: Any) -> _core.Settings:

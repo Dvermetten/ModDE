@@ -68,10 +68,13 @@ def _default(p) -> str:
 
 
 def _active(p) -> str:
-    if not p.active_when:
-        return "always"
-    return " **or** ".join(
-        f"`{c.parent}` = " + " / ".join(f"`{v}`" for v in c.values) for c in p.active_when)
+    def text(c):
+        return f"`{c.parent}` = " + " / ".join(f"`{v}`" for v in c.values)
+
+    out = " **or** ".join(text(c) for c in p.active_when) if p.active_when else "always"
+    if p.space_requires:
+        out += " (configuration space: only with " + " **and** ".join(text(c) for c in p.space_requires) + ")"
+    return out
 
 
 def param_section(p, R, base: str = "", level: str = "###") -> list[str]:

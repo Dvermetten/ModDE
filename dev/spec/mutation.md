@@ -2,7 +2,7 @@
 
 Parameters: `mutation_base`, `mutation_reference`, `mutation_n_comps`,
 `pbest_sampling`, `pbest_rate`, `pbest_rate_max`, `pbest_rate_end`, `pbest_sr_rate`,
-`pbest_sr_decay`, `pbest_exclude_target`, `pbest_exclude_until`, `donor_selection`,
+`pbest_sr_decay`, `pbest_exclude_until`, `donor_selection`,
 `donor_selection_roles`, `donor_selection_pressure`, `mutation_use_weighted_F`, `mutation_reference_scale`,
 `mutation_ordered_donors`, `use_archive`, `archive_selection` (archive maintenance:
 selection_archive.md).
@@ -54,8 +54,8 @@ also after population reduction (`lambda_min`).
 3. `k_i = max(1, round(p_i · λ))`, for `LINEAR` `k = max(2, round(p · λ))` (as in the jSO and
    iL-SHADE code), for `SUCCESS_RATE` `k = max(2, ⌊p · λ⌋)` (L-SRTDE code), all at most `λ`.
    `x_ref,i` is drawn uniformly from the `k_i` best individuals.
-4. **`pbest_exclude_target`** (Phase 6; iL-SHADE, jSO): while `t < pbest_exclude_until`
-   (default 0.5; NL-SHADE-RSP code: 1, i.e. the whole run, M6.6), redraw the p-best
+4. **`pbest_exclude_until`** (Phase 6; iL-SHADE, jSO: 0.5; NL-SHADE-RSP code: 1, i.e. the whole
+   run, M6.6; default 0, never): while `t < pbest_exclude_until`, redraw the p-best
    individual until it differs from `i`. Not possible when `k_i = 1` and `i` is the best
    individual; then `x_ref,i = x_i` (the reference term vanishes).
 
@@ -140,7 +140,7 @@ term only (§5).
 
 ## Random draws
 Per individual: the distinct parents; for `PBEST`, `p_i` (if `RANDOM`) and the
-index among the top `k_i` (plus redraws with `pbest_exclude_target`); for the archive term, one
+index among the top `k_i` (plus redraws with `pbest_exclude_until`); for the archive term, one
 index plus redraws. With rank-based selection (§4a) the parents are drawn one at a time (one
 uniform number per draw and redraw; one more for the archive decision when `r2` is ranked), so
 the random stream differs from the `UNIFORM` path even for uniformly drawn members. With

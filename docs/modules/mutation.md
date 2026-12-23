@@ -67,9 +67,10 @@ The pool sizes are rounded as in each algorithm's code. In detail:
   successes give a small, greedy pool; few successes a large one. The pool has
   at least 2 individuals. L-SRTDE uses 0.7 and 7.
 
-With `pbest_exclude_target=True`, the p-best individual differs from the target
-$x_i$ while $t <$ `pbest_exclude_until`: by default during the first half of the
-budget (0.5, iL-SHADE and jSO); NL-SHADE-RSP uses 1.0, the whole run.
+With `pbest_exclude_until` > 0, the p-best individual differs from the target
+$x_i$ while $t <$ `pbest_exclude_until`: iL-SHADE and jSO use 0.5, the first
+half of the budget; NL-SHADE-RSP uses 1.0, the whole run. The default 0 never
+excludes the target.
 
 ### Rank-based selection (`donor_selection`)
 

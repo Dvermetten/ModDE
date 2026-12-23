@@ -1,4 +1,5 @@
 """irace export (D-C10)."""
+import os
 import re
 import shutil
 import subprocess
@@ -20,12 +21,16 @@ def test_parameter_file_lists_every_hyperparameter(cs):
     assert len(lines) == len(list(cs.values()))
     by_name = {l.split()[0]: l for l in lines}
     assert re.search(r'"--lambda0 "\s+i,log\s+\(7, 250\)$', by_name["lambda0"])
-    assert re.search(r'"--F0 "\s+r\s+\(0.1, 1.5\)$', by_name["F0"])
+    assert re.search(r'"--F0 "\s+r\s+\(0.1, 1.5\) \| adaptation_method_F %in% c\("NONE", "SHADE", '
+                     r'"SHADE_MODIFIED", "JDE"\)$', by_name["F0"])  # not with SUCCESS_RATE
     assert "c      (RAND, BEST, TARGET)" in by_name["mutation_base"]
     assert by_name["archive_rate"].endswith('| use_archive == "True"')
     assert by_name["pbest_rate"].endswith('| pbest_sampling %in% c("FIXED", "LINEAR")')
     assert by_name["pbest_rate_end"].endswith('| pbest_sampling == "LINEAR"')
-    assert '|| (adaptation_method_CR %in% c("SHADE", "LSHADE"))' in by_name["memory_size"]
+    assert '| (adaptation_method_CR %in% c("SHADE", "LSHADE"))' in by_name["memory_size"]
+    assert "||" not in text and "&&" not in text  # irace 4 accepts only | and &
+    assert by_name["mutation_ordered_donors"].endswith(
+        '| (mutation_reference %in% c("RAND", "BEST", "PBEST")) & (use_archive == "False")')
 
 
 def test_configurations_file(cs):
@@ -61,12 +66,24 @@ def test_write_files(tmp_path):
     assert "L-SHADE" in paths["configurations"].read_text()
 
 
-@pytest.mark.skipif(shutil.which("Rscript") is None, reason="R / irace not installed")
-def test_irace_reads_the_files(tmp_path):
-    paths = irace.write_irace_files(tmp_path, dim=4)
-    code = (f'library(irace); p <- readParameters("{paths["parameters"].as_posix()}"); '
+def _no_irace(reason):
+    """Skip, or fail where irace is required (CI's irace job sets MODDE_REQUIRE_IRACE)."""
+    if os.environ.get("MODDE_REQUIRE_IRACE"):
+        pytest.fail(f"{reason} (required: MODDE_REQUIRE_IRACE is set)")
+    pytest.skip(reason)
+
+
+@pytest.mark.parametrize("dim", [1, 4, 100])
+def test_irace_reads_the_files(tmp_path, dim):
+    if shutil.which("Rscript") is None:
+        _no_irace("R not installed")
+    paths = irace.write_irace_files(tmp_path, dim=dim)
+    code = (f'library(irace); p <- readParameters("{paths["parameters"].as_posix()}", digits = {irace.DIGITS}); '
             f'c <- readConfigurationsFile("{paths["configurations"].as_posix()}", p); cat(nrow(c))')
     out = subprocess.run(["Rscript", "-e", code], capture_output=True, text=True)
     if "there is no package called" in out.stderr:
-        pytest.skip("irace R package not installed")
+        _no_irace("irace R package not installed")
     assert out.returncode == 0, out.stderr
+    n_rows = len(paths["configurations"].read_text().splitlines()) - 1 - sum(
+        line.startswith("##") for line in paths["configurations"].read_text().splitlines())
+    assert int(out.stdout.split()[-1]) == n_rows

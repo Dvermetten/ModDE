@@ -1,5 +1,10 @@
 # Operator ensemble
 
+!!! warning "Experimental"
+    The ensemble is new in 1.1 and experimental: its settings may change in a minor
+    release without a deprecation period, and no preset validates it against published
+    results yet.
+
 An ensemble runs several operator configurations ("arms") side by side in one
 population. Every generation, each individual is assigned an arm. Its donor, trial
 and (optionally) F and CR come from that arm's settings. After selection, the arms

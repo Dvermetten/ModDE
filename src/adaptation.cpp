@@ -86,7 +86,7 @@ namespace modde
                         loc = location(mem.M_F, p.rng.randint(n_slots), fixed);
                     x = p.rng.cauchy(loc, *s.shade_scale_F);
                 }
-                mem.last_F = x; // NL-SHADE-RSP's recorded F (memory_F_record = LAST)
+                mem.last_F = x; // NL-SHADE-RSP's recorded F (memory_code_rules = NL_SHADE_RSP)
                 p.F_used(i) = std::min<Float>(x, 1.0);
                 break;
             }
@@ -242,7 +242,7 @@ namespace modde
         // No successes: keep the slot, or set it to 0.5 without advancing (NL-SHADE-RSP code)
         auto no_success = [&]
         {
-            if (m.memory_no_success == MemoryNoSuccess::RESET)
+            if (m.memory_code_rules == MemoryCodeRules::NL_SHADE_RSP)
             {
                 mem.M_F(mem.k) = NO_SUCCESS_LOCATION;
                 mem.M_CR(mem.k) = NO_SUCCESS_LOCATION;
@@ -282,7 +282,7 @@ namespace modde
         const Float c = *scope.s.memory_learning_rate;
         auto smooth = [c](Float old, Float fresh) { return c == 1.0 ? fresh : (1 - c) * old + c * fresh; };
 
-        if (m.shade_F() && m.memory_F_record == MemoryFRecord::LAST)
+        if (m.adaptation_method_F == AdaptationF::SHADE && m.memory_code_rules == MemoryCodeRules::NL_SHADE_RSP)
             // NL-SHADE-RSP code (KI-54 (5)): every success records the same F, whose Lehmer mean is
             // that F; the code's guard gives 0.5 for a mean of at most 1e-6
             mem.M_F(mem.k) = smooth(mem.M_F(mem.k), mem.last_F > LEHMER_GUARD ? mem.last_F : NO_SUCCESS_LOCATION);
@@ -299,7 +299,7 @@ namespace modde
                                       : (w.array() * S_CR.array().square()).sum() /
                                             (w.array() * S_CR.array()).sum();
             Float &slot = mem.M_CR(mem.k);
-            if (m.memory_terminal_CR == MemoryTerminalCR::RESET) // NL-SHADE-RSP code: no terminal value
+            if (m.memory_code_rules == MemoryCodeRules::NL_SHADE_RSP) // NL-SHADE-RSP code: no terminal value
             {
                 const Float sum = (w.array() * S_CR.array()).sum();
                 slot = smooth(slot, sum > LEHMER_GUARD ? (w.array() * S_CR.array().square()).sum() / sum

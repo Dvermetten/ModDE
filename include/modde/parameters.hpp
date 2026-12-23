@@ -27,7 +27,7 @@ namespace modde
         Vector M_F;
         Vector M_CR;
         Index k = 0;
-        Float last_F = NaN; //!< untruncated F drawn last in the generation (memory_F_record = LAST)
+        Float last_F = NaN; //!< untruncated F drawn last in the generation (memory_code_rules = NL_SHADE_RSP)
     };
 
     //! Success record of the last selection (spec/selection_archive.md §2).

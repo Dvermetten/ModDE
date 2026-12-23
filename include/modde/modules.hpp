@@ -162,24 +162,17 @@ namespace modde
     enum class MemoryTerminalCR
     {
         STICKY,
-        NUMERIC,
-        RESET //!< no terminal value: a record with (weighted) CR sum <= 1e-6 gives 0.5 (NL-SHADE-RSP code)
+        NUMERIC
     };
 
-    //! Memory update in a generation without successes: keep the slot, or set it to F = CR = 0.5
-    //! without advancing (NL-SHADE-RSP code).
-    enum class MemoryNoSuccess
+    //! Memory update rules of an authors' code (spec/adaptation.md). NL_SHADE_RSP, the NL-SHADE-RSP
+    //! code: no terminal CR value (a record with weighted CR sum <= 1e-6 gives 0.5); a generation
+    //! without successes sets the slot to F = CR = 0.5 without advancing; with SHADE F, every success
+    //! records the untruncated F drawn last in the generation (KI-54 (5)).
+    enum class MemoryCodeRules
     {
-        KEEP,
-        RESET
-    };
-
-    //! F value recorded for a successful trial: its own F, or the untruncated F drawn last in the
-    //! generation for every success (NL-SHADE-RSP code, KI-54 (5)).
-    enum class MemoryFRecord
-    {
-        SAMPLED,
-        LAST
+        NONE,
+        NL_SHADE_RSP
     };
 
     //! Limits on F and CR by budget progress (spec/adaptation.md §4): none, jSO's or iL-SHADE's.
@@ -240,7 +233,6 @@ namespace modde
         MutationReference mutation_reference = MutationReference::NONE;
         std::size_t mutation_n_comps = 1;
         PbestSampling pbest_sampling = PbestSampling::RANDOM;
-        bool pbest_exclude_target = false;
         DonorSelection donor_selection = DonorSelection::UNIFORM;
         DonorSelectionRoles donor_selection_roles = DonorSelectionRoles::BOTH;
         bool mutation_use_weighted_F = false;
@@ -262,8 +254,7 @@ namespace modde
         MemoryFixedSlot memory_fixed_slot = MemoryFixedSlot::NONE;
         MemoryCRRecord memory_CR_record = MemoryCRRecord::SAMPLED;
         MemoryTerminalCR memory_terminal_CR = MemoryTerminalCR::STICKY;
-        MemoryNoSuccess memory_no_success = MemoryNoSuccess::KEEP;
-        MemoryFRecord memory_F_record = MemoryFRecord::SAMPLED;
+        MemoryCodeRules memory_code_rules = MemoryCodeRules::NONE;
         bool CR_sorting = false;
         ParameterCaps parameter_caps = ParameterCaps::NONE;
         PopulationReduction population_reduction = PopulationReduction::NONE;

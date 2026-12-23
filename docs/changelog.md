@@ -14,8 +14,9 @@
   in the paper or as in the original codes) and `shade_F_redraw` (redraw a
   non-positive F from a new slot or from the same slot, as the original codes do).
 - p-best: `pbest_sampling="LINEAR"` with `pbest_rate_end` (a linear schedule for
-  p, e.g. jSO's 0.25 → 0.125), and `pbest_exclude_target` (p-best differs from
-  the target in the first half of the budget). `pbest_sampling="SUCCESS_RATE"`
+  p, e.g. jSO's 0.25 → 0.125), and `pbest_exclude_until` (the fraction of the
+  budget during which p-best differs from the target: 0.5 in iL-SHADE and jSO,
+  1 in NL-SHADE-RSP; 0, the default, never). `pbest_sampling="SUCCESS_RATE"`
   (L-SRTDE) shrinks the p-best pool when many trials succeed.
 - Rank-based selection of the difference-vector members (`donor_selection`:
   `LINEAR_RANK` as in LSHADE-RSP, `EXP_RANK` with `donor_selection_pressure` as in L-SRTDE
@@ -40,7 +41,9 @@
   population has converged (`restart_tol`, `restart_equal_fraction`) or stagnates
   (`restart_stagnation`); every schedule then runs again on the remaining budget.
   `restart_keep_best` carries the best point over.
-- Operator ensembles (`ensemble`): several operator configurations ("arms") in
+- Operator ensembles (`ensemble`, **experimental**: the interface may change
+  without a deprecation period, and no preset validates it yet): several
+  operator configurations ("arms") in
   one population, each individual assigned an arm per generation
   (`ensemble_assignment`: `ROULETTE`, `SUS`, `SHARES`), with the arms' shares
   credited from their results (`ensemble_credit`: SaDE's `SUCCESS_RATE`, IMODE's
@@ -57,11 +60,10 @@
 - `archive_selection="ADAPTIVE"`: NL-SHADE-RSP's adaptive probability of taking
   x_r2 from the archive (`archive_prob`), which follows the improvements of
   trials with and without an archive member.
-- `pbest_exclude_until`: how long `pbest_exclude_target` applies (jSO: half the
-  budget; NL-SHADE-RSP: the whole run).
-- NL-SHADE-RSP's memory rules: `memory_terminal_CR="RESET"`,
-  `memory_no_success="RESET"` and `memory_F_record="LAST"` (the latter
-  reproduces a quirk of the authors' code).
+- `memory_code_rules="NL_SHADE_RSP"`: the memory update of NL-SHADE-RSP's code
+  (no terminal CR value, a reset to 0.5 after a generation without successes,
+  and, with SHADE F, the last F drawn recorded for every success: a quirk of
+  that code).
 
 **New presets**
 
@@ -88,8 +90,18 @@
   fixed F 0.55, no archive 0.81); options needed on some function keep weight 1.
 - `memory_size` is tuned in [1, max(100, 20d)] (NL-SHADE-RSP uses 20d slots).
 - Options without effect are no longer sampled: with `crossover="NONE"` the CR
-  control, `CR0` and `eigen_crossover` are inactive, and
-  `mutation_use_weighted_F` is active only when the '-to-X' term is scaled by F.
+  control, `CR0` and `eigen_crossover` are inactive; `mutation_use_weighted_F`
+  is active only when the '-to-X' term is scaled by F; `F0` is inactive with
+  `adaptation_method_F="SUCCESS_RATE"`; `memory_fixed_slot` needs SHADE F or
+  SHADE/LSHADE CR. `mutation_ordered_donors` is offered only without an archive
+  (it draws all its members from the population, so an archive would be kept but
+  never used).
+- `get_presets(dim, cs)` and `write_irace_files` leave out, with a warning,
+  presets that a restricted space (e.g. `simplified=True`) cannot represent,
+  instead of silently dropping their settings.
+- The irace files can be read by irace 4: conditions use `|` and `&`, and the
+  parameter file says which `digits` setting irace needs (`restart_tol` goes
+  down to 1e-12).
 - The source of the priors is recorded in the space (`cs.meta["modde_priors"]`).
 - `config_from_settings` warns about settings the configuration cannot reproduce
   (for example an ensemble).
@@ -123,7 +135,7 @@
 - `adaptation_method_F="LSHADE"` is accepted (L-SHADE adapts F as SHADE does).
 - `fmin`'s budget defaults to `10000 * dim`, as for `ModularDE` and `AskTellDE`.
 - Settings that only reproduce a detail of an authors' code (`shade_F_redraw`,
-  `memory_terminal_CR`, `memory_no_success`, `memory_F_record`,
+  `memory_terminal_CR`, `memory_code_rules`,
   `crossover_exp_wrap`, `archive_content`) are marked as *code details* in the
   docs and collected under "Reproducing the original code" on the module pages.
 - The docs have a state reference (every attribute of a run), a p-best overview
@@ -134,6 +146,9 @@
 
 - `AskTellDE` no longer forwards the core's methods (`run()` evaluated outside
   ask and tell); its state can be read but not assigned.
+- A seed drawn by modde (none given) is now below 2^53, so it is exact as a
+  float: the seed in an ioh log (`log_to`) or a JSON file reproduces the run.
+  `log_to` warns about a larger seed of your own.
 
 **Deprecated** (still working, with a `FutureWarning`; to be removed in 2.0)
 

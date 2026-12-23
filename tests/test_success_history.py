@@ -222,7 +222,8 @@ def test_pbest_rate_end_is_derived():
 @pytest.mark.parametrize("exclude", (True, False))
 def test_pbest_exclude_target_in_the_first_half(exclude):
     de = initialized(lambda0=10, mutation_base="TARGET", mutation_reference="PBEST",
-                     pbest_sampling="FIXED", pbest_rate=0.2, pbest_exclude_target=exclude)  # pool: top 2
+                     pbest_sampling="FIXED", pbest_rate=0.2,
+                     pbest_exclude_until=0.5 if exclude else 0.0)  # pool: top 2
     order = np.argsort(de.fitness, kind="stable")
     own = 0
     for _ in range(40):
@@ -235,7 +236,7 @@ def test_pbest_exclude_target_in_the_first_half(exclude):
 
 def test_pbest_exclude_target_ends_at_half_budget():
     de = initialized(lambda0=10, budget=18, mutation_base="TARGET", mutation_reference="PBEST",
-                     pbest_sampling="FIXED", pbest_rate=0.2, pbest_exclude_target=True)
+                     pbest_sampling="FIXED", pbest_rate=0.2, pbest_exclude_until=0.5)
     assert de.progress >= 0.5
     order = np.argsort(de.fitness, kind="stable")
     own = 0

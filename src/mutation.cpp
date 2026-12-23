@@ -52,7 +52,7 @@ namespace modde
             }
         }
         // iL-SHADE / jSO: the first half of the budget; NL-SHADE-RSP: the whole run
-        const bool exclude_target = m.pbest_exclude_target && t < *s.pbest_exclude_until;
+        const bool exclude_target = t < *s.pbest_exclude_until; // 0 (default): never
 
         // Rank-based donor selection (spec/mutation.md §4): its own drawing path, so that the
         // uniform path below keeps its random stream. Rank 0 = best; weights n - k (LINEAR_RANK,

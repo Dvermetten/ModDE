@@ -155,9 +155,8 @@ NB_MODULE(_core, m)
     bind_enum<AdaptationCR>(m, "AdaptationCR", {{"NONE", AdaptationCR::NONE}, {"SHADE", AdaptationCR::SHADE}, {"LSHADE", AdaptationCR::LSHADE}, {"JDE", AdaptationCR::JDE}});
     bind_enum<ShadeFRedraw>(m, "ShadeFRedraw", {{"NEW_SLOT", ShadeFRedraw::NEW_SLOT}, {"SAME_SLOT", ShadeFRedraw::SAME_SLOT}});
     bind_enum<MemoryWeights>(m, "MemoryWeights", {{"IMPROVEMENT", MemoryWeights::IMPROVEMENT}, {"DISTANCE", MemoryWeights::DISTANCE}, {"EQUAL", MemoryWeights::EQUAL}});
-    bind_enum<MemoryTerminalCR>(m, "MemoryTerminalCR", {{"STICKY", MemoryTerminalCR::STICKY}, {"NUMERIC", MemoryTerminalCR::NUMERIC}, {"RESET", MemoryTerminalCR::RESET}});
-    bind_enum<MemoryNoSuccess>(m, "MemoryNoSuccess", {{"KEEP", MemoryNoSuccess::KEEP}, {"RESET", MemoryNoSuccess::RESET}});
-    bind_enum<MemoryFRecord>(m, "MemoryFRecord", {{"SAMPLED", MemoryFRecord::SAMPLED}, {"LAST", MemoryFRecord::LAST}});
+    bind_enum<MemoryTerminalCR>(m, "MemoryTerminalCR", {{"STICKY", MemoryTerminalCR::STICKY}, {"NUMERIC", MemoryTerminalCR::NUMERIC}});
+    bind_enum<MemoryCodeRules>(m, "MemoryCodeRules", {{"NONE", MemoryCodeRules::NONE}, {"NL_SHADE_RSP", MemoryCodeRules::NL_SHADE_RSP}});
     bind_enum<ParameterCaps>(m, "ParameterCaps",
                              {{"NONE", ParameterCaps::NONE}, {"JSO", ParameterCaps::JSO}, {"ILSHADE", ParameterCaps::ILSHADE}});
     bind_enum<MemoryFixedSlot>(m, "MemoryFixedSlot", {{"NONE", MemoryFixedSlot::NONE}, {"LAST", MemoryFixedSlot::LAST}, {"EXTRA", MemoryFixedSlot::EXTRA}});
@@ -176,7 +175,6 @@ NB_MODULE(_core, m)
         .def_rw("mutation_reference", &Modules::mutation_reference)
         .def_rw("mutation_n_comps", &Modules::mutation_n_comps)
         .def_rw("pbest_sampling", &Modules::pbest_sampling)
-        .def_rw("pbest_exclude_target", &Modules::pbest_exclude_target)
         .def_rw("donor_selection", &Modules::donor_selection)
         .def_rw("donor_selection_roles", &Modules::donor_selection_roles)
         .def_rw("mutation_use_weighted_F", &Modules::mutation_use_weighted_F)
@@ -198,8 +196,7 @@ NB_MODULE(_core, m)
         .def_rw("memory_fixed_slot", &Modules::memory_fixed_slot)
         .def_rw("memory_CR_record", &Modules::memory_CR_record)
         .def_rw("memory_terminal_CR", &Modules::memory_terminal_CR)
-        .def_rw("memory_no_success", &Modules::memory_no_success)
-        .def_rw("memory_F_record", &Modules::memory_F_record)
+        .def_rw("memory_code_rules", &Modules::memory_code_rules)
         .def_rw("CR_sorting", &Modules::CR_sorting)
         .def_rw("parameter_caps", &Modules::parameter_caps)
         .def_rw("population_reduction", &Modules::population_reduction)

@@ -37,11 +37,11 @@ namespace modde
 #define MODDE_ARM_FCR_VALUES(X) X(F0) X(CR0) X(memory_size) X(shade_scale_F) X(shade_scale_CR) \
     X(memory_learning_rate) X(jde_tau_F) X(jde_F_lower) X(jde_F_width) X(jde_tau_CR)
 #define MODDE_ARM_MUTATION_MODULES(X) X(mutation_base) X(mutation_reference) X(mutation_n_comps) X(pbest_sampling) \
-    X(pbest_exclude_target) X(donor_selection) X(donor_selection_roles) X(mutation_use_weighted_F) \
+    X(donor_selection) X(donor_selection_roles) X(mutation_use_weighted_F) \
     X(mutation_reference_scale) X(mutation_ordered_donors) X(use_archive) X(archive_selection) \
     X(crossover) X(crossover_bin_CR) X(crossover_exp_wrap) X(eigen_crossover) X(eigen_crossover_subset)
 #define MODDE_ARM_FCR_MODULES(X) X(adaptation_method_F) X(adaptation_method_CR) X(shade_F_redraw) X(memory_weights) \
-    X(memory_fixed_slot) X(memory_CR_record) X(memory_terminal_CR) X(memory_no_success) X(memory_F_record) \
+    X(memory_fixed_slot) X(memory_CR_record) X(memory_terminal_CR) X(memory_code_rules) \
     X(CR_sorting) X(parameter_caps)
 #define MODDE_RUN_MODULES(X) X(base_sampler) X(oppositional_initialization) X(archive_content) X(bound_correction) \
     X(population_reduction) X(restarts) X(restart_keep_best) X(oppositional_generation) X(ensemble_shared_FCR) \
@@ -123,15 +123,6 @@ namespace modde
             return a;
         }
 
-        //! "X has no effect with the current modules" -> X (empty for other warnings).
-        std::string inactive_name(const std::string &w)
-        {
-            const std::string tail = " has no effect with the current modules";
-            if (w.size() > tail.size() && w.compare(w.size() - tail.size(), tail.size(), tail) == 0)
-                return w.substr(0, w.size() - tail.size());
-            return {};
-        }
-
         bool contains(const std::vector<std::string> &v, const std::string &w)
         {
             return std::find(v.begin(), v.end(), w) != v.end();
@@ -192,7 +183,7 @@ namespace modde
         def(s.pbest_rate_max, "pbest_rate_max", Float{0.2});
         def(s.pbest_sr_rate, "pbest_sr_rate", Float{0.7});
         def(s.pbest_sr_decay, "pbest_sr_decay", Float{7.0});
-        def(s.pbest_exclude_until, "pbest_exclude_until", Float{0.5});
+        def(s.pbest_exclude_until, "pbest_exclude_until", Float{0.0});
         def(s.donor_selection_pressure, "donor_selection_pressure", Float{3.0});
         def(s.archive_rate, "archive_rate", Float{1.0});
         def(s.crossover_exp_prob, "crossover_exp_prob", Float{0.5});
@@ -234,8 +225,10 @@ namespace modde
             mark("max_generations", true, Provenance::USER);
         {
             const bool was_set = s.seed.has_value();
+            // below 2^53, so that the seed is exact as a double (ioh run attributes, JSON)
             if (!was_set)
-                s.seed = (static_cast<std::uint64_t>(std::random_device{}()) << 32) ^ std::random_device{}();
+                s.seed = ((static_cast<std::uint64_t>(std::random_device{}()) << 32) ^ std::random_device{}()) &
+                         ((std::uint64_t{1} << 53) - 1);
             mark("seed", was_set, Provenance::DEFAULT);
         }
 
@@ -388,13 +381,11 @@ namespace modde
                 fail("ensemble_floor * number of arms must be at most 1 with ensemble_credit = REWARD "
                      "(every arm keeps a share ensemble_floor)");
             // A warning of the run is kept only if every arm has it too (an arm's own settings can
-            // make a run value active). An arm reports the warnings about values it sets itself,
-            // and other warnings that the run does not have.
+            // make a run value active). An arm reports the warnings that the run does not have.
             std::vector<std::vector<std::string>> arm_warnings;
-            std::vector<std::set<std::string>> own;
             for (std::size_t k = 0; k < arms.size(); ++k)
             {
-                own.push_back(arm_own_names(arms[k], *this, k));
+                arm_own_names(arms[k], *this, k); // validates the arm
                 Settings r = arm_settings(arms[k], *this, s).resolve();
                 arm_warnings.push_back(std::move(r.warnings));
                 r.warnings.clear();
@@ -412,11 +403,8 @@ namespace modde
             const std::vector<std::string> run_kept = kept;
             for (std::size_t k = 0; k < arms.size(); ++k)
                 for (const auto &w : arm_warnings[k])
-                {
-                    const std::string name = inactive_name(w);
-                    if (name.empty() ? !contains(run_kept, w) : own[k].count(name) > 0)
+                    if (!contains(run_kept, w))
                         kept.push_back("ensemble arm " + std::to_string(k) + ": " + w);
-                }
             s.warnings = std::move(kept);
         }
 

@@ -64,12 +64,9 @@ def _single_options():
     out["donor_selection=EXP_RANK,donor_selection_roles=R2,use_archive=True,archive_selection=ADAPTIVE"] = {
         "donor_selection": "EXP_RANK", "donor_selection_roles": "R2", "use_archive": True,
         "archive_selection": "ADAPTIVE"}
-    out["mutation_reference=PBEST,pbest_exclude_target=True,pbest_exclude_until=1.0"] = {
-        "mutation_reference": "PBEST", "pbest_exclude_target": True, "pbest_exclude_until": 1.0}
-    nl_memory = {"adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE"}
-    out["LSHADE,memory_terminal_CR=RESET"] = {**nl_memory, "memory_terminal_CR": "RESET"}
-    out["LSHADE,memory_no_success=RESET"] = {**nl_memory, "memory_no_success": "RESET"}
-    out["LSHADE,memory_F_record=LAST"] = {**nl_memory, "memory_F_record": "LAST"}
+    out["mutation_reference=PBEST,pbest_exclude_until=1.0"] = {
+        "mutation_reference": "PBEST", "pbest_exclude_until": 1.0}
+    # memory_code_rules=NL_SHADE_RSP with SHADE memories: covered by preset:NL-SHADE-RSP
     return out
 
 

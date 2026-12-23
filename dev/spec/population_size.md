@@ -8,7 +8,7 @@ Parameters: `lambda0`, `population_reduction`, `lambda_min`, `restarts`,
 
 ## Progress
 Every schedule (population size, jSO/iL-SHADE caps, p-best schedule, weighted F,
-`pbest_exclude_target`) uses the progress
+`pbest_exclude_until`) uses the progress
 
 `t = min(1, (E − E₀) / (budget − E₀))`,
 

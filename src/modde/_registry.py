@@ -53,6 +53,9 @@ class Param:
     group: ConfigSpace group (see ``GROUPS``); ignored if ``tune`` is None and
         the parameter is not categorical/bool
     active_when: parameter is active if ANY condition holds (empty = always)
+    space_requires: the configuration space offers the parameter only when ALL of these
+        conditions hold as well (combinations that work but are degenerate, e.g. an archive
+        that the option leaves unused); does not affect activity or warnings
     fidelity: whose code the setting reproduces, if that is its only purpose
     derived: default is DERIVED from other settings (see ``derive_defaults``)
     replaces: the 0.0.4 name(s), for the migration guide
@@ -72,6 +75,7 @@ class Param:
     tune_doc: str = ""
     group: str | None = None
     active_when: tuple[Condition, ...] = ()
+    space_requires: tuple[Condition, ...] = ()
     derived: bool = False
     replaces: str = ""
     references: tuple[str, ...] = ()
@@ -298,15 +302,12 @@ PARAMS: tuple[Param, ...] = (
           "SUCCESS_RATE p: decay of p with the success rate SR (L-SRTDE: 7).",
           default=7.0, valid=(0.0, None), tune=(0.0, 15.0), group="module_params",
           active_when=(Condition("pbest_sampling", ("SUCCESS_RATE",)),), references=("stanovov2024",)),
-    Param("pbest_exclude_target", "mutation", "bool",
-          "During the first half of the budget, the p-best individual differs from the target (iL-SHADE, jSO).",
-          default=False, group="modules", active_when=(Condition("mutation_reference", ("PBEST",)),),
-          references=("brest2016", "brest2017")),
     Param("pbest_exclude_until", "mutation", "float",
-          "pbest_exclude_target: the fraction of the budget during which the p-best individual differs from "
-          "the target (iL-SHADE, jSO: 0.5; NL-SHADE-RSP: 1, the whole run).",
-          default=0.5, valid=(0.0, 1.0), tune=(0.0, 1.0), group="module_params",
-          active_when=(Condition("pbest_exclude_target", (True,)),), references=("brest2017", "stanovov2021")),
+          "Fraction of the budget during which the p-best individual differs from the target: 0 never "
+          "(default), 0.5 the first half (iL-SHADE, jSO), 1 the whole run (NL-SHADE-RSP).",
+          default=0.0, valid=(0.0, 1.0), tune=(0.0, 1.0), group="module_params",
+          active_when=(Condition("mutation_reference", ("PBEST",)),),
+          references=("brest2016", "brest2017", "stanovov2021")),
     Param("pbest_rate_max", "mutation", "float", "Upper bound of the per-individual random p.",
           default=0.2, valid=(0.0, 1.0), tune=(0.05, 0.5), group="module_params",
           active_when=(Condition("pbest_sampling", ("RANDOM",)),), references=("tanabe2013",)),
@@ -343,6 +344,7 @@ PARAMS: tuple[Param, ...] = (
           "(current-to-ord_pbest: EBSHADE, mLSHADE-RL code). All three come from the population.",
           default=False, group="modules",
           active_when=(Condition("mutation_reference", ("RAND", "BEST", "PBEST")),),
+          space_requires=(Condition("use_archive", (False,)),),
           references=("mohamed2019", "chauhan2024")),
     Param("use_archive", "archive", "bool",
           "External archive (of replaced parents by default, see archive_content); the second vector of the first difference term is drawn from P ∪ A (KI-27).",
@@ -420,6 +422,7 @@ PARAMS: tuple[Param, ...] = (
     Param("F0", "adaptation", "float",
           "Initial scale factor; also the initial SHADE F memory value.",
           default=0.5, valid=(0.0, None), tune=(0.1, 1.5), group="initial_FCR", replaces="F (array)",
+          active_when=(Condition("adaptation_method_F", ("NONE", "SHADE", "SHADE_MODIFIED", "JDE")),),
           references=("storn1997",)),
     Param("CR0", "adaptation", "float",
           "Initial crossover rate; also the initial SHADE CR memory value.",
@@ -475,7 +478,7 @@ PARAMS: tuple[Param, ...] = (
           "A slot that always gives F = CR = 0.9: NONE, the LAST of the H slots (iL-SHADE, jSO), or an EXTRA "
           "slot drawn like the others, H + 1 in all (LSHADE-RSP).",
           options=("NONE", "LAST", "EXTRA"), group="modules",
-          active_when=(Condition("adaptation_method_F", _ADAPT_SHADE_F),
+          active_when=(Condition("adaptation_method_F", ("SHADE",)),
                        Condition("adaptation_method_CR", _ADAPT_SHADE_CR)),
           references=("brest2016", "brest2017")),
     Param("memory_CR_record", "adaptation", "categorical",
@@ -485,25 +488,22 @@ PARAMS: tuple[Param, ...] = (
           active_when=(Condition("adaptation_method_CR", _ADAPT_SHADE_CR),), references=("stanovov2024",)),
     Param("memory_terminal_CR", "adaptation", "categorical",
           "L-SHADE's terminal CR value: STICKY (the paper; a terminal slot stays terminal) or NUMERIC "
-          "(the codes of L-SHADE, iL-SHADE and jSO: the value −1, smoothed and overwritten like any other), "
-          "or RESET (NL-SHADE-RSP code: no terminal value; a record whose weighted CR sum is at most 1e-6 gives 0.5).",
-          options=("STICKY", "NUMERIC", "RESET"), group="modules",
+          "(the codes of L-SHADE, iL-SHADE and jSO: the value −1, smoothed and overwritten like any other). "
+          "memory_code_rules = NL_SHADE_RSP replaces it.",
+          options=("STICKY", "NUMERIC"), group="modules",
           active_when=(Condition("adaptation_method_CR", ("LSHADE",)),),
-          references=("tanabe2014", "brest2016", "brest2017", "stanovov2021"),
-          fidelity="the L-SHADE, iL-SHADE and jSO codes (NUMERIC) and the NL-SHADE-RSP code (RESET)"),
-    Param("memory_no_success", "adaptation", "categorical",
-          "Memory update in a generation without successful trials: KEEP the slot, or RESET it to F = CR = 0.5 "
-          "without advancing (NL-SHADE-RSP code).",
-          options=("KEEP", "RESET"), group="modules",
+          space_requires=(Condition("memory_code_rules", ("NONE",)),),
+          references=("tanabe2014", "brest2016", "brest2017"),
+          fidelity="the L-SHADE, iL-SHADE and jSO codes (NUMERIC)"),
+    Param("memory_code_rules", "adaptation", "categorical",
+          "Memory update rules of an authors' code. NL_SHADE_RSP (the NL-SHADE-RSP code): no terminal CR "
+          "value (a record whose weighted CR sum is at most 1e-6 gives 0.5); a generation without successful "
+          "trials sets the slot to F = CR = 0.5 without advancing; with SHADE F, every success records the "
+          "untruncated F drawn last in the generation (KI-54).",
+          options=("NONE", "NL_SHADE_RSP"), group="modules",
           active_when=(Condition("adaptation_method_F", _ADAPT_SHADE_F),
                        Condition("adaptation_method_CR", _ADAPT_SHADE_CR)),
           references=("stanovov2021",),
-          fidelity="the NL-SHADE-RSP code"),
-    Param("memory_F_record", "adaptation", "categorical",
-          "F value a successful trial contributes to the memory: its SAMPLED F, or for every success the "
-          "untruncated F drawn LAST in the generation (the NL-SHADE-RSP code, KI-54).",
-          options=("SAMPLED", "LAST"), group="modules",
-          active_when=(Condition("adaptation_method_F", ("SHADE",)),), references=("stanovov2021",),
           fidelity="the NL-SHADE-RSP code"),
     Param("CR_sorting", "adaptation", "bool",
           "Crossover-rate sorting: the CRs drawn in a generation are sorted and assigned by fitness rank, the "
@@ -761,7 +761,7 @@ PRESETS: Mapping[str, Preset] = {
                lambda d: {"lambda0": 12 * d, "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "LINEAR", "pbest_rate": 0.2, "pbest_rate_end": 0.1,
-                          "pbest_exclude_target": True,
+                          "pbest_exclude_until": 0.5,
                           "use_archive": True, "archive_rate": 2.6, "archive_content": "TRIALS",
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
                           "memory_size": 6, "F0": 0.5, "CR0": 0.8, "memory_fixed_slot": "LAST",
@@ -777,7 +777,7 @@ PRESETS: Mapping[str, Preset] = {
                lambda d: {"lambda0": _jso_lambda(d), "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "LINEAR", "pbest_rate": 0.25, "pbest_rate_end": 0.125,
-                          "pbest_exclude_target": True, "mutation_use_weighted_F": True,
+                          "pbest_exclude_until": 0.5, "mutation_use_weighted_F": True,
                           "use_archive": True, "archive_rate": 1.0,
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
                           "memory_size": 5, "F0": 0.3, "CR0": 0.8, "memory_fixed_slot": "LAST",
@@ -801,7 +801,7 @@ PRESETS: Mapping[str, Preset] = {
                lambda d: {"lambda0": _rsp_lambda(d), "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "LINEAR", "pbest_rate": 0.085, "pbest_rate_end": 0.17,
-                          "pbest_exclude_target": True, "mutation_use_weighted_F": True,
+                          "pbest_exclude_until": 0.5, "mutation_use_weighted_F": True,
                           "donor_selection": "LINEAR_RANK", "donor_selection_roles": "BOTH",
                           "use_archive": True, "archive_rate": 1.0,
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
@@ -821,14 +821,14 @@ PRESETS: Mapping[str, Preset] = {
                lambda d: {"lambda0": 30 * d, "population_reduction": "NONLINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "LINEAR", "pbest_rate": 0.2, "pbest_rate_end": 0.4,
-                          "pbest_exclude_target": True, "pbest_exclude_until": 1.0,
+                          "pbest_exclude_until": 1.0,
                           "donor_selection": "EXP_RANK", "donor_selection_roles": "R2", "donor_selection_pressure": 1.0,
                           "use_archive": True, "archive_rate": 2.1, "archive_selection": "ADAPTIVE",
                           "crossover": "BIN_EXP", "crossover_exp_prob": 0.5, "crossover_bin_CR": "RAMP",
                           "crossover_exp_wrap": False,
                           "adaptation_method_F": "SHADE", "adaptation_method_CR": "LSHADE",
                           "memory_size": 20 * d, "F0": 0.2, "CR0": 0.2, "shade_F_redraw": "SAME_SLOT",
-                          "memory_terminal_CR": "RESET", "memory_no_success": "RESET", "memory_F_record": "LAST",
+                          "memory_code_rules": "NL_SHADE_RSP",
                           "CR_sorting": True, "bound_correction": "UNIF_RESAMPLE"},
                references=("stanovov2021",),
                notes="From the authors' CEC 2021 code: λ0 = 30d shrinking non-linearly to 4, p from 0.2 to 0.4, "
@@ -847,7 +847,7 @@ PRESETS: Mapping[str, Preset] = {
                lambda d: {"lambda0": 20 * d, "population_reduction": "LINEAR", "lambda_min": 4,
                           "mutation_base": "TARGET", "mutation_reference": "PBEST",
                           "pbest_sampling": "SUCCESS_RATE", "pbest_sr_rate": 0.7, "pbest_sr_decay": 7.0,
-                          "pbest_exclude_target": True,
+                          "pbest_exclude_until": 0.5,
                           "donor_selection": "EXP_RANK", "donor_selection_roles": "R1", "donor_selection_pressure": 3.0,
                           "adaptation_method_F": "SUCCESS_RATE", "adaptation_method_CR": "LSHADE",
                           "memory_size": 5, "CR0": 1.0, "shade_scale_CR": 0.05,
@@ -911,7 +911,7 @@ def _build_configspace(dim: int, groups: tuple[str, ...] = GROUPS, priors: Mappi
     space to these settings (``SIMPLIFIED``). Every hyperparameter carries its module and
     short description (``hp.meta``); the space carries the modules' descriptions.
     """
-    from ConfigSpace import (Categorical, ConfigurationSpace, EqualsCondition, Float,
+    from ConfigSpace import (AndConjunction, Categorical, ConfigurationSpace, EqualsCondition, Float,
                              InCondition, Integer, OrConjunction)
 
     if priors:
@@ -946,20 +946,21 @@ def _build_configspace(dim: int, groups: tuple[str, ...] = GROUPS, priors: Mappi
         cs.add(hp)
         included.append(p)
 
+    def condition(p: Param, c: Condition):
+        if len(c.values) == 1:
+            return EqualsCondition(cs[p.name], cs[c.parent], c.values[0])
+        return InCondition(cs[p.name], cs[c.parent], list(c.values))
+
     for p in included:
-        conds: list[Any] = []
-        for c in p.active_when:
-            if c.parent not in cs:
-                continue
-            parent = cs[c.parent]
-            if len(c.values) == 1:
-                conds.append(EqualsCondition(cs[p.name], parent, c.values[0]))
-            else:
-                conds.append(InCondition(cs[p.name], parent, list(c.values)))
+        anyof = [condition(p, c) for c in p.active_when if c.parent in cs]
+        allof = [condition(p, c) for c in p.space_requires if c.parent in cs]
+        if len(anyof) > 1:
+            anyof = [OrConjunction(*anyof)]
+        conds = anyof + allof
         if len(conds) == 1:
             cs.add(conds[0])
         elif len(conds) > 1:
-            cs.add(OrConjunction(*conds))
+            cs.add(AndConjunction(*conds))
     return cs
 
 

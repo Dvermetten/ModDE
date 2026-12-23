@@ -332,7 +332,8 @@ class TrackedMixin:
         """Mean of the SHADE CR memory with terminal slots as 0 (NaN without SHADE CR adaptation)."""
         if self.core.settings.adaptation_method_CR.name not in ("SHADE", "LSHADE"):
             return math.nan
-        return float(np.mean(np.nan_to_num(np.asarray(self.core.memory_CR), nan=0.0)))
+        M = np.asarray(self.core.memory_CR)
+        return float(np.mean(np.where(np.isnan(M) | (M < 0), 0.0, M)))  # NaN or -1: terminal
 
     # ------------------------------------------------------------------ history (FR-1)
 

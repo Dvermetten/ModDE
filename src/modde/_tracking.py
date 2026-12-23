@@ -207,7 +207,11 @@ def make_logger(opt: Any, log_to: Any, watch: list[tuple[str, Callable[[Any], An
         logger = ioh.logger.Analyzer(root=root, folder_name=folder, algorithm_name=folder,
                                      algorithm_info=f"modde {__version__}")
         logger.set_experiment_attributes(experiment_attributes(opt))
-        logger.add_run_attribute("seed", float(opt.core.settings.seed))
+        seed = int(opt.core.settings.seed)
+        if seed >= 2 ** 53:
+            warnings.warn(f"seed {seed} is not exact in the ioh log, whose run attributes are floats; "
+                          "use a seed below 2**53 to reproduce the run from the log", UserWarning, stacklevel=3)
+        logger.add_run_attribute("seed", float(seed))
         owned = True
     elif hasattr(log_to, "watch") and hasattr(log_to, "close"):
         logger, owned = log_to, False

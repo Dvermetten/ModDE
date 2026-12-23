@@ -271,16 +271,15 @@ def own_pbest_count(de, generations=40):
 @pytest.mark.parametrize("until, excluded", [(1.0, True), (0.5, False), (0.25, False)])
 def test_pbest_exclude_until(until, excluded):
     de = initialized(lambda0=10, budget=18, mutation_base="TARGET", mutation_reference="PBEST",
-                     pbest_sampling="FIXED", pbest_rate=0.2, pbest_exclude_target=True,
-                     pbest_exclude_until=until)
+                     pbest_sampling="FIXED", pbest_rate=0.2, pbest_exclude_until=until)
     assert 0.5 <= de.progress < 1.0
     own = own_pbest_count(de)
     assert (own == 0) if excluded else (own > 10)
 
 
-def test_pbest_exclude_until_warns_without_exclusion():
+def test_pbest_exclude_until_warns_without_pbest():
     with pytest.warns(UserWarning, match="pbest_exclude_until has no effect"):
-        modde.ModularDE(sphere, dim=3, lb=-5, ub=5, mutation_reference="PBEST", pbest_exclude_until=1.0)
+        modde.ModularDE(sphere, dim=3, lb=-5, ub=5, mutation_reference="RAND", pbest_exclude_until=1.0)
 
 
 # ---------------------------------------------------------------- memory rules of NL-SHADE-RSP
@@ -289,18 +288,18 @@ def test_pbest_exclude_until_warns_without_exclusion():
 SHADE = dict(adaptation_method_F="SHADE", adaptation_method_CR="LSHADE", memory_size=3, F0=0.3, CR0=0.4)
 
 
-@pytest.mark.parametrize("rule", ["KEEP", "RESET"])
-def test_memory_without_successes(rule):
-    de = initialized(lambda0=N, memory_no_success=rule, **SHADE)
+@pytest.mark.parametrize("rules", ["NONE", "NL_SHADE_RSP"])
+def test_memory_without_successes(rules):
+    de = initialized(lambda0=N, memory_code_rules=rules, **SHADE)
     generation(de, lambda d: d.fitness + 1.0)  # no successes
     assert de.memory_index == 0
-    expected = (0.5, 0.5) if rule == "RESET" else (0.3, 0.4)
+    expected = (0.5, 0.5) if rules == "NL_SHADE_RSP" else (0.3, 0.4)
     assert (de.memory_F[0], de.memory_CR[0]) == pytest.approx(expected)
     np.testing.assert_allclose(de.memory_F[1:], 0.3)
 
 
 def test_terminal_reset_gives_one_half_for_zero_CRs():
-    de = initialized(lambda0=N, dim=5, memory_terminal_CR="RESET", **SHADE)
+    de = initialized(lambda0=N, dim=5, memory_code_rules="NL_SHADE_RSP", **SHADE)
     de.sample_parameters()
     de.CR_used = np.zeros(N)
     de.mutate()
@@ -317,7 +316,7 @@ def test_terminal_reset_gives_one_half_for_zero_CRs():
 
 
 def test_terminal_reset_is_a_lehmer_mean():
-    de = initialized(lambda0=N, dim=5, memory_terminal_CR="RESET", **SHADE)
+    de = initialized(lambda0=N, dim=5, memory_code_rules="NL_SHADE_RSP", **SHADE)
     de.sample_parameters()
     CR = np.linspace(0.1, 0.9, N)
     de.CR_used = CR
@@ -330,9 +329,13 @@ def test_terminal_reset_is_a_lehmer_mean():
     assert de.memory_CR[0] == pytest.approx(np.sum(CR ** 2) / np.sum(CR))
 
 
-@pytest.mark.parametrize("record", ["SAMPLED", "LAST"])
-def test_memory_F_record(record):
-    de = initialized(lambda0=N, memory_F_record=record, shade_scale_F=1e-3, **{**SHADE, "F0": 0.5})
+@pytest.mark.parametrize("rules, F_method", [("NONE", "SHADE"), ("NL_SHADE_RSP", "SHADE"),
+                                             ("NL_SHADE_RSP", "SHADE_MODIFIED")])
+def test_memory_F_record(rules, F_method):
+    # the last F drawn is recorded only with SHADE F; SHADE_MODIFIED records its sampled Fs
+    record = "LAST" if (rules, F_method) == ("NL_SHADE_RSP", "SHADE") else "SAMPLED"
+    de = initialized(lambda0=N, memory_code_rules=rules, shade_scale_F=1e-3,
+                     **{**SHADE, "F0": 0.5, "adaptation_method_F": F_method})
     de.sample_parameters()
     F = de.F_used.copy()
     assert F.max() < 1  # untruncated

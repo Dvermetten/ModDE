@@ -100,10 +100,8 @@ SETTING_INFO: dict[str, str] = {
                      "follows the success rate (L-SRTDE).",
     "pbest_sr_decay": "How quickly p drops as the success rate rises, for p that follows the "
                       "success rate (L-SRTDE).",
-    "pbest_exclude_target": "Never use the individual itself as its PBEST individual, during "
-                            "the first part of the run (iL-SHADE, jSO).",
-    "pbest_exclude_until": "Fraction of the budget during which the PBEST individual must differ "
-                           "from the individual itself.",
+    "pbest_exclude_until": "Fraction of the run during which an individual never uses itself as "
+                           "its PBEST individual: 0 never, 0.5 the first half (iL-SHADE, jSO).",
     "pbest_rate_max": "Largest p when p is drawn at random per individual (SHADE).",
     "donor_selection": "How the individuals in the difference vectors are chosen: uniformly, or "
                        "with a preference for better ones by fitness rank (LSHADE-RSP, L-SRTDE).",
@@ -174,10 +172,9 @@ SETTING_INFO: dict[str, str] = {
                         "the share of coordinates actually taken from the donor.",
     "memory_terminal_CR": "How L-SHADE's terminal CR value is handled once a memory entry "
                           "reaches it.",
-    "memory_no_success": "What the memory does in a generation without successful trials: keep "
-                         "its values or reset an entry to 0.5.",
-    "memory_F_record": "Which F a successful trial reports to the memory: its own sampled value "
-                       "or the last one drawn in the generation.",
+    "memory_code_rules": "Reproduce the memory update of an authors' code, with its quirks "
+                         "(NL-SHADE-RSP): no terminal CR value, a reset to 0.5 after a generation "
+                         "without successes, and the last F drawn recorded for every success.",
     "CR_sorting": "Give the smallest crossover rates of a generation to the best individuals, "
                   "so good solutions change less (NL-SHADE-RSP).",
     "jde_tau_F": "jDE: probability that an individual draws a new F.",
