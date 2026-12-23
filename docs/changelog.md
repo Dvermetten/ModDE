@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-23)
 
 **New modules** (all off by default; 1.0 results are unchanged)
 
