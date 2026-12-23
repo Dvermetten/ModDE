@@ -5,7 +5,7 @@ pip install modde
 ```
 
 modde needs Python 3.10 or newer. Binary wheels are provided for Windows
-(x64), Linux (x86_64) and macOS (Apple Silicon, and Intel from macOS 10.15). On other platforms pip builds modde from source,
+(x64), Linux (x86_64 and aarch64) and macOS (Apple Silicon, and Intel from macOS 10.15). On other platforms pip builds modde from source,
 which needs a C++ compiler (see below).
 
 The dependencies are installed automatically: NumPy, SciPy,
@@ -51,5 +51,6 @@ mkdocs serve        # documentation at http://127.0.0.1:8000
 ## The old version
 
 The pure-Python 0.0.4 implementation is still included as `modde.legacy`. It is
-deprecated and will be removed in a later release; see
-[Migrating from 0.0.4](migration.md).
+deprecated and will be removed in a future release. To keep using it after
+that, pin the old version (`pip install modde==0.0.4`); to move to the new API,
+see [Migrating from 0.0.4](migration.md).

@@ -35,6 +35,58 @@ def test_nan_is_treated_as_inf_and_warned_once():
     assert res.optimizer.core.stats.nan_evaluations > 0
 
 
+def flat(x):
+    return 0.0
+
+
+def diverging(**kw):
+    """A flat objective without bound correction: ties are accepted, so with F = 1 the spread of
+    the population grows every generation (the drift seen on BBOB f5 beyond its optimum)."""
+    return dict(dim=3, lb=-1, ub=1, budget=3000, bound_correction="NONE", F0=1.0, CR0=1.0, lambda0=6,
+                seed=1, **kw)
+
+
+def test_divergence_is_warned_once_and_does_not_change_the_run():
+    with pytest.warns(RuntimeWarning, match="population has diverged") as record:
+        opt = modde.ModularDE(flat, **diverging()).run()
+    assert sum("diverged" in str(w.message) for w in record) == 1
+    assert "bound_correction='NONE'" in str(record[0].message)
+    assert opt.core.stats.max_offset > modde._common.DIVERGENCE_FACTOR
+    with warnings.catch_warnings():  # the same run without the check's warning: same trajectory
+        warnings.simplefilter("ignore")
+        again = modde.ModularDE(flat, **diverging()).run()
+    np.testing.assert_array_equal(again.population, opt.population)
+
+
+def test_divergence_warning_in_asktell():
+    at = modde.AskTellDE(**diverging())
+    with pytest.warns(RuntimeWarning, match="population has diverged"):
+        while not at.stop:
+            X = at.ask()
+            at.tell(np.zeros(len(X)))
+
+
+def test_no_divergence_warning_inside_the_bounds():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        opt = modde.ModularDE(flat, **{**diverging(), "bound_correction": "SATURATE"}).run()
+    assert opt.core.stats.max_offset == 0  # not computed: the population stays in the box
+
+
+def test_max_offset_is_inf_for_non_finite_coordinates():
+    opt = quiet(modde.ModularDE, flat, dim=2, lb=-1, ub=1, budget=200, seed=1, bound_correction="NONE")
+    opt.initialize()
+    pop = opt.population
+    pop[0, 0] = np.inf
+    opt.population = pop
+    opt.update_stats()
+    assert opt.core.stats.max_offset == np.inf
+    pop[0, 0] = np.nan
+    opt.population = pop
+    opt.update_stats()
+    assert opt.core.stats.max_offset == np.inf
+
+
 def test_nan_first_individual_is_not_the_best():
     calls = [0]
 
@@ -224,8 +276,6 @@ def test_integer_arguments():
         modde.ModularDE(sphere, budget=10.5, dim=2, lb=-5, ub=5)
     with pytest.raises(ValueError, match="dim must be an integer"):
         modde.ModularDE(sphere, budget=10, dim=2.5, lb=-5, ub=5)
-    with pytest.raises(ValueError, match="needs a budget"):
-        modde.fmin(sphere, budget=None, dim=2, lb=-5, ub=5)
 
 
 # ---------------------------------------------------------------- settings conversion

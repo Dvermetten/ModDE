@@ -77,6 +77,28 @@ Checkpoints (14 per function, 30 functions) at which modde differs significantly
 
 (Mann-Whitney test per function and checkpoint, Holm-corrected; 51 runs each.)
 
-The `jSO-like` preset is an approximation of jSO and does worse than the
-published jSO results on CEC 2017; its [notes](presets.md#jso-like) list the
-missing mechanisms.
+The `jSO` and `iL-SHADE` presets, built from their authors' competition code,
+were checked the same way (jSO on CEC 2017, iL-SHADE on CEC 2014, d = 10, 30,
+50). Both reproduce the published runs over the whole run:
+
+| Preset | d = 10 | d = 30 | d = 50 |
+|---|---|---|---|
+| `jSO` (29 functions, 406 checkpoints) | 2 of 406 | 1 of 406 | 7 of 406 |
+| `iL-SHADE` (30 functions, 420 checkpoints) | 2 of 420 | 3 of 420 | 2 of 420 |
+
+(Checkpoints at which modde differs significantly from the published runs. The
+published files keep 6 significant digits, so modde's errors are rounded the
+same way before testing.)
+
+The `LSHADE-RSP` preset was checked against the authors' CEC 2018 code, run
+here (the published files of that paper were made with a different version of
+the code, which the package's own code does not reproduce). It agrees on the
+final results, and 13 (d = 10) and 22 (d = 30) of 392 checkpoints differ, the
+same level as `L-SHADE`. The `NL-SHADE-RSP` preset was checked the same way
+against the authors' CEC 2021 code, run on CEC2017: all final results agree, and
+3 (d = 10) and 0 (d = 30) of 406 checkpoints differ. The approximate `L-SRTDE-like` preset is much slower
+than the published L-SRTDE runs: L-SRTDE's own population scheme, which modde
+does not have, carries much of its performance.
+
+The older `jSO-like` preset (deprecated) is an approximation and does clearly worse than the
+published jSO runs (119–241 of 406 checkpoints differ); use `jSO` instead.

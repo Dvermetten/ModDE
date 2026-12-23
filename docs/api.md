@@ -30,6 +30,12 @@
 
 ::: modde.configspace.config_from_settings
 
+::: modde.configspace.setting_info
+
+::: modde.configspace.module_info
+
+::: modde._tracking.statistic_info
+
 ## irace
 
 ::: modde.irace.write_irace_files

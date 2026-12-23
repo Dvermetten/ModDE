@@ -30,6 +30,10 @@ together.
   *current* population size $\lambda$. When the archive is over capacity (after
   insertion, or because the population shrank), random members are removed until it fits.
 
+How the first difference vector takes its member from the archive (uniformly
+from population and archive, or with NL-SHADE-RSP's adaptive probability) is set
+by `archive_selection`; see [Mutation](mutation.md).
+
 ### What enters the archive (`archive_content`)
 
 | Option | Added for each improved individual $i \in S$ | Source |

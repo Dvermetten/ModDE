@@ -12,8 +12,13 @@ jobs:
       fail-fast: false
       matrix:
         # D-A18: Windows x64, Linux x86_64, macOS arm64; Python 3.11 (matches the main dev machine)
+        # plus the newest releases: 3.14 changed how class annotations are stored, which broke
+        # modde.legacy without any 3.11 test noticing
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.11"]
+        python-version: ["3.11", "3.13", "3.14"]
+        include:
+          - os: ubuntu-24.04-arm    # Linux aarch64 (FR-6)
+            python-version: "3.11"
 
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +51,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: regression-snapshot-${{ matrix.os }}
+          name: regression-snapshot-${{ matrix.os }}-py${{ matrix.python-version }}
           path: regression-snapshot/*.json
 
   irace-format:
@@ -64,10 +69,16 @@ jobs:
       - uses: r-lib/actions/setup-r@v2
 
       - name: Install irace
-        run: Rscript -e 'install.packages("irace", repos = "https://cloud.r-project.org")'
+        # fs (an irace dependency) builds against the system libuv; library(irace) makes a
+        # failed installation fail this step (install.packages only warns)
+        run: |
+          sudo apt-get update && sudo apt-get install -y libuv1-dev
+          Rscript -e 'install.packages("irace", repos = "https://cloud.r-project.org"); library(irace)'
 
       - name: Build and install
         run: python -m pip install ".[test]"
 
       - name: Check the irace files with irace itself
+        env:
+          MODDE_REQUIRE_IRACE: "1"
         run: pytest tests/test_irace.py -rs

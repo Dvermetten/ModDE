@@ -7,7 +7,9 @@ and its results will differ (see [Behaviour changes](#behaviour-changes)).
 ## Keep the old code running
 
 The 0.0.4 implementation is still included, unchanged, as `modde.legacy`. It
-raises a `DeprecationWarning` and will be removed in a later release:
+is deprecated: importing it raises a `FutureWarning`, and it will be removed in
+a future release. After that, `pip install modde==0.0.4` keeps the old version
+available:
 
 ```python
 from modde.legacy import ModularDE   # the 0.0.4 implementation

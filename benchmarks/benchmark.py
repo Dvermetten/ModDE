@@ -25,7 +25,7 @@ CONFIGS = {
     "classic DE": {},
     "L-SHADE": {"preset": "L-SHADE"},
     "jDE + eigen crossover": {"adaptation_method_F": "JDE", "adaptation_method_CR": "JDE",
-                              "eigenvalue_crossover": True},
+                              "eigen_crossover": True},
 }
 
 

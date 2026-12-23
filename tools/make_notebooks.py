@@ -46,8 +46,9 @@ print("modde", modde.__version__)
     md("""
 ## 1. Minimise a function
 
-`fmin` needs the function, a budget (number of evaluations), the dimension and
-the bounds. Without further settings it runs **classic DE** (DE/rand/1/bin).
+`fmin` needs the function, the dimension and the bounds; the budget (number of
+evaluations) defaults to `10000 * dim`. Without further settings it runs
+**classic DE** (DE/rand/1/bin).
 """),
     code("""
 def sphere(x):
@@ -65,6 +66,14 @@ A well-known variant is one argument away (see the next notebook for all presets
     code("""
 result = modde.fmin(sphere, budget=20_000, dim=10, lb=-5, ub=5, seed=42, preset="L-SHADE")
 print("L-SHADE best value:", result.f)
+"""),
+    md("""
+Settings on top of a preset change it, and `describe()` shows what a run uses:
+each setting that has an effect, grouped by module, with where its value came from.
+"""),
+    code("""
+result = modde.fmin(sphere, budget=20_000, dim=10, lb=-5, ub=5, seed=42, preset="L-SHADE", archive_rate=1.5)
+print(result.optimizer.describe())
 """),
     md("""
 ## 2. Your function is wrapped as an ioh problem
@@ -206,16 +215,41 @@ print(len(list(cs.values())), "hyperparameters,", len(cs.conditions), "condition
 print(cs.get_default_configuration())
 """),
     md("""
-Presets are configurations of this space, so they can be edited and used as
-starting points for a tuner:
+To start small, `simplified=True` keeps only the main modules (mutation, archive,
+crossover, bound correction, F/CR control, population size reduction and restarts)
+and their main numbers; every other setting keeps its default.
+"""),
+    code("""
+simple = modde.get_configspace(dim=5, simplified=True)
+print(len(list(simple.values())), "hyperparameters:", [hp.name for hp in simple.values()])
+"""),
+    md("""
+### Descriptions for users
+
+Every module and setting has a short description (two or three lines of plain
+text), meant for tools that show the space to users, such as a tuning interface.
+They are stored in the space itself: each hyperparameter has its module and
+description in `hp.meta`, and `cs.meta["modde_modules"]` gives each module's title
+and description. Without a space, `modde.setting_info(name)` and
+`modde.module_info(name)` return the same texts (without a name: all of them).
+"""),
+    code("""
+hp = simple["use_archive"]
+print(hp.meta["module"], "-", hp.meta["info"])
+print(simple.meta["modde_modules"]["archive"])
+print(modde.setting_info("crossover"))
+print(modde.module_info("mutation"))
+"""),
+    md("""
+Presets are configurations of this space, for example to warm-start a tuner. To
+run a changed preset, no configuration is needed: pass the preset by name and the
+changes as keywords.
 """),
     code("""
 config = modde.get_presets(dim=5)["L-SHADE"]
-values = dict(config)
-values["archive_rate"] = 1.5
-config = type(config)(cs, values=values)
-res = modde.fmin(sphere, budget=3000, dim=5, lb=-5, ub=5, config=config, seed=1)
-print("edited L-SHADE:", res.f)
+print(config["archive_rate"], config["memory_size"])
+res = modde.fmin(sphere, budget=3000, dim=5, lb=-5, ub=5, preset="L-SHADE", archive_rate=1.5, seed=1)
+print("changed L-SHADE:", res.f)
 """),
     md("""
 ## A tiny tuning loop
@@ -451,17 +485,23 @@ problem = ioh.get_problem(15, instance=1, dimension=10)   # BBOB f15, rotated Ra
 `step()` runs one generation and returns `False` when the run is over. Between
 generations everything can be read: the population (an `(n, d)` array), its
 fitness, the population size `lambda_`, the archive, the SHADE memories, ...
+
+To follow such values over the run, name them in `track`: they are then recorded
+once per generation in `opt.history`, next to `generation`, `evaluations` and
+`best_f` (`modde.statistic_info()` lists the names). Your own functions of the
+optimizer can be tracked too.
 """),
     code("""
-opt = modde.ModularDE(problem, budget=50_000, preset="L-SHADE", seed=1)
-rows = []
-while opt.step():
-    memory_CR = opt.memory_CR                      # NaN marks a terminal slot (CR = 0)
-    rows.append((opt.evaluations, opt.best_f - problem.optimum.y, opt.lambda_, len(opt.archive),
-                 np.mean(opt.memory_F), np.mean(np.nan_to_num(memory_CR)),
-                 opt.population.std(axis=0).mean()))      # diversity: mean spread per coordinate
-evals, precision, lam, archive, mF, mCR, spread = map(np.array, zip(*rows))
-print(f"{len(rows)} generations, final precision {precision[-1]:.2e}")
+def spread(opt):                                     # your own statistic: mean std per coordinate
+    return opt.population.std(axis=0).mean()
+
+opt = modde.ModularDE(problem, budget=50_000, preset="L-SHADE", seed=1,
+                      track=["lambda_", "archive_size", "F_memory_mean", "CR_memory_mean", spread])
+opt.run()
+h = opt.history                                      # numpy arrays, one value per generation
+evals, precision = h["evaluations"], h["best_f"] - problem.optimum.y
+lam, archive, mF, mCR, spread = h["lambda_"], h["archive_size"], h["F_memory_mean"], h["CR_memory_mean"], h["spread"]
+print(f"{len(evals)} generations, final precision {precision[-1]:.2e}")
 """),
     code("""
 fig, ax = plt.subplots(2, 2, figsize=(10, 6), sharex=True)
@@ -483,9 +523,10 @@ fig.tight_layout()
 """),
     md("""
 The population shrinks linearly (L-SHADE's population size reduction) and the
-archive with it. Diversity is computed here from the population array itself;
-the logged statistic `popstd` is something else (the standard deviation over
-all coordinates of all individuals pooled together, as in 0.0.4).
+archive with it. The spread is computed here by the function `spread`; the
+built-in statistic `diversity` is the same spread relative to the width of the
+bounds, and `popstd` is something else (the standard deviation over all
+coordinates of all individuals pooled together, as in 0.0.4).
 
 ## Step by step
 
@@ -519,12 +560,24 @@ to try your own operators while modde does the rest.
 
 ## Logging the state with ioh
 
-To store these values for every evaluation instead, attach an ioh logger that
-**watches** the optimizer and set `track_evaluations=True`; see the
-[Quickstart](01_quickstart.ipynb) and [Benchmarking](04_benchmarking.ipynb)
-notebooks. The attributes that can be watched are `curr_F`, `curr_CR`,
-`corrected`, `corr_so_far`, `CS`, `ED`, `popmean`, `popstd`, `F_memory_mean`
-and `generation`.
+`log_to` writes the run for IOHanalyzer: the objective values, the tracked
+statistics next to them, every setting as an experiment attribute and the seed
+as a run attribute. Per-evaluation statistics (`curr_F`, `curr_CR`,
+`corrected`, `CS`, `ED`) need `track_evaluations=True`. See also the
+[Benchmarking](04_benchmarking.ipynb) notebook.
+"""),
+    code("""
+import json, pathlib, tempfile
+
+folder = pathlib.Path(tempfile.mkdtemp()) / "L-SHADE"
+problem.reset()
+opt = modde.ModularDE(problem, budget=5_000, preset="L-SHADE", seed=1,
+                      track=["diversity", "F_mean"], log_to=folder)
+opt.run()
+info = json.loads(next(folder.glob("*.json")).read_text())
+print("columns:", info["attributes"])
+print("some settings:", {k: v for a in info["experiment_attributes"] for k, v in a.items()
+                         if k in ("preset", "adaptation_method_F", "population_reduction")})
 """),
 ]
 

@@ -25,6 +25,13 @@ coordinate of the target (parent) $x_i$. The corrected value $y'$ is:
 | `EXPC_CENTER` | as `EXPC_TARGET`, truncated to $[0, 0.5]$ (towards the centre) |
 | `EXPS` | as `EXPC_TARGET`, truncated to $[0, 1]$ (the whole domain) |
 
+With `NONE`, nothing keeps the population near the box. Where the objective is
+flat outside the bounds (BBOB f5, the linear slope, beyond its optimum) or keeps
+improving, the population can drift outwards, and with F around 1 or more its
+spread grows every generation until the coordinates overflow. modde does not
+interfere with this, but warns once when a coordinate is more than $10^{10}$ box
+widths from the centre (see [Concepts](../concepts.md)).
+
 The truncated exponential is drawn as $\delta = -\ln\!\left(1 - \rho\,(1 - e^{-a})\right)$,
 $\rho \sim U(0, 1)$. The exponential methods work in normalised coordinates,
 so their concentration is relative to the domain width.

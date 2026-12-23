@@ -15,7 +15,7 @@ mutation_n_comps,2,worse,-0.017810155671463983,0,2
 mutation_use_weighted_F,True,no effect,0.0,0,0
 use_archive,True,neutral,-0.004375643935735212,0,0
 crossover,EXP,neutral,-0.0043284555201390865,0,0
-eigenvalue_crossover,True,neutral,-0.0019829196046234577,0,0
+eigen_crossover,True,neutral,-0.0019829196046234577,0,0
 bound_correction,NONE,neutral,-0.002492836214945745,0,0
 bound_correction,UNIF_RESAMPLE,neutral,0.003683010560546062,0,0
 bound_correction,COTN,neutral,0.008509711355806701,0,0
@@ -31,6 +31,6 @@ adaptation_method_F,JDE,neutral,-0.0018434672719662556,1,0
 adaptation_method_CR,SHADE,neutral,-0.00635111803342026,0,0
 adaptation_method_CR,LSHADE,neutral,-0.007146579896326347,0,0
 adaptation_method_CR,JDE,neutral,-0.007114282494607033,0,0
-use_jso_caps,True,no effect,0.0,0,0
+parameter_caps,JSO,no effect,0.0,0,0
 population_reduction,LINEAR,neutral,0.006395791075050716,1,0
 oppositional_generation,True,neutral,-0.0035200143275701066,0,0

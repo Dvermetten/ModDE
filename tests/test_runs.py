@@ -105,7 +105,7 @@ def test_invariants_over_sampled_configurations(dim):
             more = de.step(sphere)
             X, f = de.population, de.fitness
             assert X.shape == (de.lambda_, dim) and np.all(np.isfinite(f)), kw
-            assert de.lambda_ >= (lam_min if kw["population_reduction"] == "LINEAR" else kw["lambda0"])
+            assert de.lambda_ >= (lam_min if kw["population_reduction"] != "NONE" else kw["lambda0"])
             if kw["bound_correction"] != "NONE":
                 assert np.all((X >= -5) & (X <= 5)), kw
             assert de.stats.evaluations <= budget

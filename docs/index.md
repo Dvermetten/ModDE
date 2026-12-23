@@ -6,10 +6,10 @@ adaptation, population size control and more. Classic DE, SHADE, L-SHADE, jDE
 and many combinations no paper has tried are all configurations of the same
 algorithm. The computation runs in C++; the interface is Python.
 
-!!! warning "Development version"
-    This documentation describes the C++-backed rewrite (1.0 development
-    series). The 0.0.4 implementation is still available as `modde.legacy`, but
-    it is deprecated.
+!!! warning "Coming from 0.0.4?"
+    modde 1.0 is a rewrite with a new interface. The 0.0.4 implementation is
+    still included as `modde.legacy`, but it is deprecated and will be removed
+    in a future release. See [Migrating from 0.0.4](migration.md).
 
 ## Installation
 

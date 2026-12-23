@@ -112,8 +112,8 @@ namespace modde
     void apply_bound_correction(Parameters &p, const BoundCorrection &bc)
     {
         const Index n = p.U.cols(), d = p.d;
-        const Vector &lb = *p.settings.lb;
-        const Vector range = *p.settings.ub - lb;
+        const Vector &lb = *p.settings.lb, &ub = *p.settings.ub;
+        const Vector range = ub - lb;
 
         p.U_corrected = p.U;
         p.corrected.assign(static_cast<size_t>(n), false);
@@ -127,7 +127,13 @@ namespace modde
             bool any = false;
             for (Index j = 0; j < d; ++j)
             {
-                const Float y = (p.U(j, i) - lb(j)) / range(j);
+                const Float u = p.U(j, i);
+                // Fast path: lb <= u <= ub implies 0 <= y <= 1 below (rounding is monotone and
+                // range = fl(ub - lb)), so this only skips the division; other points (including
+                // those that round to y = 1) take the original test.
+                if (u >= lb(j) && u <= ub(j))
+                    continue;
+                const Float y = (u - lb(j)) / range(j);
                 if (y >= 0.0 && y <= 1.0)
                     continue;
                 const int b = y > 1.0 ? 1 : 0;
@@ -138,14 +144,23 @@ namespace modde
             p.corrected[static_cast<size_t>(i)] = any;
             if (any)
             {
-                // Statistics in normalised space (spec/settings.md §4)
-                const Vector y_new = (p.U_corrected.col(i) - lb).cwiseQuotient(range);
-                const Vector y_old = (p.U.col(i) - lb).cwiseQuotient(range);
-                const Vector y_par = (p.pop.X.col(i) - lb).cwiseQuotient(range);
-                p.ED(i) = (y_new - y_old).norm();
-                const Vector a = y_new - y_par, c = y_old - y_par;
-                const Float denom = a.norm() * c.norm();
-                p.CS(i) = denom > 0 ? a.dot(c) / denom : 0.0; // KI-14: 0 instead of NaN
+                // Statistics in normalised space (spec/settings.md §4), accumulated as scalars:
+                // a = y_new - y_par, c = y_old - y_par
+                Float ed2 = 0, ac = 0, aa = 0, cc = 0;
+                for (Index j = 0; j < d; ++j)
+                {
+                    const Float y_new = (p.U_corrected(j, i) - lb(j)) / range(j);
+                    const Float y_old = (p.U(j, i) - lb(j)) / range(j);
+                    const Float y_par = (p.pop.X(j, i) - lb(j)) / range(j);
+                    const Float a = y_new - y_par, c = y_old - y_par;
+                    ed2 += (y_new - y_old) * (y_new - y_old);
+                    ac += a * c;
+                    aa += a * a;
+                    cc += c * c;
+                }
+                p.ED(i) = std::sqrt(ed2);
+                const Float denom = std::sqrt(aa) * std::sqrt(cc);
+                p.CS(i) = denom > 0 ? ac / denom : 0.0; // KI-14: 0 instead of NaN
             }
         }
     }

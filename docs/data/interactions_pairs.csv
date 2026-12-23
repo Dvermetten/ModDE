@@ -11,7 +11,7 @@ base_sampler=GAUSSIAN,mutation_n_comps=2,compatible,"0 positive, 0 negative of 8
 base_sampler=GAUSSIAN,mutation_use_weighted_F=True,no effect,mutation_use_weighted_F=True has no effect,,,
 base_sampler=GAUSSIAN,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",0.003273608293892261,-0.0009803921568627486,0.015009337068160572
 base_sampler=GAUSSIAN,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.005254414984384555,-0.003641456582633054,0.023622782446311857
-base_sampler=GAUSSIAN,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",-0.001463545188190233,-0.019257703081232563,0.007076853729997751
+base_sampler=GAUSSIAN,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",-0.001463545188190233,-0.019257703081232563,0.007076853729997751
 base_sampler=GAUSSIAN,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",-0.006045651019028315,-0.07584033613445387,0.010637818345729098
 base_sampler=GAUSSIAN,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",-0.0060549075952220045,-0.03811858076563965,0.004237097137705655
 base_sampler=GAUSSIAN,bound_correction=COTN,compatible,"0 positive, 1 negative of 8 cells",-0.01333721707073636,-0.1015873015873017,0.002871148459383757
@@ -27,7 +27,7 @@ base_sampler=GAUSSIAN,adaptation_method_F=JDE,compatible,"0 positive, 0 negative
 base_sampler=GAUSSIAN,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0036951849705399295,-0.0033146591970121403,0.01834733893557422
 base_sampler=GAUSSIAN,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.0021506447406548774,-0.005508870214752569,0.015802987861811363
 base_sampler=GAUSSIAN,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.001521096944524928,-0.0014939309056956132,0.0077964519140989175
-base_sampler=GAUSSIAN,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+base_sampler=GAUSSIAN,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 base_sampler=GAUSSIAN,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.0032007630638462526,-0.039705882352941285,0.012394957983193261
 base_sampler=GAUSSIAN,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.0004633318844779169,-0.01776377217553693,0.007212885154061599
 base_sampler=SOBOL,oppositional_initialization=OPPOSITE,compatible,"0 positive, 0 negative of 8 cells",-0.001455898451334558,-0.013118580765639598,0.003991596638655476
@@ -42,7 +42,7 @@ base_sampler=SOBOL,mutation_n_comps=2,compatible,"0 positive, 0 negative of 8 ce
 base_sampler=SOBOL,mutation_use_weighted_F=True,no effect,mutation_use_weighted_F=True has no effect,,,
 base_sampler=SOBOL,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",-4.829518014096493e-06,-0.0056022408963585235,0.005088702147525714
 base_sampler=SOBOL,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.0026869224701374797,-0.0002100840336134585,0.009523809523809545
-base_sampler=SOBOL,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.007539380694806668,-0.004388422035480857,0.06456582633053223
+base_sampler=SOBOL,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.007539380694806668,-0.004388422035480857,0.06456582633053223
 base_sampler=SOBOL,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",0.0010412642068321585,-0.0008169934640522847,0.006629318394024281
 base_sampler=SOBOL,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",0.0015662730609485183,-0.003011204481792727,0.010504201680672287
 base_sampler=SOBOL,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-0.0037487121285295828,-0.025210084033613467,0.0027310924369747247
@@ -58,7 +58,7 @@ base_sampler=SOBOL,adaptation_method_F=JDE,compatible,"0 positive, 0 negative of
 base_sampler=SOBOL,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.003888265076145399,-0.0035947712418300734,0.030672268907563027
 base_sampler=SOBOL,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.005609585788338329,-0.006512605042016811,0.0409663865546219
 base_sampler=SOBOL,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",-0.0005972503944106435,-0.011484593837535029,0.007352941176470562
-base_sampler=SOBOL,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+base_sampler=SOBOL,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 base_sampler=SOBOL,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.00022759103641456957,-0.008029878618113884,0.005392156862745079
 base_sampler=SOBOL,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.0023825622202904165,-0.004108309990662945,0.0169000933706816
 base_sampler=HALTON,oppositional_initialization=OPPOSITE,compatible,"0 positive, 0 negative of 8 cells",-0.0001523310473614801,-0.011321195144724572,0.014192343604108315
@@ -73,7 +73,7 @@ base_sampler=HALTON,mutation_n_comps=2,compatible,"0 positive, 0 negative of 8 c
 base_sampler=HALTON,mutation_use_weighted_F=True,no effect,mutation_use_weighted_F=True has no effect,,,
 base_sampler=HALTON,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",-0.003656146366592613,-0.02976190476190474,0.0042250233426704
 base_sampler=HALTON,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.0014575082906725903,-0.006465919701213851,0.018137254901960803
-base_sampler=HALTON,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.0011626058469364799,-0.01461251167133519,0.02941176470588236
+base_sampler=HALTON,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.0011626058469364799,-0.01461251167133519,0.02941176470588236
 base_sampler=HALTON,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",-0.00046755771274027176,-0.006465919701213851,0.003338001867413634
 base_sampler=HALTON,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",-0.0008559314530409829,-0.004481792717086819,0.00212418300653594
 base_sampler=HALTON,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-0.007072426671818165,-0.0559757236227825,0.0014939309056955508
@@ -89,7 +89,7 @@ base_sampler=HALTON,adaptation_method_F=JDE,compatible,"0 positive, 0 negative o
 base_sampler=HALTON,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0011110909881193824,-0.006232492997198913,0.015896358543417366
 base_sampler=HALTON,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.0020460051836826668,-0.008076563958916927,0.0228057889822596
 base_sampler=HALTON,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",-0.0003808276184036838,-0.0035947712418300526,0.003828197945844991
-base_sampler=HALTON,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+base_sampler=HALTON,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 base_sampler=HALTON,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.0030837478669628856,-0.018067226890756294,0.002591036414565817
 base_sampler=HALTON,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",-0.0007451543835925171,-0.006465919701213824,0.003851540616246499
 base_sampler=LHS,oppositional_initialization=OPPOSITE,compatible,"0 positive, 0 negative of 8 cells",0.0038271917962587275,-0.004131652661064425,0.0363678804855275
@@ -104,7 +104,7 @@ base_sampler=LHS,mutation_n_comps=2,compatible,"0 positive, 0 negative of 8 cell
 base_sampler=LHS,mutation_use_weighted_F=True,no effect,mutation_use_weighted_F=True has no effect,,,
 base_sampler=LHS,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",-0.001865602562864225,-0.016456582633053246,0.0025910364145658726
 base_sampler=LHS,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.002209504491451751,-0.0011204481792717116,0.01202147525676936
-base_sampler=LHS,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.0021996442255062918,-0.008823529411764702,0.024253034547152164
+base_sampler=LHS,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.0021996442255062918,-0.008823529411764702,0.024253034547152164
 base_sampler=LHS,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",0.0014425166618371418,-0.00018030200585981504,0.0064192343604107804
 base_sampler=LHS,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",-0.0023871905083872654,-0.023202614379085024,0.0049253034547152574
 base_sampler=LHS,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-0.0031296282880968595,-0.032516339869281125,0.004131652661064411
@@ -120,7 +120,7 @@ base_sampler=LHS,adaptation_method_F=JDE,compatible,"0 positive, 0 negative of 8
 base_sampler=LHS,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.007676015808622292,-0.0026844070961717925,0.05595238095238089
 base_sampler=LHS,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.007038821275636687,-0.006232492997198878,0.06967787114845936
 base_sampler=LHS,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.003385290897968384,-0.0020774976657329525,0.02581699346405225
-base_sampler=LHS,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+base_sampler=LHS,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 base_sampler=LHS,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.0009286760681283903,-0.005508870214752569,0.007167004732927647
 base_sampler=LHS,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.0026202147525676957,-0.0008564345278341268,0.009967320261437873
 oppositional_initialization=OPPOSITE,mutation_base=BEST,compatible,"0 positive, 0 negative of 8 cells",-0.002993798093950233,-0.045378151260504235,0.015753887762001345
@@ -133,7 +133,7 @@ oppositional_initialization=OPPOSITE,mutation_n_comps=2,compatible,"0 positive, 
 oppositional_initialization=OPPOSITE,mutation_use_weighted_F=True,no effect,mutation_use_weighted_F=True has no effect,,,
 oppositional_initialization=OPPOSITE,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",0.0070750426607424505,-0.0011204481792717116,0.04484126984126979
 oppositional_initialization=OPPOSITE,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.006615332914775104,-0.004388422035480843,0.036788048552754415
-oppositional_initialization=OPPOSITE,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.008107251521298174,-0.0034547152194210895,0.0610644257703081
+oppositional_initialization=OPPOSITE,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.008107251521298174,-0.0034547152194210895,0.0610644257703081
 oppositional_initialization=OPPOSITE,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",0.0034316743938954774,-0.005042016806722727,0.016713352007469595
 oppositional_initialization=OPPOSITE,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",0.0009698275862068909,-0.0015873015873015817,0.005999066293183891
 oppositional_initialization=OPPOSITE,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-0.0009190170321002143,-0.009453781512605147,0.005042016806722699
@@ -149,7 +149,7 @@ oppositional_initialization=OPPOSITE,adaptation_method_F=JDE,compatible,"0 posit
 oppositional_initialization=OPPOSITE,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.007077759264625388,-0.003968253968253968,0.04509803921568625
 oppositional_initialization=OPPOSITE,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.006526791751183231,-0.0061858076563958975,0.05014005602240895
 oppositional_initialization=OPPOSITE,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.0016505883962780461,-0.00508870214752568,0.01346872082166195
-oppositional_initialization=OPPOSITE,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+oppositional_initialization=OPPOSITE,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 oppositional_initialization=OPPOSITE,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.0008694138574970152,-0.006862745098039219,0.010971055088702136
 oppositional_initialization=OPPOSITE,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.0031504555845326605,-0.003313049357674104,0.015266106442576977
 oppositional_initialization=QUASI_OPPOSITE,mutation_base=BEST,compatible,"0 positive, 0 negative of 8 cells",-0.006123627611964324,-0.08356676003734828,0.025535271579896324
@@ -162,7 +162,7 @@ oppositional_initialization=QUASI_OPPOSITE,mutation_n_comps=2,compatible,"0 posi
 oppositional_initialization=QUASI_OPPOSITE,mutation_use_weighted_F=True,no effect,mutation_use_weighted_F=True has no effect,,,
 oppositional_initialization=QUASI_OPPOSITE,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",0.0009835112205801887,-0.002894491129785251,0.006629318394024308
 oppositional_initialization=QUASI_OPPOSITE,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.0023569054058405012,-0.003408029878618102,0.012418300653594783
-oppositional_initialization=QUASI_OPPOSITE,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.005345572136900739,-0.007072829131652664,0.045798319327731096
+oppositional_initialization=QUASI_OPPOSITE,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.005345572136900739,-0.007072829131652664,0.045798319327731096
 oppositional_initialization=QUASI_OPPOSITE,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",0.0022184592227695744,-0.004575163398692794,0.007516339869281047
 oppositional_initialization=QUASI_OPPOSITE,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",-0.003017543224186224,-0.02927170868347337,0.0062091503267973774
 oppositional_initialization=QUASI_OPPOSITE,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-0.0071922590875430695,-0.05088702147525678,0.0001352265043948614
@@ -178,7 +178,7 @@ oppositional_initialization=QUASI_OPPOSITE,adaptation_method_F=JDE,compatible,"0
 oppositional_initialization=QUASI_OPPOSITE,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.007480923403844296,-0.003991596638655462,0.05256769374416434
 oppositional_initialization=QUASI_OPPOSITE,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.007936507936507941,-0.0066526610644257675,0.06963118580765643
 oppositional_initialization=QUASI_OPPOSITE,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.005041413116970924,-0.0008403361344537855,0.03279645191409897
-oppositional_initialization=QUASI_OPPOSITE,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+oppositional_initialization=QUASI_OPPOSITE,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 oppositional_initialization=QUASI_OPPOSITE,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.0010237572040310435,-0.0073996265172735776,0.008496732026143788
 oppositional_initialization=QUASI_OPPOSITE,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.004462172800154551,-0.0011671335200746924,0.012815126050420178
 mutation_base=BEST,mutation_reference=RAND,mixed,"1 positive, 1 negative of 8 cells",0.008992361312341018,-0.03776844070961721,0.05212418300653594
@@ -189,7 +189,7 @@ mutation_base=BEST,mutation_n_comps=2,compatible,"1 positive, 0 negative of 8 ce
 mutation_base=BEST,mutation_use_weighted_F=True,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_base=BEST,use_archive=True,synergy,"2 positive, 0 negative of 8 cells",0.02804611787243633,-0.014472455648926186,0.11279178338001868
 mutation_base=BEST,crossover=EXP,compatible,"1 positive, 0 negative of 8 cells",0.02280629205705271,-0.00522875816993465,0.06488618435880097
-mutation_base=BEST,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.005431597926526935,-0.02014874915483434,0.08828197945845004
+mutation_base=BEST,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.005431597926526935,-0.02014874915483434,0.08828197945845004
 mutation_base=BEST,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",0.0073733660130718935,-0.006139122315592903,0.02129817444219069
 mutation_base=BEST,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",-0.00014055909720210504,-0.05791316526610649,0.02507002801120449
 mutation_base=BEST,bound_correction=COTN,compatible,"1 positive, 0 negative of 8 cells",-0.0027469896004378895,-0.0852474323062559,0.03316993464052288
@@ -205,7 +205,7 @@ mutation_base=BEST,adaptation_method_F=JDE,compatible,"0 positive, 0 negative of
 mutation_base=BEST,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0033498744325316234,-0.006909430438842207,0.03639122315592899
 mutation_base=BEST,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.008022030651340991,-0.006956115779645201,0.05014005602240895
 mutation_base=BEST,adaptation_method_CR=JDE,compatible,"1 positive, 0 negative of 8 cells",0.021066659422389646,-0.01267507002801116,0.08600405679513184
-mutation_base=BEST,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+mutation_base=BEST,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 mutation_base=BEST,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.005144140989729233,-0.022312373225152123,0.00555555555555555
 mutation_base=BEST,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",-0.0002094803438616828,-0.014332399626517223,0.018650793650793612
 mutation_base=TARGET,mutation_reference=RAND,synergy,"5 positive, 0 negative of 8 cells",0.06120760085643452,0.0001577642551273383,0.1560457516339869
@@ -216,7 +216,7 @@ mutation_base=TARGET,mutation_n_comps=2,compatible,"0 positive, 0 negative of 8 
 mutation_base=TARGET,mutation_use_weighted_F=True,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_base=TARGET,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",0.005486332464020088,-0.004084967320261451,0.02023809523809522
 mutation_base=TARGET,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.005791900093370678,-0.005228758169934643,0.027194211017740416
-mutation_base=TARGET,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.0032420151968833473,-0.003515889114266396,0.03573762838468719
+mutation_base=TARGET,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.0032420151968833473,-0.003515889114266396,0.03573762838468719
 mutation_base=TARGET,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",-0.0009956856305740763,-0.02133520074696546,0.008226279017354066
 mutation_base=TARGET,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",0.0004562888373740258,-0.017857142857142877,0.007978363759296822
 mutation_base=TARGET,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-0.0022493480150681043,-0.03454715219421106,0.00765639589169001
@@ -232,7 +232,7 @@ mutation_base=TARGET,adaptation_method_F=JDE,compatible,"0 positive, 0 negative 
 mutation_base=TARGET,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.00901389291348723,-0.006092436974789915,0.0618347338935574
 mutation_base=TARGET,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.008151220258218229,-0.0069561157796451945,0.06402894491129787
 mutation_base=TARGET,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.010692955343056755,-0.003966644128915932,0.052287581699346386
-mutation_base=TARGET,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+mutation_base=TARGET,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 mutation_base=TARGET,population_reduction=LINEAR,mixed,"1 positive, 1 negative of 8 cells",0.00381833767989954,-0.02114041018706333,0.0326797385620915
 mutation_base=TARGET,oppositional_generation=True,compatible,"1 positive, 0 negative of 8 cells",0.01635999227277118,-0.0002253775073247689,0.057726423902894536
 mutation_reference=RAND,mutation_n_comps=0,synergy,"5 positive, 0 negative of 8 cells",0.065176257284523,2.25377507324769e-05,0.18713818860877682
@@ -240,7 +240,7 @@ mutation_reference=RAND,mutation_n_comps=2,compatible,"0 positive, 0 negative of
 mutation_reference=RAND,mutation_use_weighted_F=True,compatible,"0 positive, 0 negative of 8 cells",0.005155007405260951,-0.0008113590263691683,0.017950513538748825
 mutation_reference=RAND,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",0.0031418026980907184,-0.006512605042016811,0.027054154995331453
 mutation_reference=RAND,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.006148881966579724,-0.0017579445571331983,0.027054154995331453
-mutation_reference=RAND,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.005932861650407286,-0.004304710389903085,0.04925303454715216
+mutation_reference=RAND,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.005932861650407286,-0.004304710389903085,0.04925303454715216
 mutation_reference=RAND,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",-0.004341937924595134,-0.02978524743230629,0.0066526610644257606
 mutation_reference=RAND,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",0.00041684777359219153,-0.007142857142857173,0.010620915032679736
 mutation_reference=RAND,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-0.0029441949193470653,-0.03333333333333341,0.014845938375350136
@@ -256,7 +256,7 @@ mutation_reference=RAND,adaptation_method_F=JDE,compatible,"0 positive, 0 negati
 mutation_reference=RAND,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0077843781190637135,-0.003991596638655469,0.051073762838468706
 mutation_reference=RAND,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.00710140377990276,-0.006419234360410836,0.059337068160597584
 mutation_reference=RAND,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.008459202646575861,-0.002427637721755374,0.040616246498599407
-mutation_reference=RAND,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+mutation_reference=RAND,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 mutation_reference=RAND,population_reduction=LINEAR,compatible,"1 positive, 0 negative of 8 cells",0.007080274638591056,-0.017038539553752542,0.06087768440709615
 mutation_reference=RAND,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.007563729514794417,-0.003313049357674104,0.029131652661064406
 mutation_reference=BEST,mutation_n_comps=0,synergy,"6 positive, 0 negative of 8 cells",0.06414133182008434,2.25377507324769e-05,0.19197012138188604
@@ -264,7 +264,7 @@ mutation_reference=BEST,mutation_n_comps=2,compatible,"0 positive, 0 negative of
 mutation_reference=BEST,mutation_use_weighted_F=True,compatible,"0 positive, 0 negative of 8 cells",0.004852961299462305,0.0,0.011484593837534973
 mutation_reference=BEST,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",0.004438528284877164,-0.012535014005602252,0.043464052287581684
 mutation_reference=BEST,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.0068711967545638875,-0.0017579445571331983,0.041573295985060654
-mutation_reference=BEST,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.006491475900705109,-0.0019157088122605317,0.0548786181139122
+mutation_reference=BEST,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.006491475900705109,-0.0019157088122605317,0.0548786181139122
 mutation_reference=BEST,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",-0.005519434785408417,-0.019000933706816076,0.0009803921568627486
 mutation_reference=BEST,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",0.0020512371615312754,-0.0033806626098715348,0.013748832866479876
 mutation_reference=BEST,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",0.0011769937860201362,-0.014775910364145745,0.011484593837535015
@@ -280,7 +280,7 @@ mutation_reference=BEST,adaptation_method_F=JDE,compatible,"0 positive, 0 negati
 mutation_reference=BEST,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.006839301812679087,-0.0004507550146495426,0.04161998132586364
 mutation_reference=BEST,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.007367932805306028,-0.002731092436974794,0.05578898225957049
 mutation_reference=BEST,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.0075268038249782605,-0.00014005602240897003,0.04654528478057887
-mutation_reference=BEST,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+mutation_reference=BEST,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 mutation_reference=BEST,population_reduction=LINEAR,compatible,"1 positive, 0 negative of 8 cells",0.010103854760294914,-0.015551048005409067,0.054388422035480846
 mutation_reference=BEST,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.008667173766058134,-0.0016903313049357672,0.034710550887021435
 mutation_reference=PBEST,mutation_n_comps=0,synergy,"5 positive, 0 negative of 8 cells",0.061992900608519266,2.25377507324769e-05,0.19894957983193276
@@ -288,7 +288,7 @@ mutation_reference=PBEST,mutation_n_comps=2,compatible,"0 positive, 0 negative o
 mutation_reference=PBEST,mutation_use_weighted_F=True,compatible,"0 positive, 0 negative of 8 cells",0.0019647082971119426,-0.01834733893557422,0.020424836601307117
 mutation_reference=PBEST,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",0.001368564667246204,-0.015709617180205415,0.017833800186741355
 mutation_reference=PBEST,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.0027312936668920425,-0.0017579445571331983,0.011181139122315581
-mutation_reference=PBEST,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.0043779580797836375,-0.002917833800186745,0.04208683473389355
+mutation_reference=PBEST,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.0043779580797836375,-0.002917833800186745,0.04208683473389355
 mutation_reference=PBEST,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",-0.008105239222125638,-0.045378151260504235,0.0006761325219743071
 mutation_reference=PBEST,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",-0.002352478347660908,-0.02614379084967322,0.004761904761904759
 mutation_reference=PBEST,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-0.001763880839692214,-0.02476657329598511,0.005975723622782453
@@ -304,13 +304,13 @@ mutation_reference=PBEST,adaptation_method_F=JDE,compatible,"0 positive, 0 negat
 mutation_reference=PBEST,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.004996538845423222,-0.0008169934640522847,0.029178338001867393
 mutation_reference=PBEST,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.005960027689236612,-0.0041244083840432655,0.050770308123249286
 mutation_reference=PBEST,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.005435320679996131,-0.0006302521008403339,0.025840336134453773
-mutation_reference=PBEST,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+mutation_reference=PBEST,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 mutation_reference=PBEST,population_reduction=LINEAR,compatible,"1 positive, 0 negative of 8 cells",0.0025220145529476013,-0.017483660130718975,0.056115779645191405
 mutation_reference=PBEST,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.007696541260182225,-0.003876493125986029,0.03452380952380951
 mutation_n_comps=0,mutation_use_weighted_F=True,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_n_comps=0,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",0.00436970765317621,-0.009313725490196087,0.023902894491129784
 mutation_n_comps=0,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.00680358350236646,-0.0017579445571331983,0.02387955182072829
-mutation_n_comps=0,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.005475767893364244,-0.018007662835249037,0.04694211017740427
+mutation_n_comps=0,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.005475767893364244,-0.018007662835249037,0.04694211017740427
 mutation_n_comps=0,bound_correction=NONE,no effect,bound_correction=NONE has no effect,,,
 mutation_n_comps=0,bound_correction=UNIF_RESAMPLE,no effect,bound_correction=UNIF_RESAMPLE has no effect,,,
 mutation_n_comps=0,bound_correction=COTN,no effect,bound_correction=COTN has no effect,,,
@@ -326,13 +326,13 @@ mutation_n_comps=0,adaptation_method_F=JDE,compatible,"0 positive, 1 negative of
 mutation_n_comps=0,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.004717131105315684,-0.005088702147525714,0.04005602240896358
 mutation_n_comps=0,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.004619836440323253,-0.007469654528478087,0.05343137254901961
 mutation_n_comps=0,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.010937147847644806,2.25377507324769e-05,0.04582166199813256
-mutation_n_comps=0,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+mutation_n_comps=0,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 mutation_n_comps=0,population_reduction=LINEAR,compatible,"0 positive, 1 negative of 8 cells",-0.007104019768827074,-0.030809105251295925,0.009757236227824456
 mutation_n_comps=0,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.004898036800927272,-0.006806400721208028,0.026704014939309045
 mutation_n_comps=2,mutation_use_weighted_F=True,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_n_comps=2,use_archive=True,compatible,"0 positive, 0 negative of 8 cells",-0.0022754072893525247,-0.014775910364145661,0.0017128690556682466
 mutation_n_comps=2,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.002156581023213879,-0.002917833800186745,0.013025210084033595
-mutation_n_comps=2,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.006114371035770636,-0.003763804372323633,0.046685340802987835
+mutation_n_comps=2,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.006114371035770636,-0.003763804372323633,0.046685340802987835
 mutation_n_comps=2,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",-0.00384751601790142,-0.02504668534080301,0.0027077497665732864
 mutation_n_comps=2,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",-0.002568398048874723,-0.016760037348272666,0.0020541549953314725
 mutation_n_comps=2,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-0.003220483595737157,-0.026914098972922545,0.0027077497665732864
@@ -348,12 +348,12 @@ mutation_n_comps=2,adaptation_method_F=JDE,compatible,"0 positive, 0 negative of
 mutation_n_comps=2,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.003966442898998676,-0.004738562091503265,0.02885154061624648
 mutation_n_comps=2,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.004812514086094211,-0.005859010270774977,0.042156862745098056
 mutation_n_comps=2,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.0038703556135097662,-0.006722689075630256,0.02166199813258632
-mutation_n_comps=2,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+mutation_n_comps=2,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 mutation_n_comps=2,population_reduction=LINEAR,compatible,"1 positive, 0 negative of 8 cells",0.0027190186419395286,-0.017827360829389217,0.035807656395891674
 mutation_n_comps=2,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.002654323223542288,-0.005363984674329504,0.011741363211951461
 mutation_use_weighted_F=True,use_archive=True,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_use_weighted_F=True,crossover=EXP,no effect,mutation_use_weighted_F=True has no effect,,,
-mutation_use_weighted_F=True,eigenvalue_crossover=True,no effect,mutation_use_weighted_F=True has no effect,,,
+mutation_use_weighted_F=True,eigen_crossover=True,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_use_weighted_F=True,bound_correction=NONE,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_use_weighted_F=True,bound_correction=UNIF_RESAMPLE,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_use_weighted_F=True,bound_correction=COTN,no effect,mutation_use_weighted_F=True has no effect,,,
@@ -369,11 +369,11 @@ mutation_use_weighted_F=True,adaptation_method_F=JDE,no effect,mutation_use_weig
 mutation_use_weighted_F=True,adaptation_method_CR=SHADE,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_use_weighted_F=True,adaptation_method_CR=LSHADE,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_use_weighted_F=True,adaptation_method_CR=JDE,no effect,mutation_use_weighted_F=True has no effect,,,
-mutation_use_weighted_F=True,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+mutation_use_weighted_F=True,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 mutation_use_weighted_F=True,population_reduction=LINEAR,no effect,mutation_use_weighted_F=True has no effect,,,
 mutation_use_weighted_F=True,oppositional_generation=True,no effect,mutation_use_weighted_F=True has no effect,,,
 use_archive=True,crossover=EXP,compatible,"0 positive, 0 negative of 8 cells",0.002400471682926039,-0.0025443510737628433,0.01050420168067226
-use_archive=True,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.00608841237644483,-0.0013305322128851563,0.04395424836601308
+use_archive=True,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.00608841237644483,-0.0013305322128851563,0.04395424836601308
 use_archive=True,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",-0.0008375189156122212,-0.009640522875816987,0.00838001867413632
 use_archive=True,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",0.001609537493158179,-0.002007469654528485,0.010014005602240889
 use_archive=True,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-3.441031585049454e-05,-0.007446311858076621,0.0045051353874883265
@@ -389,10 +389,10 @@ use_archive=True,adaptation_method_F=JDE,compatible,"0 positive, 0 negative of 8
 use_archive=True,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0054487024694935375,-0.0009803921568627486,0.02775443510737627
 use_archive=True,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.009147811423419944,-0.0045051353874883265,0.06489262371615315
 use_archive=True,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.004521133165910035,-0.009803921568627444,0.036064425770308106
-use_archive=True,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+use_archive=True,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 use_archive=True,population_reduction=LINEAR,compatible,"1 positive, 0 negative of 8 cells",0.004067862777294818,-0.01136788048552756,0.04038281979458448
 use_archive=True,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.008090146978331561,-0.003200360604011722,0.05499533146591967
-crossover=EXP,eigenvalue_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.01163461074084806,-0.002731092436974794,0.06596638655462181
+crossover=EXP,eigen_crossover=True,compatible,"0 positive, 0 negative of 8 cells",0.01163461074084806,-0.002731092436974794,0.06596638655462181
 crossover=EXP,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",0.007215802987861808,-0.0007002801120448224,0.026097105508870205
 crossover=EXP,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",0.003249460703821754,-0.0014239028944911386,0.010924369747899149
 crossover=EXP,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",-0.0013172510383463855,-0.015056022408963643,0.006605975723622787
@@ -408,34 +408,34 @@ crossover=EXP,adaptation_method_F=JDE,compatible,"0 positive, 0 negative of 8 ce
 crossover=EXP,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0077196827006664704,-0.005025918413342358,0.058846872082166185
 crossover=EXP,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.011307511510351266,-0.005695611577964527,0.07537348272642391
 crossover=EXP,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.005855790592098906,-0.009848997070092402,0.04411764705882351
-crossover=EXP,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+crossover=EXP,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 crossover=EXP,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.002791260182233807,-0.004878618113912242,0.02420634920634919
 crossover=EXP,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.008140051997810616,-0.0042370971377056615,0.04971988795518206
-eigenvalue_crossover=True,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",0.002268062397372741,-0.0036414565826330403,0.016666666666666635
-eigenvalue_crossover=True,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",0.007621683730963646,-0.0035714285714285726,0.05529878618113909
-eigenvalue_crossover=True,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",0.0011000233426703965,-0.009197012138188604,0.01577964519140984
-eigenvalue_crossover=True,bound_correction=TOROIDAL,compatible,"0 positive, 0 negative of 8 cells",0.004618327215943845,-0.0077264239028944914,0.04077964519140986
-eigenvalue_crossover=True,bound_correction=MIRROR,compatible,"0 positive, 0 negative of 8 cells",-0.0004620238900157733,-0.01169467787114846,0.012138188608776856
-eigenvalue_crossover=True,bound_correction=HVB,compatible,"0 positive, 0 negative of 8 cells",0.005800754209729877,-0.004925303454715216,0.046638655462184875
-eigenvalue_crossover=True,bound_correction=EXPC_TARGET,compatible,"0 positive, 0 negative of 8 cells",0.0031611207701471343,-0.009080298786181162,0.04393090569561156
-eigenvalue_crossover=True,bound_correction=EXPC_CENTER,compatible,"0 positive, 0 negative of 8 cells",0.008009755626388487,-0.008963585434173665,0.07247899159663868
-eigenvalue_crossover=True,bound_correction=EXPS,compatible,"0 positive, 0 negative of 8 cells",-0.001178704240316817,-0.006279178338001901,0.0006769374416433216
-eigenvalue_crossover=True,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.005311262436008884,-0.0026594545864322763,0.032959850606909424
-eigenvalue_crossover=True,adaptation_method_F=SHADE_MODIFIED,compatible,"0 positive, 0 negative of 8 cells",0.008105138607167002,-0.003200360604011715,0.04556489262371616
-eigenvalue_crossover=True,adaptation_method_F=JDE,compatible,"0 positive, 0 negative of 8 cells",0.010639428185067128,-0.00989407257155736,0.09703548085901026
-eigenvalue_crossover=True,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.010293916417141566,-0.002287581699346404,0.06174136321195142
-eigenvalue_crossover=True,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.007161672140120414,-0.005508870214752569,0.05595238095238095
-eigenvalue_crossover=True,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.004907695836955474,-0.0034313725490195957,0.034663865546218475
-eigenvalue_crossover=True,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
-eigenvalue_crossover=True,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.001192589104607357,-0.01162947937795808,0.006581023213883257
-eigenvalue_crossover=True,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.006494997424257066,-0.0019374416433239894,0.048039215686274506
+eigen_crossover=True,bound_correction=NONE,compatible,"0 positive, 0 negative of 8 cells",0.002268062397372741,-0.0036414565826330403,0.016666666666666635
+eigen_crossover=True,bound_correction=UNIF_RESAMPLE,compatible,"0 positive, 0 negative of 8 cells",0.007621683730963646,-0.0035714285714285726,0.05529878618113909
+eigen_crossover=True,bound_correction=COTN,compatible,"0 positive, 0 negative of 8 cells",0.0011000233426703965,-0.009197012138188604,0.01577964519140984
+eigen_crossover=True,bound_correction=TOROIDAL,compatible,"0 positive, 0 negative of 8 cells",0.004618327215943845,-0.0077264239028944914,0.04077964519140986
+eigen_crossover=True,bound_correction=MIRROR,compatible,"0 positive, 0 negative of 8 cells",-0.0004620238900157733,-0.01169467787114846,0.012138188608776856
+eigen_crossover=True,bound_correction=HVB,compatible,"0 positive, 0 negative of 8 cells",0.005800754209729877,-0.004925303454715216,0.046638655462184875
+eigen_crossover=True,bound_correction=EXPC_TARGET,compatible,"0 positive, 0 negative of 8 cells",0.0031611207701471343,-0.009080298786181162,0.04393090569561156
+eigen_crossover=True,bound_correction=EXPC_CENTER,compatible,"0 positive, 0 negative of 8 cells",0.008009755626388487,-0.008963585434173665,0.07247899159663868
+eigen_crossover=True,bound_correction=EXPS,compatible,"0 positive, 0 negative of 8 cells",-0.001178704240316817,-0.006279178338001901,0.0006769374416433216
+eigen_crossover=True,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.005311262436008884,-0.0026594545864322763,0.032959850606909424
+eigen_crossover=True,adaptation_method_F=SHADE_MODIFIED,compatible,"0 positive, 0 negative of 8 cells",0.008105138607167002,-0.003200360604011715,0.04556489262371616
+eigen_crossover=True,adaptation_method_F=JDE,compatible,"0 positive, 0 negative of 8 cells",0.010639428185067128,-0.00989407257155736,0.09703548085901026
+eigen_crossover=True,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.010293916417141566,-0.002287581699346404,0.06174136321195142
+eigen_crossover=True,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.007161672140120414,-0.005508870214752569,0.05595238095238095
+eigen_crossover=True,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.004907695836955474,-0.0034313725490195957,0.034663865546218475
+eigen_crossover=True,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
+eigen_crossover=True,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.001192589104607357,-0.01162947937795808,0.006581023213883257
+eigen_crossover=True,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.006494997424257066,-0.0019374416433239894,0.048039215686274506
 bound_correction=NONE,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.006442174570977811,0.00013522650439486142,0.019654528478057876
 bound_correction=NONE,adaptation_method_F=SHADE_MODIFIED,compatible,"0 positive, 0 negative of 8 cells",0.004831630928233351,-0.0005368814192343585,0.011321195144724544
 bound_correction=NONE,adaptation_method_F=JDE,compatible,"0 positive, 0 negative of 8 cells",0.0026097507968704738,-0.004435107376283831,0.010209601081812035
 bound_correction=NONE,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.008868202453395145,-0.0007936507936507908,0.05119047619047615
 bound_correction=NONE,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.005492570591454975,-0.0029645191409897187,0.03877217553688142
 bound_correction=NONE,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.002245927106474767,-0.007049486461251198,0.010550887021475247
-bound_correction=NONE,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+bound_correction=NONE,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 bound_correction=NONE,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.0034834910975884543,-0.000770308123249297,0.00950046685340801
 bound_correction=NONE,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.0030371631411185134,-0.022642390289449144,0.014041018706333105
 bound_correction=UNIF_RESAMPLE,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.004602933127273892,-0.0019374416433240033,0.01986461251167132
@@ -444,7 +444,7 @@ bound_correction=UNIF_RESAMPLE,adaptation_method_F=JDE,compatible,"0 positive, 0
 bound_correction=UNIF_RESAMPLE,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.005642285649892139,-0.003034547152194214,0.03503734827264235
 bound_correction=UNIF_RESAMPLE,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.007109654206510196,-0.005298786181139131,0.05877684407096173
 bound_correction=UNIF_RESAMPLE,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.002212019865417424,-0.00040567951318457723,0.006349206349206299
-bound_correction=UNIF_RESAMPLE,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+bound_correction=UNIF_RESAMPLE,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 bound_correction=UNIF_RESAMPLE,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.0009894475031391754,-0.008356676003734832,0.0074374577417173765
 bound_correction=UNIF_RESAMPLE,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.004538438938793909,-0.0011904761904761932,0.015476190476190449
 bound_correction=COTN,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0031248993850413512,-0.0011043497858913703,0.017670401493930815
@@ -453,7 +453,7 @@ bound_correction=COTN,adaptation_method_F=JDE,compatible,"0 positive, 0 negative
 bound_correction=COTN,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0006839804887472122,-0.015312791783380075,0.01855742296918768
 bound_correction=COTN,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.0029722664928040045,-0.002894491129785251,0.02514005602240893
 bound_correction=COTN,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",-0.0019282856820889431,-0.02051820728291323,0.0023890015776425466
-bound_correction=COTN,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+bound_correction=COTN,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 bound_correction=COTN,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.0024264303422518556,-0.02931839402427644,0.010854341736694667
 bound_correction=COTN,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",-0.0008361103061914486,-0.02383286647992533,0.009757236227824456
 bound_correction=TOROIDAL,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.009834609131008712,-0.0004732927653820155,0.051237161531279135
@@ -462,7 +462,7 @@ bound_correction=TOROIDAL,adaptation_method_F=JDE,compatible,"0 positive, 0 nega
 bound_correction=TOROIDAL,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.007115691104027813,-0.0017973856209150332,0.0392390289449113
 bound_correction=TOROIDAL,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.006807306255835669,-0.004551820728291314,0.05592903828197948
 bound_correction=TOROIDAL,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.005196360153256699,-0.0013305322128851493,0.022455648926237137
-bound_correction=TOROIDAL,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+bound_correction=TOROIDAL,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 bound_correction=TOROIDAL,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.0029951060884123673,-0.008543417366946776,0.012666215911652009
 bound_correction=TOROIDAL,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.005726600985221665,-0.0019140989729225025,0.017833800186741328
 bound_correction=MIRROR,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.004413978234972139,-0.00453008789722785,0.02861811391223154
@@ -471,7 +471,7 @@ bound_correction=MIRROR,adaptation_method_F=JDE,compatible,"0 positive, 0 negati
 bound_correction=MIRROR,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.004292032905116062,-0.002100840336134502,0.02728758169934639
 bound_correction=MIRROR,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.0062530184487588104,-0.005065359477124193,0.054061624649859974
 bound_correction=MIRROR,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.0016883190057632247,-0.0007888212756366822,0.007609710550887022
-bound_correction=MIRROR,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+bound_correction=MIRROR,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 bound_correction=MIRROR,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.00038444975691426914,-0.014215686274509809,0.014075630252100832
 bound_correction=MIRROR,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.00022638365691104133,-0.002839756592292089,0.005205415499533156
 bound_correction=HVB,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.005990212176824746,-0.005070993914807309,0.03853874883286648
@@ -480,7 +480,7 @@ bound_correction=HVB,adaptation_method_F=JDE,compatible,"0 positive, 0 negative 
 bound_correction=HVB,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.005032257155735853,-0.000910364145658267,0.017483660130718948
 bound_correction=HVB,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.007446311858076569,-0.0032446311858076587,0.051260504201680684
 bound_correction=HVB,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.006676708039537658,-0.0006986702727067792,0.030345471521942113
-bound_correction=HVB,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+bound_correction=HVB,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 bound_correction=HVB,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.0036348159953636643,-0.0080765639589169,0.025443510737628378
 bound_correction=HVB,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.0023786382369039606,-0.0017273576097105517,0.01531279178338002
 bound_correction=EXPC_TARGET,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.00643181123023921,-0.0043272481406355645,0.04430438842203546
@@ -489,7 +489,7 @@ bound_correction=EXPC_TARGET,adaptation_method_F=JDE,compatible,"0 positive, 0 n
 bound_correction=EXPC_TARGET,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0034755425158569065,-0.002824463118580811,0.02168534080298784
 bound_correction=EXPC_TARGET,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.002978202775363016,-0.004271708683473395,0.029154995331465955
 bound_correction=EXPC_TARGET,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.004807080878328332,-0.002707749766573342,0.029435107376283826
-bound_correction=EXPC_TARGET,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+bound_correction=EXPC_TARGET,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 bound_correction=EXPC_TARGET,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.002193003638236911,-0.020494864612511654,0.005363984674329497
 bound_correction=EXPC_TARGET,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.0006667753308219794,-0.007142857142857173,0.00917366946778711
 bound_correction=EXPC_CENTER,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.003420707363405123,-0.004014939309056956,0.02252567693744162
@@ -498,7 +498,7 @@ bound_correction=EXPC_CENTER,adaptation_method_F=JDE,compatible,"0 positive, 0 n
 bound_correction=EXPC_CENTER,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.004999959754016545,-0.00434173669467787,0.031022408963585435
 bound_correction=EXPC_CENTER,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.004978226922953088,-0.0063492063492063475,0.028594771241830075
 bound_correction=EXPC_CENTER,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.0047418823851379625,-0.000770308123249297,0.0225957049486461
-bound_correction=EXPC_CENTER,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+bound_correction=EXPC_CENTER,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 bound_correction=EXPC_CENTER,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.0008689107827038909,-0.02721755368814191,0.017553688141923415
 bound_correction=EXPC_CENTER,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.0030784152741556406,-0.0011437908496731986,0.013235294117647067
 bound_correction=EXPS,adaptation_method_F=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0020459045687240304,-0.00196078431372549,0.0071428571428571175
@@ -507,36 +507,36 @@ bound_correction=EXPS,adaptation_method_F=JDE,compatible,"0 positive, 0 negative
 bound_correction=EXPS,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.0059826660549277075,-0.0002801120448179331,0.02313258636788043
 bound_correction=EXPS,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.003215251617888527,-0.007306255835667602,0.02684407096171798
 bound_correction=EXPS,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.0003520517402363128,-0.012301587301587369,0.008076563958916871
-bound_correction=EXPS,use_jso_caps=True,no effect,use_jso_caps=True has no effect,,,
+bound_correction=EXPS,parameter_caps=JSO,no effect,parameter_caps=JSO has no effect,,,
 bound_correction=EXPS,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",-0.0042036929714414665,-0.042623716153128016,0.009263015551048012
 bound_correction=EXPS,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.001754423033581247,-0.009173669467787166,0.011554621848739496
 adaptation_method_F=SHADE,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.009022143340094647,-0.00403828197945845,0.053664799253034495
 adaptation_method_F=SHADE,adaptation_method_CR=LSHADE,compatible,"1 positive, 0 negative of 8 cells",0.014484126984126978,-0.006862745098039219,0.09957983193277312
 adaptation_method_F=SHADE,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.0033056038507356866,-0.015258057245886858,0.0513772175536881
-adaptation_method_F=SHADE,use_jso_caps=True,compatible,"0 positive, 0 negative of 8 cells",0.007386445957693408,-0.0010141987829614604,0.0239028944911297
+adaptation_method_F=SHADE,parameter_caps=JSO,compatible,"0 positive, 0 negative of 8 cells",0.007386445957693408,-0.0010141987829614604,0.0239028944911297
 adaptation_method_F=SHADE,population_reduction=LINEAR,compatible,"1 positive, 0 negative of 8 cells",0.010901630767249417,-0.005952380952380952,0.053898225957049475
 adaptation_method_F=SHADE,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.007815669371196737,-0.004507550146495384,0.03795518207282908
 adaptation_method_F=SHADE_MODIFIED,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.007638285199137121,-0.007236227824463121,0.058543417366946765
 adaptation_method_F=SHADE_MODIFIED,adaptation_method_CR=LSHADE,compatible,"0 positive, 0 negative of 8 cells",0.009350349335136354,-0.009407096171802055,0.06725023342670405
 adaptation_method_F=SHADE_MODIFIED,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.00010484078688945868,-0.017083615055217487,0.019281045751633974
-adaptation_method_F=SHADE_MODIFIED,use_jso_caps=True,compatible,"0 positive, 0 negative of 8 cells",0.008318542934415135,2.2537750732476908e-05,0.021918767507002723
+adaptation_method_F=SHADE_MODIFIED,parameter_caps=JSO,compatible,"0 positive, 0 negative of 8 cells",0.008318542934415135,2.2537750732476908e-05,0.021918767507002723
 adaptation_method_F=SHADE_MODIFIED,population_reduction=LINEAR,compatible,"1 positive, 0 negative of 8 cells",0.005918976786116729,-0.01307189542483661,0.041246498599439754
 adaptation_method_F=SHADE_MODIFIED,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.007301225087736231,-0.005927428442641429,0.03403361344537814
 adaptation_method_F=JDE,adaptation_method_CR=SHADE,compatible,"0 positive, 0 negative of 8 cells",0.00977142293699088,-0.004868154158215017,0.0687441643323996
 adaptation_method_F=JDE,adaptation_method_CR=LSHADE,compatible,"1 positive, 0 negative of 8 cells",0.013976222672977236,-0.0014005602240896448,0.11059757236227827
 adaptation_method_F=JDE,adaptation_method_CR=JDE,compatible,"0 positive, 0 negative of 8 cells",0.00666403055475063,-0.01338742393509127,0.0606909430438842
-adaptation_method_F=JDE,use_jso_caps=True,compatible,"0 positive, 0 negative of 8 cells",0.004260942882900286,-0.0042016806722689065,0.039892623716153125
+adaptation_method_F=JDE,parameter_caps=JSO,compatible,"0 positive, 0 negative of 8 cells",0.004260942882900286,-0.0042016806722689065,0.039892623716153125
 adaptation_method_F=JDE,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.009102333462120471,-0.0011719630380887986,0.035247432306255794
 adaptation_method_F=JDE,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.007719481470749225,-0.003921568627450973,0.05058356676003736
-adaptation_method_CR=SHADE,use_jso_caps=True,compatible,"0 positive, 0 negative of 8 cells",-0.0026995999549245028,-0.02467320261437911,0.0025016903313049357
+adaptation_method_CR=SHADE,parameter_caps=JSO,compatible,"0 positive, 0 negative of 8 cells",-0.0026995999549245028,-0.02467320261437911,0.0025016903313049357
 adaptation_method_CR=SHADE,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.0017604599310988675,-0.009687208216619982,0.009220354808590098
 adaptation_method_CR=SHADE,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.00569510850317138,-0.0046202389001577665,0.03506069094304384
-adaptation_method_CR=LSHADE,use_jso_caps=True,compatible,"0 positive, 0 negative of 8 cells",-0.00014488554042306338,-0.006512605042016811,0.00985060690943046
+adaptation_method_CR=LSHADE,parameter_caps=JSO,compatible,"0 positive, 0 negative of 8 cells",-0.00014488554042306338,-0.006512605042016811,0.00985060690943046
 adaptation_method_CR=LSHADE,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.005572157023729028,-0.00973389355742297,0.03972922502334267
 adaptation_method_CR=LSHADE,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.006067886924884898,-0.004691876750700284,0.05126050420168066
-adaptation_method_CR=JDE,use_jso_caps=True,compatible,"0 positive, 0 negative of 8 cells",-0.00011771950159374155,-0.008239962651727356,0.0043650793650793634
+adaptation_method_CR=JDE,parameter_caps=JSO,compatible,"0 positive, 0 negative of 8 cells",-0.00011771950159374155,-0.008239962651727356,0.0043650793650793634
 adaptation_method_CR=JDE,population_reduction=LINEAR,compatible,"0 positive, 0 negative of 8 cells",0.007402946810908262,-0.007446311858076565,0.036344537815126005
 adaptation_method_CR=JDE,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.00423236823465018,-0.006220419202163617,0.019864612511671292
-use_jso_caps=True,population_reduction=LINEAR,no effect,use_jso_caps=True has no effect,,,
-use_jso_caps=True,oppositional_generation=True,no effect,use_jso_caps=True has no effect,,,
+parameter_caps=JSO,population_reduction=LINEAR,no effect,parameter_caps=JSO has no effect,,,
+parameter_caps=JSO,oppositional_generation=True,no effect,parameter_caps=JSO has no effect,,,
 population_reduction=LINEAR,oppositional_generation=True,compatible,"0 positive, 0 negative of 8 cells",0.0032382924434141477,-0.0018907563025210156,0.013632119514472435
